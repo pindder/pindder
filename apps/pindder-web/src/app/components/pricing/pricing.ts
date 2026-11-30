@@ -5,6 +5,7 @@ import { AppService } from '../../services/app.service';
 import { TokenService } from '../../services/token.service';
 import { Capacitor } from '@capacitor/core';
 import { PricingCard } from '@pindder/shared-ui';
+import { Browser } from '@capacitor/browser';
 
 @Component({
   selector: 'app-pricing',
@@ -44,7 +45,7 @@ export class Pricing implements OnInit {
   }
 
   async initSub(plan_id: string) {
-    console.log("This is native platform:::", Capacitor.isNativePlatform());
+    // console.log("This is native platform:::", Capacitor.isNativePlatform());
     if(Capacitor.isNativePlatform()) {
       return;
     } else {
@@ -57,8 +58,11 @@ export class Pricing implements OnInit {
 
     // console.log(res);
     if (res && res.url) {
-      console.log(res)
-      window.location.href = res.url;
+      // console.log(res)
+      Browser.open({
+        url: res.url,
+        presentationStyle: 'fullscreen',
+      });
     }
   }
 }

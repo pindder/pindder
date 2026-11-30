@@ -7,13 +7,6 @@ import { AppService } from '../../services/app.service';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { OrderService } from '../../services/order.service';
 import { Share } from '@capacitor/share';
-import {
-  CreatePaymentSheetOption,
-  PaymentFlowEventsEnum,
-  PaymentSheetEventsEnum,
-  Stripe,
-} from '@capacitor-community/stripe';
-import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 
 @Component({
@@ -51,65 +44,7 @@ export class ViewOrder implements OnInit {
 
   isSharingSupported = signal<boolean>(false);
 
-  readonly processSheet = signal<'willReady' | 'Ready'>('willReady');
-  readonly processFlow = signal<'willReady' | 'Ready' | 'canConfirm'>('willReady');
-
   async ngOnInit() {
-    Stripe.addListener(PaymentSheetEventsEnum.Loaded, () => {
-      this.processSheet.set('Ready');
-      console.log('PaymentSheetEventsEnum.Loaded');
-    });
-
-    Stripe.addListener(PaymentSheetEventsEnum.FailedToLoad, () => {
-      console.log('PaymentSheetEventsEnum.FailedToLoad');
-    });
-
-    Stripe.addListener(PaymentSheetEventsEnum.Completed, () => {
-      this.processSheet.set('willReady');
-      console.log('PaymentSheetEventsEnum.Completed');
-    });
-
-    Stripe.addListener(PaymentSheetEventsEnum.Canceled, () => {
-      this.processSheet.set('willReady');
-      console.log('PaymentSheetEventsEnum.Canceled');
-    });
-
-    Stripe.addListener(PaymentSheetEventsEnum.Failed, () => {
-      this.processSheet.set('willReady');
-      console.log('PaymentSheetEventsEnum.Failed');
-    });
-
-    /** ------------------------------------------------------------------- **/
-
-    Stripe.addListener(PaymentFlowEventsEnum.Loaded, () => {
-      this.processFlow.set('Ready');
-      console.log('PaymentFlowEventsEnum.Loaded');
-    });
-
-    Stripe.addListener(PaymentFlowEventsEnum.FailedToLoad, () => {
-      console.log('PaymentFlowEventsEnum.FailedToLoad');
-    });
-
-    Stripe.addListener(PaymentFlowEventsEnum.Completed, () => {
-      this.processFlow.set('willReady');
-      console.log('PaymentFlowEventsEnum.Completed');
-    });
-
-    Stripe.addListener(PaymentFlowEventsEnum.Canceled, () => {
-      this.processFlow.set('willReady');
-      console.log('PaymentFlowEventsEnum.Canceled');
-    });
-
-    Stripe.addListener(PaymentFlowEventsEnum.Failed, () => {
-      this.processFlow.set('willReady');
-      console.log('PaymentFlowEventsEnum.Failed');
-    });
-
-    Stripe.addListener(PaymentFlowEventsEnum.Created, (info) => {
-      console.log(info);
-      this.processFlow.set('canConfirm');
-    });
-
     try {
       // Check if the current platform/browser supports sharing
       const result = await Share.canShare();
@@ -121,70 +56,7 @@ export class ViewOrder implements OnInit {
   }
 
   initPayment() {
-    console.log("This is native platform:::", Capacitor.isNativePlatform());
-    if(Capacitor.isNativePlatform()) {
-      this.createPaymentSheet();
-    } else {
-      this.flwCheckout();
-    }
-  }
-
-  async createPaymentSheet(withCustomer = true, withBillingDetails = false) {
-    if(!this.order) {
-      return console.log('No order');
-    }
-
-    if (withCustomer) {
-      const { paymentIntent, ephemeralKey, customer } = await this.appService.stripeCheckout({ amount: this.order.totalAmount });
-
-      await Stripe.createPaymentSheet({
-        paymentIntentClientSecret: paymentIntent,
-        customerEphemeralKeySecret: ephemeralKey,
-        customerId: customer,
-        merchantDisplayName: 'Pindder',
-        billingDetailsCollectionConfiguration: {
-          email: 'always',
-          name: 'always',
-          phone: 'always',
-          address: 'full',
-        },
-        defaultBillingDetails: {
-          email: 'info@example.com',
-          name: 'Masahiko Sakakibara',
-          phone: '+15551234567',
-          address: {
-            city: 'San Francisco',
-            country: 'US',
-            line1: '123 Market St',
-            line2: '',
-            postalCode: '94107',
-            state: 'CA',
-          },
-        },
-      });
-
-      await this.presentPaymentSheet();
-    } else {
-      const { paymentIntent } = await this.appService.stripeCheckout();
-
-      const base: CreatePaymentSheetOption = {
-        paymentIntentClientSecret: paymentIntent,
-        merchantDisplayName: 'rdlabo',
-      };
-
-      if (withBillingDetails) {
-        Object.assign(base, {
-          billingDetailsCollectionConfiguration: {
-            email: 'always',
-            name: 'always',
-            phone: 'always',
-            address: 'full',
-          },
-        });
-      }
-
-      await Stripe.createPaymentSheet(base);
-    }
+    this.flwCheckout();
   }
 
   async createCheckoutSession() {
@@ -200,46 +72,16 @@ export class ViewOrder implements OnInit {
     }
   }
 
-  async createPaymentSheetWithSetupIntent() {
-    const { setupIntent, ephemeralKey, customer } = await this.appService.stripeCheckout();
-
-    await Stripe.createPaymentSheet({
-      setupIntentClientSecret: setupIntent,
-      customerEphemeralKeySecret: ephemeralKey,
-      customerId: customer,
-      merchantDisplayName: 'rdlabo',
-      enableGooglePay: true,
-      GooglePayIsTesting: true,
-    });
-  }
-
-  async presentPaymentSheet() {
-    try {
-      const result = await Stripe.presentPaymentSheet();
-      
-      // Payment completed successfully!
-      console.log('Payment success:', result);
-      return { success: true, result };
-      
-    } catch (error: any) {
-      // Handle user cancellation or payment failures gracefully
-      if (error.code === 'Canceled' || error.message?.includes('Canceled')) {
-        console.log('User canceled the payment sheet.');
-        return { success: false, reason: 'canceled' };
-      }
-      
-      console.error('Payment sheet failed:', error);
-      throw error;
-    }
-  }
-
   async flwCheckout() {
     const res: any = await this.appService.flwCheckout(this.order._id);
 
     // console.log(res);
-    if (res && res.data.link) {
-      console.log(res)
-      window.location.href = res.data.link;
+    if (res) {
+      Browser.open({
+        url: res.data.link ?? res,
+        presentationStyle: 'fullscreen',
+        windowName: 'Checkout'
+      });
     }
   }
 
