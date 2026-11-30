@@ -4,8 +4,8 @@ import { Router, RouterModule } from '@angular/router';
 import { IonRouterOutlet, IonApp } from "@ionic/angular";
 import { SplashScreen } from '@capacitor/splash-screen';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { Stripe } from '@capacitor-community/stripe';
-import { environment } from '../environments/environment.production';
+// import { Stripe } from '@capacitor-community/stripe';
+// import { environment } from '../environments/environment.production';
 
 @Component({
   imports: [IonApp, RouterModule, IonRouterOutlet],
@@ -18,13 +18,13 @@ export class App implements OnInit{
   private router = inject(Router);
 
   async ngOnInit() {
-    try {
-      await Stripe.initialize({
-        publishableKey: environment.stripe_pk,
-      });
-    } catch (err) {
-      console.error('Stripe initialization failed:', err);
-    }
+    // try {
+    //   await Stripe.initialize({
+    //     publishableKey: environment.stripe_pk,
+    //   });
+    // } catch (err) {
+    //   console.error('Stripe initialization failed:', err);
+    // }
 
     try {
       await SplashScreen.hide();

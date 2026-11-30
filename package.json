@@ -81,7 +81,6 @@
     "@angular/platform-browser-dynamic": "~22.1.0",
     "@angular/router": "~22.1.0",
     "@capacitor-community/photoviewer": "^8.0.1",
-    "@capacitor-community/stripe": "^8.3.0",
     "@capacitor/android": "^8.5.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/camera": "^8.2.4",
