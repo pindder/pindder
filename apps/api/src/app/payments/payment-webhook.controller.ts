@@ -25,7 +25,7 @@ export class PaymentWebhookController {
         private readonly eventEmitter: EventEmitter2,
         private readonly stripeService: StripeService,
         private readonly http: HttpService,
-        @InjectModel(Transaction.name) private readonly transactionModel: Model<Transaction>
+        @InjectModel(Transaction.name) private readonly transactionModel: Model<Transaction>,
     ) {
         const secretKey = this.configService.getOrThrow<string>('STRIPE_SECRET_KEY');
         
@@ -370,6 +370,7 @@ export class PaymentWebhookController {
         );
 
         this.logger.log(`Flutterwave payment verified for tx_ref=${txRef}`);
+        this.eventEmitter.emit('order.payment.successful', { tx_ref: txRef });
         return { received: true };
     }
 

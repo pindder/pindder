@@ -18,7 +18,7 @@ import { AppService } from '../../services/app.service';
 })
 export class EarningsCard implements OnInit{
   @Input() profile!: IProfile;
-  @Output() withdraw = new EventEmitter();
+  @Output() openTransactions = new EventEmitter();
   @Output() earn = new EventEmitter();
 
   private appService = inject(AppService);

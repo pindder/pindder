@@ -17,29 +17,39 @@ export class App implements OnInit{
   protected title = 'mobile';
   private router = inject(Router);
 
-  constructor() {
-    Stripe.initialize({
-      publishableKey: environment.stripe_pk,
-    });
-  }
-
   async ngOnInit() {
-    await SplashScreen.hide();
-
-    // 1. Request notification permission from the user
-    const permission = await LocalNotifications.requestPermissions();
-    if (permission.display !== 'granted') {
-      console.warn('User denied notification permissions!');
+    try {
+      await Stripe.initialize({
+        publishableKey: environment.stripe_pk,
+      });
+    } catch (err) {
+      console.error('Stripe initialization failed:', err);
     }
 
-    // 2. Listen for when the user TAPS the notification banner
-    LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
-      const route = event.notification.extra?.route;
-      
-      if (route) {
-        // Automatically route the user inside the app!
-        this.router.navigateByUrl(route);
+    try {
+      await SplashScreen.hide();
+    } catch (err) {
+      console.error('SplashScreen.hide failed:', err);
+    }
+
+    try {
+      // 1. Request notification permission from the user
+      const permission = await LocalNotifications.requestPermissions();
+      if (permission.display !== 'granted') {
+        console.warn('User denied notification permissions!');
       }
-    });
+
+      // 2. Listen for when the user TAPS the notification banner
+      await LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+        const route = event.notification.extra?.route;
+        
+        if (route) {
+          // Automatically route the user inside the app!
+          this.router.navigateByUrl(route);
+        }
+      });
+    } catch (err) {
+      console.error('LocalNotifications setup failed:', err);
+    }
   }
 }

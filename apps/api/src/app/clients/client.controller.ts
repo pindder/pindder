@@ -40,12 +40,13 @@ export class ClientController {
     @Query('page') page: number,
     @Query('limit') limit: number,
     @Query('tailor_id') tailor_id: string, 
+    @Query('last_id') last_id: string,
     @Req() req: any
   ) {
     if(tailor_id) {
-      return await this.clientService.findAll(tailor_id, page, limit);
+      return await this.clientService.findAll(tailor_id, page, limit, last_id);
     } else {
-      return await this.clientService.findAll(req.user.sub, page, limit);
+      return await this.clientService.findAll(req.user.sub, page, limit, last_id);
     }
   }
 

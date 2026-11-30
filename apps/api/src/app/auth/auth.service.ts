@@ -17,15 +17,18 @@ import { Admin } from '../admins/schemas/admin.schema';
 import { ReferralsService } from '../referrals/referrals.service';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { StripeService } from '../payments/stripe.service';
+// import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthService {
   private logger = new Logger(AuthService.name);
-
+  // private readonly appUrl: string;
+  
   constructor(
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
     @InjectModel(Admin.name) private readonly adminModel: Model<Admin>,
+    // private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
     private readonly paystackService: PaystackService,
     private readonly stripeService: StripeService,
@@ -34,7 +37,9 @@ export class AuthService {
     private readonly subscriptionService: SubscriptionService,
     private readonly referralService: ReferralsService,
     private readonly eventEmitter: EventEmitter2
-  ) {}
+  ) {
+    // this.appUrl = this.configService.getOrThrow<string>('LOCAL_URL');
+  }
 
   async adminLogin(loginDto: LoginDto) {
     try {
@@ -142,8 +147,8 @@ export class AuthService {
       }
 
       tailor = new this.tailorModel(tailorRegistrationDto);
-      tailor.firstname = tailorRegistrationDto.fullname.split(' ')[0];
-      tailor.lastname = tailorRegistrationDto.fullname.split(' ')[1];
+      tailor.firstname = tailorRegistrationDto.fullname?.split(' ')[0];
+      tailor.lastname = tailorRegistrationDto.fullname?.split(' ')[1];
       tailor.username = tailorRegistrationDto.email.split('@')[0];
       tailor.accountType = AccountTypes.TAILOR;
       tailor.tel = tailorRegistrationDto.tel;

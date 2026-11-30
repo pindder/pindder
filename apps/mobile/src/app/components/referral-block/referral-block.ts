@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { IonIcon, IonButton, IonLabel, IonCard, IonCardContent } from "@ionic/angular";
+import { IProfile } from '@pindder/contracts';
 
 @Component({
   selector: 'app-referral-block',
@@ -11,8 +12,7 @@ import { IonIcon, IonButton, IonLabel, IonCard, IonCardContent } from "@ionic/an
   styleUrl: './referral-block.css',
 })
 export class ReferralBlock {
-  @Input() profile: any;
+  @Input() profile!: IProfile;
   @Output() action = new EventEmitter();
   @Output() share = new EventEmitter();
-  
 }

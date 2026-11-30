@@ -1,14 +1,16 @@
-import { Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common';
 import { CreateAccountDto } from './dto/create-account.dto';
-import { UpdateAccountDto } from './dto/update-account.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { Model } from 'mongoose';
 import { User } from '../users/schemas/user.schema';
 import { Brand } from '../brands/schemas/brand.schema';
+import { CreateTailorDto } from '../tailors/dto/create-tailor.dto';
 
 @Injectable()
 export class AccountService {
+  private logger = new Logger(AccountService.name);
+
   constructor(
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
@@ -50,11 +52,25 @@ export class AccountService {
     return `This action returns a #${id} account`;
   }
 
-  update(id: number, updateAccountDto: UpdateAccountDto) {
-    return `This action updates a #${id} account`;
+  async update(id: string, data: CreateTailorDto) {
+    try {
+      const updated = await this.tailorModel.findByIdAndUpdate(id, { fullname: `${data.firstname} + " " + ${data.lastname}`, ...data}, { new: true });
+      this.logger.log(updated);
+      return updated;
+    } catch(error: any) {
+      this.logger.error(error);
+      throw new InternalServerErrorException(error);
+    }
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} account`;
+  async remove(id: string) {
+    try {
+      const account = await this.tailorModel.findByIdAndUpdate(id, { deletedAt: new Date() }, { new: true }).exec();
+
+      return account;
+    } catch(error: any) {
+      this.logger.log(error);
+      throw new InternalServerErrorException(error);
+    }
   }
 }

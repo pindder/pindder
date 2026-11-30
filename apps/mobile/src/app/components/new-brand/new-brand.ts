@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, inject, signal, OnInit, ViewChild } from 
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonInput, IonItem, IonList, IonSelect, 
   IonSelectOption, IonTextarea, IonIcon, ModalController,
-  ToastController, AlertController, IonModal, IonButton, IonTitle, IonToolbar, IonButtons, IonHeader } from "@ionic/angular";
+  ToastController, AlertController, IonModal, IonButton, IonTitle, IonToolbar, IonButtons, IonHeader, IonSearchbar } from "@ionic/angular";
 import { PrimaryButton } from '../primary-button/primary-button';
 import { countries, IAddress, IBankDetail, IBrand, IProfile, IResponse } from '@pindder/contracts';
 import { BrandService } from '../../services/brand.service';
@@ -19,7 +19,7 @@ import { AppButton } from '@pindder/shared-ui';
 
 @Component({
   selector: 'app-new-brand',
-  imports: [IonHeader, IonButtons, IonToolbar, IonTitle, IonButton,
+  imports: [IonSearchbar, IonHeader, IonButtons, IonToolbar, IonTitle, IonButton,
     IonModal,
     IonItemOption,
     IonItemOptions,
@@ -69,6 +69,8 @@ export class NewBrand implements OnInit{
   countries = countries;
   bvn!: string;
   bank_list: any[] = [];
+  isOpen = false;
+  popoverEvent?: Event;
 
   customModalOptions = {
     header: 'Select Country Code',
@@ -97,6 +99,21 @@ export class NewBrand implements OnInit{
     });
 
     await modal.present();
+  }
+
+  onSearch($event: any) {
+    return;
+  }
+
+  selectBank(bank: any) {
+    console.log(bank);
+    this.bankDetail.bank = bank.name;
+    this.bankDetail.sortCode = bank.code;
+  }
+
+  openPopover($event: any) {
+    console.log($event);
+    this.isOpen = !this.isOpen;
   }
 
   async openNewAccountModal(account?: IBankDetail) {
@@ -131,6 +148,8 @@ export class NewBrand implements OnInit{
     this.appService.fetchPayoutDetail().subscribe({
       next: (response: IResponse<IBankDetail[]>) => {
         if(response.data) this.bankDetail = response.data[0];
+        this.bankDetail.bank = this.bankDetail.meta.bank_name;
+        console.log(this.bankDetail);
       },
       error: (error: HttpErrorResponse) => {
         this.presentToast(`${error.error.msg}`, 'danger', 'bottom');

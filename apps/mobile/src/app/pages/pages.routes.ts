@@ -43,6 +43,10 @@ export const pagesRoutes: Route[] = [
         loadComponent: () => import('./brand/brand').then((m) => m.Brand),
     },
     {
+        path: 'transactions',
+        loadComponent: () => import('./transactions/transactions').then((m) => m.Transactions),
+    },
+    {
         path: 'profile/edit',
         loadComponent: () => import('./edit-profile/edit-profile').then((m) => m.EditProfile),
     },

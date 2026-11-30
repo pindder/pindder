@@ -1,9 +1,12 @@
 import { IsEmail, IsNotEmpty, IsOptional, IsString } from "class-validator";
 
 export class CreateTailorDto {
+    firstname?: string;
+    lastname?: string;
+    
     @IsNotEmpty()
     @IsString()
-    fullname!: string;
+    fullname?: string;
     
     @IsNotEmpty()
     @IsEmail()

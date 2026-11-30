@@ -19,7 +19,7 @@ export const preventOnboardingRepeatGuard: CanActivateFn = (route, state) => {
   const onboarded = localStorage.getItem('onboarded');
 
   if (onboarded) {
-    return router.parseUrl('/login'); // Or '/dashboard' depending on your flow
+    return router.parseUrl('/auth/login');
   }
   return true;
 };

@@ -12,4 +12,5 @@ export class CreateBankDetailDto {
     @IsNotEmpty()
     @IsString()
     accountName!: string;
+    sortCode!: string;
 }

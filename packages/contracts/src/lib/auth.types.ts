@@ -52,6 +52,7 @@ export interface IProfile {
   createdAt?: string;
   measurements?: IMeasurement[];
   orders?: IOrderItem[];
+  catalogUrl?: string;
 }
 
 export const countries = [

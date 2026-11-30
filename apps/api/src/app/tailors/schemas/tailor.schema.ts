@@ -39,7 +39,7 @@ export class Tailor extends Document {
     defaultCurrency?: string | null;
 
     @Prop({ type: String })
-    catalog?: string;
+    catalogUrl?: string;
 
     @Prop({ type: String, required: true, unique: true, index: true })
     referralCode!: string;
