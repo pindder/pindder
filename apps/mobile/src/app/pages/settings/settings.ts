@@ -8,10 +8,12 @@ import { IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton, IonButtons,
 } from '@ionic/angular';
 import { ProfileCard } from "../../components/profile-card/profile-card";
 import { TokenService } from '../../services/token.service';
-import { countries, IProfile, SettingsSection } from '@pindder/contracts';
+import { countries, IProfile, IResponse, SettingsSection } from '@pindder/contracts';
 import { SseService } from '../../services/sse.service';
 import { LibSettings } from '@pindder/shared-ui';
 import { Browser } from '@capacitor/browser';
+import { AppService } from '../../services/app.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-settings',
@@ -36,6 +38,7 @@ export class Settings implements ViewWillEnter, OnInit {
   private router = inject(Router);
   private tokenService = inject(TokenService);
   private sseService = inject(SseService);
+  private appService = inject(AppService);
   private cdr = inject(ChangeDetectorRef);
   private alertCtrl = inject(AlertController);
 
@@ -60,7 +63,7 @@ export class Settings implements ViewWillEnter, OnInit {
     this.settingsItems = [
       { id: '1', name: 'Account Details', subItems: [
           { id: 'a', icon: 'business-outline', title: 'business details', route: '/app/profile/brand', path: 'brand' },
-          { id: 'b', icon: 'card-outline', title: 'account details', route: '/app/profile/bank-details', path: 'bank-details' },
+          // { id: 'b', icon: 'card-outline', title: 'account details', route: '/app/profile/bank-details', path: 'bank-details' },
           { id: 'c', icon: 'albums-outline', title: 'pindder premium', route: '/app/profile/premium', path: 'premium' },
         ]
       },
@@ -75,7 +78,7 @@ export class Settings implements ViewWillEnter, OnInit {
         ]
       },
       { id: '4', name: 'Manage Profile', color: 'danger', subItems: [
-          { id: 'a', icon: 'trash-outline', title: 'delete account', action: 'delete', callback: () => this.deleteAccount() },
+          { id: 'a', icon: 'trash-outline', title: 'delete account', action: 'delete', callback: () => this.presentDeleteAccountConfirmationAlert() },
           { id: 'b', icon: 'log-out-outline', title: 'logout', action: 'logout', callback: () => this.presentLogoutConfirmationAlert() },
         ]
       },
@@ -125,6 +128,28 @@ export class Settings implements ViewWillEnter, OnInit {
     await alert.present();
   }
 
+  async presentDeleteAccountConfirmationAlert() {
+    const alert = await this.alertCtrl.create({
+      header: `Confirmation`,
+      message: `Are you sure you want to delete your account?`,
+      buttons: [
+        {
+          text: 'Cancel',
+          role: 'cancel'
+        },
+        {
+          text: 'Proceed',
+          role: 'confirm',
+          handler: () => {
+            this.deleteAccount();
+          }
+        }
+      ]
+    });
+
+    await alert.present();
+  }
+
   dispatchAction($event: any) {
     $event();
   }
@@ -137,6 +162,16 @@ export class Settings implements ViewWillEnter, OnInit {
   }
 
   deleteAccount() {
-    return;
+    this.appService.deleteAccount().subscribe({
+      next: (response: IResponse<any>) => {
+        console.log(response.data);
+        this.tokenService.clearToken()
+        this.sseService.disconnectAllEventSources();
+        this.router.navigate(["auth"]);
+      },
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+      }
+    })
   }
 }

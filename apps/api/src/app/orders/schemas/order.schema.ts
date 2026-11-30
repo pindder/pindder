@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import mongoose, { HydratedDocument, Types } from "mongoose";
+import mongoose, { Document, HydratedDocument, Types } from "mongoose";
 //import { Measurement } from "../../measurements/schemas/measurement.schema";
 import { DeliveryMethods, OrderStatus, PaymentMethods } from "@pindder/contracts";
 import { Client } from "../../clients/schemas/client.schema";
@@ -11,7 +11,7 @@ import { Address } from "../../addresses/schema/address.schema";
 export type OrderDocument = HydratedDocument<Order>;
 
 @Schema({ timestamps: true })
-export class Order {
+export class Order extends Document{
     @Prop({ type: String, required: true, unique: true, index: true })
     orderId!: string;
 

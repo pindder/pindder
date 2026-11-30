@@ -1,0 +1,63 @@
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonItem, 
+  IonItemSliding, IonList, IonTitle, IonToolbar, ViewWillEnter, 
+  IonLabel, IonNote 
+} from '@ionic/angular';
+import { AppService } from '../../services/app.service';
+import { TokenService } from '../../services/token.service';
+import { IProfile, IResponse } from '@pindder/contracts';
+import { HttpErrorResponse } from '@angular/common/http';
+import { EmptyState } from '@pindder/shared-ui';
+import { Router } from '@angular/router';
+
+@Component({
+  selector: 'app-transactions',
+  imports: [IonNote, IonLabel, IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonList, IonItem, IonItemSliding, EmptyState],
+  templateUrl: './transactions.html',
+  styleUrl: './transactions.css',
+})
+export class Transactions implements ViewWillEnter{
+  private cdr = inject(ChangeDetectorRef);
+  private appService = inject(AppService);
+  private tokenService = inject(TokenService);
+  private router = inject(Router);
+
+  profile!: IProfile;
+  transactions: any[] = [];
+
+  ionViewWillEnter(): void {
+    this.loadProfile();
+  }
+
+  async loadProfile() {
+    const profile = await this.tokenService.getProfile();
+
+    if(profile) {
+      this.profile = JSON.parse(profile);
+      this.fetchTransactions();
+    }
+  }
+
+  fetchTransactions() {
+    if(!this.profile._id) {
+      return;
+    }
+
+    this.appService.getTransactions(this.profile._id).subscribe({
+      next: (response: IResponse<any>) => {
+        if(response.data) {
+          // console.log(response.data);
+          this.transactions = response.data;
+        }
+        this.cdr.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+      }
+    })
+  }
+
+  viewTransaction(transaction: any) {
+    this.router.navigate(['app/transactions/', transaction._id]);
+  }
+}

@@ -6,6 +6,8 @@ import { Brand } from './schemas/brand.schema';
 import { Model } from 'mongoose';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { AccountStatus, IResponse } from '@pindder/contracts';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { toSlug } from '../shared/helpers';
 
 @Injectable()
 export class BrandService {
@@ -13,7 +15,8 @@ export class BrandService {
 
   constructor(
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
-    @InjectModel(Brand.name) private readonly brandModel: Model<Brand>
+    @InjectModel(Brand.name) private readonly brandModel: Model<Brand>,
+    private readonly eventEmitter: EventEmitter2
   ) {}
   async create(createBrandDto: CreateBrandDto, user: unknown) {
     try {
@@ -34,6 +37,8 @@ export class BrandService {
       createdBrand.admin = tailor._id;
       
       await createdBrand.save();
+
+      this.eventEmitter.emit('brand.created', { brand: createdBrand, tailor: tailor });
 
       const res: IResponse<Brand> = {
         statusCode: 200,
@@ -108,6 +113,8 @@ export class BrandService {
     try {
       const brand = await this.brandModel.findByIdAndUpdate(id, updateBrandDto, { returnDocument: 'after', upsert: true });
 
+      this.eventEmitter.emit('brand.updated');
+
       const res: IResponse<any> = {
         statusCode: 200,
         msg: 'Business details updated successfully.',
@@ -122,5 +129,40 @@ export class BrandService {
 
   remove(id: number) {
     return `This action removes a #${id} brand`;
+  }
+
+  @OnEvent('brand.updated')
+  @OnEvent('brand.created')
+  async handleTailorUpdate(payload: { brand: Brand, tailor: Tailor }) {
+    const { brand, tailor } = payload;
+    try {
+      if (!tailor?._id || !brand?.name) {
+        this.logger.warn(
+          `Skipping catalogUrl sync due to missing tailorId or brand name (tailorId=${tailor?._id}, brandId=${brand?._id})`,
+        );
+        return;
+      }
+
+      const slug = toSlug(brand.name);
+      if (!slug) {
+        this.logger.warn(`Generated empty slug for brand ${brand._id}; skipping update`);
+        return;
+      }
+
+      const catalogUrl = `/catalogs/${slug}`;
+      const updated = await this.tailorModel
+        .findByIdAndUpdate(tailor._id, { $set: { catalogUrl } }, { new: true })
+        .exec();
+
+      if (!updated) {
+        this.logger.warn(
+          `Failed to update catalogUrl: tailor ${tailor._id} not found (brandId=${brand._id})`,
+        );
+      }
+      
+      return;
+    } catch(error: any) {
+      this.logger.error(error);
+    }
   }
 }

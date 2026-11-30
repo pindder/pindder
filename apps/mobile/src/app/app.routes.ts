@@ -32,5 +32,9 @@ export const appRoutes: Route[] = [
         path: 'notifications',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/notifications/notification').then((m) => m.Notification),
+    },
+    {
+        path: '**',
+        redirectTo: 'app',
     }
 ];

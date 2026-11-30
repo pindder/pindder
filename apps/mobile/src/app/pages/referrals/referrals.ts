@@ -2,7 +2,8 @@ import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/c
 import { IonBackButton, IonNote, IonButtons, IonCard, IonCardContent, 
   IonContent, IonHeader, IonIcon, IonText, IonTitle, IonToolbar, 
   IonGrid, IonRow, IonCol, IonLabel, IonItem, IonList, IonListHeader, 
-  IonModal
+  IonModal,
+  ToastController
 } from '@ionic/angular';
 import { IProfile, IResponse } from '@pindder/contracts';
 import { TokenService } from '../../services/token.service';
@@ -26,6 +27,7 @@ export class Referrals implements OnInit{
   private tokenService = inject(TokenService);
   private appService = inject(AppService);
   private cdr = inject(ChangeDetectorRef);
+  private toastCtrl = inject(ToastController);
   
   profile!: IProfile;
   // Signal to track if sharing is supported
@@ -33,7 +35,6 @@ export class Referrals implements OnInit{
 
   async ngOnInit() {
     this.loadProfile();
-    this.fetchReferrals();
 
     try {
       // Check if the current platform/browser supports sharing
@@ -78,10 +79,30 @@ export class Referrals implements OnInit{
     
     if(profileStr){
       this.profile = JSON.parse(profileStr);
+      this.fetchReferrals();
       console.log(this.profile);
     }
     
     this.cdr.markForCheck();
+  }
+
+  async copyReferralCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      await this.showToast('Referral link copied to clipboard!');
+    } catch (err) {
+      await this.showToast('Failed to copy link. Please copy manually.');
+    }
+  }
+
+  private async showToast(message: string): Promise<void> {
+    const toast = await this.toastCtrl.create({
+      message,
+      duration: 2000,
+      position: 'bottom',
+      color: 'dark'
+    });
+    await toast.present();
   }
 
   dismissModal() {

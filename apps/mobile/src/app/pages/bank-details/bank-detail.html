@@ -21,30 +21,30 @@
   
   <!-- Bank Details list-->
   @if(bankDetails$ | async; as details) {
-    <ion-list [inset]="true">
-      @for(detail of details; track $index){
-        <ion-item-sliding>
-          <ion-item button (click)="editBank(detail)">
-            <ion-label>
-              <h4>{{ detail.accountName }}</h4>
-              <p>{{ detail.accountNo }}</p>
-            </ion-label>
-            <ion-note>{{ detail.bank }}</ion-note>
-          </ion-item>
-          <ion-item-options slot="end">
-            <ion-item-option (click)="presentDeleteAlert(detail)">
-              <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-            </ion-item-option>
-          </ion-item-options>
-        </ion-item-sliding>
-      } @empty {
-        <app-empty-state
-        [buttonText]="'New Bank'"
-        (action)="openNewBankModal()"
-        >
-        </app-empty-state>
-      }
+    @for(detail of details; track $index){
+      <ion-list [inset]="true">
+      <ion-item-sliding>
+        <ion-item button (click)="editBank(detail)">
+          <ion-label>
+            <h4>{{ detail.accountName }}</h4>
+            <p>{{ detail.accountNo }}</p>
+          </ion-label>
+          <ion-note>{{ detail.bank }}</ion-note>
+        </ion-item>
+        <ion-item-options slot="end">
+          <ion-item-option (click)="presentDeleteAlert(detail)">
+            <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+          </ion-item-option>
+        </ion-item-options>
+      </ion-item-sliding>
     </ion-list>
+    } @empty {
+      <app-empty-state
+      [buttonText]="'New Bank'"
+      (action)="openNewBankModal()"
+      >
+      </app-empty-state>
+    }
   }
 
   <ion-modal #modal>

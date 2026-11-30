@@ -27,10 +27,13 @@ export class Transaction extends Document {
   amount!: string;
 
   @Prop({ type: String, required: true, default: 'pending' })
-  status!: string; // 'pending', 'succeeded', 'failed'
+  status!: string; // 'pending', 'succeeded', 'failed', 'expired'
 
   @Prop({ type: String, required: true })
   checkoutUrl!: string;
+
+  @Prop({ type: Date, required: true, index: true })
+  expiresAt!: Date;
 
   @Prop({ type: Object })
   metadata?: Record<string, any>; // Store custom context passed to Stripe

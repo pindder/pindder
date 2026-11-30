@@ -126,34 +126,39 @@ export class OrderView implements ViewWillEnter, OnInit{
     // console.log(res);
     if (res && res.data.link) {
       this.sharePaymentLink(res.data.link);
+      this.payment = [
+        
+      ]
     } else {
       this.sharePaymentLink(res);
     }
   }
 
-  viewPaymentLink() {
-    if(this.payment.length > 0) {
-      console.log(this.payment);
-    } else if(this.payment.length == 0) {
-      const payment: IPayment = {
-        callbackUrl: `http://localhost:4000/app/orders/${this.order._id}`,
-        orderId: this.order._id
-      };
-      this.appService.generatePaymentLink(payment).subscribe({
-        next: (response: IResponse<any>) => {
-          this.payment[0] = response.data
-          this.sharePaymentLink(response.data.responsePayload.authorization_url)
-        },
-        error: (error: HttpErrorResponse) => {
-          console.log(error);
-        }
-      }) 
-    }
+  viewPaymentLink(payment_url: string) {
+    this.sharePaymentLink(payment_url)
+    // if(this.payment.length > 0) {
+    //   console.log(this.payment);
+    // } else if(this.payment.length == 0) {
+    //   const payment: IPayment = {
+    //     callbackUrl: `http://localhost:4000/app/orders/${this.order._id}`,
+    //     orderId: this.order._id
+    //   };
+    //   this.appService.generatePaymentLink(payment).subscribe({
+    //     next: (response: IResponse<any>) => {
+    //       this.payment[0] = response.data
+    //       this.sharePaymentLink(payment_url ?? response.data.responsePayload.authorization_url)
+    //     },
+    //     error: (error: HttpErrorResponse) => {
+    //       console.log(error);
+    //     }
+    //   }) 
+    // }
   }
 
-  async copyPaymentLinkToClipboard(): Promise<void> {
+  async copyPaymentLinkToClipboard(payment_url?: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(this.payment[0].responsePayload.authorization_url);
+      //await navigator.clipboard.writeText(this.payment[0].responsePayload.authorization_url);
+      navigator.clipboard.writeText(payment_url ?? '')
       await this.showToast('Payment link copied to clipboard!');
     } catch (err) {
       await this.showToast('Failed to copy link. Please copy manually.');

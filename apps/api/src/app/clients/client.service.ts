@@ -3,7 +3,7 @@ import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Client } from './schemas/client.schema';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Follow } from './schemas/follows.schema';
 import { ClientAssociationDto } from './dto/client-association.dto';
 import { DataTypes, DataTypesIcon, IResponse, NotificationActions } from '@pindder/contracts';
@@ -126,18 +126,22 @@ export class ClientService {
     }
   }
 
-  async findAll(acct_id: string, page = 1, limit = 20) {
+  async findAll(acct_id: string, page = 1, limit = 20, last_id?: string) {
     try {
-      const skip = (page - 1) * limit; 
-
+      const filter: Record<string, unknown> = {};
+      
+      filter.referee = acct_id;
+      if(last_id) {
+        filter._id = { lt: new Types.ObjectId(last_id)}
+      }
+      
       const [clients, totalClients] = await Promise.all([
         this.clientModel
-        .find({ referee : acct_id })
-        .skip(skip)
+        .find(filter)
         .limit(limit)
         .sort({ createdAt: -1 })
         .exec(),
-        this.clientModel.countDocuments({ "referee._id": acct_id })
+        this.clientModel.countDocuments({ referee: acct_id })
       ]);
       
       // 1. Throw directly instead of returning

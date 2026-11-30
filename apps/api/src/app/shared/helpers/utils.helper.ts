@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import { randomInt } from "crypto";
 
 // helpers/string.helper.ts
@@ -23,4 +24,36 @@ export function generateCode(length = 6, referral = false): string {
     return Array.from({ length }, () =>
     characters[randomInt(characters.length)],
     ).join('');
+}
+
+export function parseExpirationToMs(
+  rawExpiration: string | Date,
+  defaultOffset = '+01:00', // Adjust to 'Z' if provider timestamps are UTC
+): number {
+  if (rawExpiration instanceof Date) {
+    const ms = rawExpiration.getTime();
+    if (Number.isNaN(ms)) {
+      throw new BadRequestException('Invalid Date value for link_expiration');
+    }
+    return ms;
+  }
+
+  const trimmed = rawExpiration.trim();
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  const normalized = hasTimezone ? trimmed : `${trimmed}${defaultOffset}`;
+
+  const ms = Date.parse(normalized);
+  if (Number.isNaN(ms)) {
+    throw new BadRequestException(`Invalid link_expiration format: ${rawExpiration}`);
+  }
+
+  return ms;
+}
+
+export function toSlug(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }

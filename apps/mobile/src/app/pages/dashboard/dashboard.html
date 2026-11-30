@@ -21,10 +21,10 @@
     ></app-profile-card>
 
     <!-- Earnings -->
-    <app-earnings-card [profile]="profile" (withdraw)="modal.present()" (earn)="gotoEarn()"></app-earnings-card>
+    <app-earnings-card [profile]="profile" (openTransactions)="gotoTransactions()" (earn)="gotoEarn()"></app-earnings-card>
 
     <!-- Referral Block-->
-    <app-referral-block [profile]="profile" (action)="copyToClipboard($event)" (share)="shareLink($event)"></app-referral-block>
+    <app-referral-block [profile]="profile" (action)="copyToClipboard()" (share)="shareLink()"></app-referral-block>
   }
 
   <!-- Quick Access-->

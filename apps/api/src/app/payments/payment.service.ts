@@ -12,6 +12,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { Ledger } from '../ledger/schema/ledger.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { StreamerService } from '../shared/streamer.service';
+import { Transaction } from './schemas/transaction';
 
 @Injectable()
 export class PaymentService {
@@ -20,6 +21,7 @@ export class PaymentService {
   constructor(
     @InjectConnection() private readonly connection: Connection,
     @InjectModel(Payment.name) private readonly paymentModel: Model<Payment>,
+    @InjectModel(Transaction.name) private readonly transactionModel: Model<Transaction>,
     @InjectModel(Ledger.name) private readonly ledgerModel: Model<Ledger>,
     @InjectModel(Order.name) private readonly orderModel: Model<Order>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
@@ -30,26 +32,21 @@ export class PaymentService {
 
   @OnEvent('order.payment.successful')
   async handleOrderPaymentFulfilled(payload: {
-    email: string;
-    amount: number;
-    reference: string;
-    metadata: any;
+    tx_ref: string;
   }) {
     this.logger.log(`Processing successful order payment for ${payload}`);
     
-    const payment = await this.paymentModel.findOne({ providerTransactionId: payload.reference }).exec();
+    const transaction = await this.transactionModel.findOne({ tx_ref: payload.tx_ref }).exec();
 
-    if(!payment) {
-      this.logger.error(`Payment not found:`, payload.metadata);
+    if(!transaction) {
+      this.logger.error(`Transaction not found:`);
       return; 
     }
 
-    payment.status = PaymentStatus.SUCCESS;
-    payment.metadata = payload.metadata;
+    if(transaction.status === 'successful') {
+      await this.orderModel.findByIdAndUpdate(transaction.order, { paid: true }, { new: true }).exec();
+    }
 
-    await payment.save()
-
-    this.creditUserBalance(payment);
     return;
   }
 

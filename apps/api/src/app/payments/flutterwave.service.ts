@@ -1,10 +1,10 @@
 import { HttpService } from '@nestjs/axios';
-import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RawAxiosHeaders } from 'axios';
 import { catchError, firstValueFrom, throwError } from 'rxjs';
 import forge from 'node-forge';
-import { AccountTypes } from '@pindder/contracts';
+import { AccountTypes, IResponse } from '@pindder/contracts';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../users/schemas/user.schema';
 import { Client } from '../clients/schemas/client.schema';
@@ -17,6 +17,8 @@ import { BankDetail } from '../bank-details/schema/bank-detail.schema';
 import { AxiosError } from 'axios';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Transaction } from './schemas/transaction';
+import { generateCode } from '../shared/helpers';
+import { Types } from 'mongoose';
 // import axios from 'axios';
 
 @Injectable()
@@ -67,7 +69,15 @@ export class FlutterwaveService {
     }
 
     async checkout(order_id: string, user: any) {
+        const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
         try {
+            const { status, transaction } = await this.hasPendingTransaction(order_id);
+
+            if(status && transaction) {
+                return transaction.checkoutUrl;
+            }
+
             let client: User | Client | null;
             let totalAmount = 0;
 
@@ -98,11 +108,8 @@ export class FlutterwaveService {
                 totalAmount += style.amount;
             }); 
 
-            const transaction = await this.transactionModel.findOne({ tx_ref: order.orderId });
-
-            if(transaction) {
-                return transaction.checkoutUrl;
-            }
+            //const transaction = await this.transactionModel.findOne({ tx_ref: order.orderId });
+            const ref = generateCode(16, true);
 
             const response = await firstValueFrom(
                 this.http.post(
@@ -110,7 +117,7 @@ export class FlutterwaveService {
                     JSON.stringify(
                         {
                             "amount": totalAmount,
-                            "tx_ref": order.orderId,
+                            "tx_ref": ref,
                             "currency": "NGN",
                             "redirect_url": `https:/pindder-web.onrender.com/app/order/${order._id}`,
                             "customer": {
@@ -123,11 +130,11 @@ export class FlutterwaveService {
                                 "logo": "http://www.piedpiper.com/app/themes/joystick-v27/images/logo.png"
                             },
                             "payment_options": "card, ussd, mobilemoneyghana",
-                            // "configuration": {
-                            //     "session_duration": 30,
-                            //     "max_retry_attempt": 5
-                            // },
-                            // "link_expiration": "2024-02-14T12:20:00",
+                            "configuration": {
+                                "session_duration": 30,
+                                "max_retry_attempt": 5
+                            },
+                            "link_expiration": expiresAt.toISOString(),
                             "subaccounts": [
                                 {
                                     "id": bank.meta.subaccount_id
@@ -136,19 +143,22 @@ export class FlutterwaveService {
                             // "meta": {
                                 
                             // }
-                    }),
+                        }
+                    ),
                     { timeout: 20000, headers: this.header}
                 )
             );
 
             const data = await response.data;
             
-            this.logger.log('HOSTED_CHECKOUT_LINK_FLW::', data.link);
+            this.logger.log('HOSTED_CHECKOUT_LINK_FLW::', data.data.link);
 
-            this.eventEmitter.emit('create-transaction', {
+            this.eventEmitter.emit('transaction.created', {
                 totalAmount: totalAmount,
-                checkoutUrl: data.link,
+                checkoutUrl: data.data.link,
                 order: order,
+                link_expiration: expiresAt.toISOString(),
+                ref: ref,
             });
 
             return data;
@@ -161,6 +171,73 @@ export class FlutterwaveService {
                 txRef: order_id,
             });
             throw error;
+        }
+    }
+
+    async hasPendingTransaction(order: any) {
+        try {
+            const transaction = await this.transactionModel.findOne({ order: order, status: 'pending' }).exec();
+
+            if(!transaction) {
+                return { status: false }
+            }
+
+            if(transaction && transaction.expiresAt <= new Date()) {
+                transaction.status = 'expired';
+                await transaction.save();
+
+                return { status: false }
+            }
+
+            return { status: true, transaction: transaction };
+        } catch(error: any) {
+            this.logger.error(error);
+            return error;
+        }
+    }
+
+    async getTransactions(acct_id: string, page = 1, limit = 20, last_id?: string) {
+        try {
+            const filter: Record<string, unknown> = {};
+
+            filter.$or = [
+                { tailor: acct_id },
+                { client: acct_id }
+            ];
+            if(last_id) {
+                filter._id = { lt: new Types.ObjectId(last_id)}
+            }
+
+            const [ totalTransactions, transactions ] = await Promise.all([
+                this.transactionModel.countDocuments(filter),
+                this.transactionModel
+                .find(filter)
+                .populate('tailor')
+                .populate('client')
+                .populate('order')
+                .limit(limit)
+                .sort({ createdAt: -1 })
+                .exec()
+            ]);
+
+            const res: IResponse<Transaction[]> = {
+                statusCode: 200,
+                msg: 'List of transactions',
+                data: transactions,
+                meta: {
+                    limit: limit,
+                    page: page,
+                    total: totalTransactions,
+                    hasNextPage: page * limit <=  totalTransactions ? true : false,
+                    hasPreviousPage: page > 1 ? true : false,
+                    totalPages: totalTransactions / limit
+                }
+            };
+
+            return res;
+        } catch(error: any) {
+            this.logger.error('error');
+            throw new InternalServerErrorException(error);
         }
     }
 
@@ -215,7 +292,7 @@ export class FlutterwaveService {
             ));
             
             // Emit event to persist banks in DB
-            this.eventEmitter.emit('persist-banks', response.data.data);
+            this.eventEmitter.emit('banks.persist', response.data.data);
             
             // Return retrieved banks list
             return response.data.data;
@@ -235,47 +312,6 @@ export class FlutterwaveService {
         }
     }
 
-    async createSubAccount(tailor: Tailor, accountDetail: BankDetail, bank: Bank) {
-        const payload = {
-            account_bank: String(bank.code),
-            account_number: String(accountDetail.accountNo),
-            business_name: accountDetail.accountName,
-            country: 'NG',
-            split_value: '0.5',
-            business_mobile: `0${tailor.tel}`,
-            business_email: tailor.email,
-            business_contact: tailor.fullname,
-            split_type: 'percentage',
-        };
-
-        const response = await firstValueFrom(
-            this.http
-                .post(`${this.flw_url}/subaccounts`, payload, {
-                    timeout: 20000,
-                    headers: this.header,
-                })
-                .pipe(
-                    catchError((err: AxiosError) => {
-                        const flwBody = err.response?.data;
-                        this.logger.error(
-                        `Flutterwave subaccount error (${err.response?.status ?? 'unknown'}): ${JSON.stringify(flwBody)}`,
-                        );
-                        return throwError(
-                        () =>
-                            new BadRequestException(
-                            flwBody ?? 'Flutterwave subaccount creation failed',
-                            ),
-                        );
-                    }),
-                ),
-            );
-
-            this.logger.log(
-            `Flutterwave subaccount created: ${JSON.stringify(response.data.data)}`,
-            );
-            return response.data;
-    }
-
     async fetchTransactions() {
         return;
     }
@@ -284,20 +320,24 @@ export class FlutterwaveService {
         return;
     }
 
-    @OnEvent('create-transaction')
+    @OnEvent('transaction.created')
     async handleCreateTransaction(payload: {
         totalAmount: number,
         checkoutUrl: string,
         order: Order,
+        link_expiration: string,
+        ref: string
     }) {
         try {
             const new_transaction = await this.transactionModel.create({
-                txRef: payload.order.orderId,
+                txRef: payload.ref,
                 client: payload.order.client,
                 tailor: payload.order.tailor,
                 currency: 'NGN',
                 amount:  payload.totalAmount.toString(),
                 checkoutUrl: payload.checkoutUrl,
+                expiresAt: payload.link_expiration,
+                order: payload.order._id
             });
 
             this.logger.log('Transaction initiated:', new_transaction);
@@ -307,9 +347,60 @@ export class FlutterwaveService {
         }
     }
 
-    @OnEvent('persist-banks')
+    @OnEvent('banks.persist')
     async handlePersistBanks(data: any) {
         await this.bankModel.insertMany(data);
         this.logger.log(`BANKS_PERSISTED_TO_DB`);
+    }
+
+    @OnEvent('subaccount.create')
+    async createSubAccount(paylod: { tailor: Tailor, accountDetail: BankDetail, bank: Bank }) {
+        const { tailor, accountDetail, bank } = paylod;
+        try {
+            const data = {
+                account_bank: String(bank.code),
+                account_number: String(accountDetail.accountNo),
+                business_name: accountDetail.accountName,
+                country: 'NG',
+                split_value: '0.5',
+                business_mobile: `0${tailor.tel}`,
+                business_email: tailor.email,
+                business_contact: tailor.fullname,
+                split_type: 'percentage',
+            };
+
+            const response = await firstValueFrom(
+                this.http
+                    .post(`${this.flw_url}/subaccounts`, data, {
+                        timeout: 20000,
+                        headers: this.header,
+                    })
+                    .pipe(
+                        catchError((err: AxiosError) => {
+                            const flwBody = err.response?.data;
+                            this.logger.error(
+                            `Flutterwave subaccount error (${err.response?.status ?? 'unknown'}): ${JSON.stringify(flwBody)}`,
+                            );
+                            return throwError(
+                            () =>
+                                new BadRequestException(
+                                flwBody ?? 'Flutterwave subaccount creation failed',
+                                ),
+                            );
+                        }),
+                    ),
+                );
+
+            this.logger.log(
+            `Flutterwave subaccount created: ${JSON.stringify(response.data.data)}`,
+            );
+            
+            await this.bankModel.findByIdAndUpdate(accountDetail._id, { $set: { meta: response.data.data }}, { new: true });
+            return 
+
+        } catch(error: any) {
+            this.logger.error(error);
+            return;
+        }
     }
 }

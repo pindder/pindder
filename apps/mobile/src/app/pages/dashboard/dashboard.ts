@@ -198,6 +198,10 @@ export class Dashboard implements ViewWillEnter{
     this.router.navigate(['app/referrals']);
   }
 
+  gotoTransactions() {
+    this.router.navigate(['app/transactions']);
+  }
+
   gotoPayout() {
     return;
   }
@@ -210,14 +214,14 @@ export class Dashboard implements ViewWillEnter{
     this.modalCtrl.dismiss(null, 'cancel');
   }
 
-  async shareLink(link?: string) {
+  async shareLink() {
     if (!this.isSharingSupported()) return;
 
     try {
       await Share.share({
         title: 'Check out pindder!',
         text: 'Hey, kindly check out my design catalog on pindder.',
-        url: link ?? `https://pindder.com/catalogs/${this.profile.username}`, // The link you want to share
+        url: this.profile.catalogUrl ?? '', // The link you want to share
         dialogTitle: 'Share pindder with friends', // Android only title for the popup
       });
     } catch (error) {
@@ -225,9 +229,9 @@ export class Dashboard implements ViewWillEnter{
     }
   }
 
-  async copyToClipboard(link?: string): Promise<void> {
+  async copyToClipboard(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(link ?? this.catalog);
+      await navigator.clipboard.writeText(this.profile.catalogUrl ?? '');
       await this.showToast('Referral link copied to clipboard!');
     } catch (err) {
       await this.showToast('Failed to copy link. Please copy manually.');

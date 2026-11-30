@@ -47,7 +47,8 @@ export interface IBankDetail {
   bank: object | string;
   accountNo: string;
   accountName: string;
-  // sortCode?: string;
+  meta?: any
+  sortCode?: string;
   // disabled: boolean;
 }
 

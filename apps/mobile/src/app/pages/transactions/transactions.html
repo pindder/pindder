@@ -1,0 +1,36 @@
+<ion-header [translucent]="true">
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="app/dashboard"></ion-back-button>
+        </ion-buttons>
+        <ion-title>Transactions</ion-title>
+    </ion-toolbar>
+</ion-header>
+
+<ion-content color="light" [fullscreen]="true">
+    <ion-header collapse="condense">
+        <ion-toolbar color="light">
+        <ion-title size="large">Transactions</ion-title>
+        </ion-toolbar>
+    </ion-header>
+
+    @for(transaction of transactions; track $index){
+    <ion-list [inset]="true">
+        <ion-item-sliding>
+          <ion-item button (click)="viewTransaction(transaction)">
+            <ion-label>
+              <h2>{{ transaction.amount.toLocaleString() }}</h2>
+              <p>{{ transaction.status }}</p>
+            </ion-label>
+            <ion-note>{{ transaction.currency }}</ion-note>
+          </ion-item>
+        </ion-item-sliding>
+    </ion-list>
+    } @empty {
+        <lib-empty-state
+        [title]="'Transactions'"
+        [desc]="'You have no transactions on your account.'"
+        >
+        </lib-empty-state>
+    }
+</ion-content>

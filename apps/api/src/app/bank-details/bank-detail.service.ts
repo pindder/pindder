@@ -7,7 +7,7 @@ import { Model } from 'mongoose';
 import { IResponse } from '@pindder/contracts';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { Bank } from '../payments/schemas/bank';
-import { FlutterwaveService } from '../payments/flutterwave.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class BankDetailService {
@@ -17,7 +17,7 @@ export class BankDetailService {
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(BankDetail.name) private readonly bankModel: Model<BankDetail>,
     @InjectModel(Bank.name) private readonly banksModel: Model<Bank>,
-    private readonly flwService: FlutterwaveService
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   async create(createBankDetailDto: CreateBankDetailDto, user: any) {
@@ -36,7 +36,7 @@ export class BankDetailService {
 
       newBank.tailor = tailor._id;
 
-      const bank = await this.banksModel.findOne({ code: createBankDetailDto.bank });
+      const bank = await this.banksModel.findOne({ code: createBankDetailDto.sortCode });
 
       if(!bank) {
         throw new NotFoundException(`Bank not found!`);
@@ -44,14 +44,8 @@ export class BankDetailService {
 
       newBank.bank = bank._id;
 
-      const subaccount = await this.flwService.createSubAccount(tailor, newBank, bank);
-      
-      if (!subaccount?.data) {
-        throw new Error('Flutterwave subaccount response missing data payload');
-      }
-
-      newBank.meta = subaccount.data;
       await newBank.save();
+      this.eventEmitter.emit('subaccount.create', {tailor: tailor, accountDetail: newBank, bank: bank});
 
       const res: IResponse<any> = {
         statusCode: 200,
@@ -89,7 +83,7 @@ export class BankDetailService {
 
   async findOne(id: string) {
     try {
-      const bankDetail = await this.bankModel.findById(id);
+      const bankDetail = await this.bankModel.findById(id).populate('bank').exec();
 
       if(!bankDetail) {
         throw new NotFoundException(`The account detail was not found!`);

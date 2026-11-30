@@ -145,6 +145,10 @@ export class AppService {
     return await firstValueFrom(this.http.post(`${environment.apiUrl}/payment/flw/checkout?order_id=${order_id}`, {}))
   }
 
+  getTransactions(user_id: string): Observable<IResponse<any>> { 
+    return this.http.get<IResponse<any>>(`${environment.apiUrl}/payment/flw/transactions/${user_id}`);
+  }
+
   async manageStripeAccount() {
     return await firstValueFrom(this.http.get<string>(`${environment.apiUrl}/payment/stripe/account`));
   }
@@ -189,5 +193,9 @@ export class AppService {
 
   getReferrals(): Observable<IResponse<any>> {
     return this.http.get<IResponse<any>>(`${environment.apiUrl}/referrals`);
+  }
+
+  deleteAccount(): Observable<IResponse<any>> {
+    return this.http.get<IResponse<any>>(`${environment.apiUrl}/`);
   }
 }

@@ -1,7 +1,7 @@
 <ion-header [translucent]="true">
     <ion-toolbar>
         <ion-buttons slot="start">
-            <ion-back-button default-href="#"></ion-back-button>
+            <ion-back-button default-href="app/dashboard"></ion-back-button>
         </ion-buttons>
         <ion-title>Referrals</ion-title>
     </ion-toolbar>
@@ -61,7 +61,7 @@
         <ion-list-header>
             <ion-label>Your referral code</ion-label>
         </ion-list-header>
-        <ion-item lines="none" button>
+        <ion-item (click)="copyReferralCode(profile.referralCode!)" lines="none" button [detailIcon]="'copy-outline'">
             <ion-label>
                 {{ profile ? profile.referralCode : '' }}
             </ion-label>

@@ -1,12 +1,12 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { Tailor } from "../../tailors/schemas/tailor.schema";
-import mongoose, { HydratedDocument, Types } from "mongoose";
+import mongoose, { Document, HydratedDocument, Types } from "mongoose";
 import { Bank } from "../../payments/schemas/bank";
 
 export type BankDetailDocument = HydratedDocument<BankDetail>;
 
 @Schema()
-export class BankDetail {
+export class BankDetail extends Document{
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor })
     tailor!: Types.ObjectId;
 

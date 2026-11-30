@@ -46,6 +46,7 @@
           <p>Be the first to know about releases and app updates.</p>
           <form #newsletterForm="ngForm" class="flex gap-2" (ngSubmit)="submit()">
             <ion-input
+            name="email"
             class="custom-input"
             placeholder="Enter your email"
             [(ngModel)]="email"

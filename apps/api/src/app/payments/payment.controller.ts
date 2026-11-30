@@ -78,6 +78,17 @@ export class PaymentController {
     return this.flwService.checkout(order_id, req.user);
   }
 
+  @UseGuards(AuthGuard)
+  @Get('flw/transactions/:acct_id')
+  async getTransactions(
+    @Query('page') page: number,
+    @Query('limit') limit: number,
+    @Query('last_id') last_id: string,
+    @Param('acct_id') acct_id: string
+  ) {
+    return this.flwService.getTransactions(acct_id, page, limit, last_id);
+  }
+
   /** STRIPE PAYMENTS CONTROLLERS */
   @UseGuards(AuthGuard)
   @Get('stripe/account')
