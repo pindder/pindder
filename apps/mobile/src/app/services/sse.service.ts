@@ -1,8 +1,8 @@
 // sse.service.ts (Angular Client)
 import { inject, Injectable, NgZone } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { LocalNotifications } from '@capacitor/local-notifications';
-import { DataTypes, INotification } from '@pindder/contracts';
+// import { LocalNotifications } from '@capacitor/local-notifications';
+import { /** DataTypes,*/ INotification } from '@pindder/contracts';
 import { NotificationService } from './notification.service';
 
 @Injectable({
@@ -28,7 +28,7 @@ export class SseService {
         this.notificationService.addNotification(data);
 
         // 3. Trigger the native mobile local notification (fire-and-forget or handle via .catch)
-        this.triggerLocalNotification(data.action, JSON.stringify(data));
+        // this.triggerLocalNotification(data.action, JSON.stringify(data));
       });
     };
 
@@ -52,7 +52,7 @@ export class SseService {
         this.notificationService.addNotification(data);
 
         // 3. Trigger the native mobile local notification (fire-and-forget or handle via .catch)
-        this.triggerLocalNotification(data.title, JSON.stringify(data));
+        // this.triggerLocalNotification(data.title, JSON.stringify(data));
       });
     };
 
@@ -63,42 +63,42 @@ export class SseService {
     };
   }
 
-  private async triggerLocalNotification(title: string, body: string) {
-    try {
-      let route_path = '';
-      const event_data = JSON.parse(body);
+  // private async triggerLocalNotification(title: string, body: string) {
+  //   try {
+  //     let route_path = '';
+  //     const event_data = JSON.parse(body);
 
-      console.log('Triggered local notification:', event_data);
+  //     console.log('Triggered local notification:', event_data);
 
-      switch(event_data.type) {
-        case DataTypes.ORDER:
-          route_path = 'orders';
-          break;
-        case DataTypes.CLIENT:
-          route_path = 'clients';
-          break;
-        case DataTypes.DESIGN:
-          route_path = 'styles';
+  //     switch(event_data.type) {
+  //       case DataTypes.ORDER:
+  //         route_path = 'orders';
+  //         break;
+  //       case DataTypes.CLIENT:
+  //         route_path = 'clients';
+  //         break;
+  //       case DataTypes.DESIGN:
+  //         route_path = 'styles';
           
-      }
-      await LocalNotifications.schedule({
-        notifications: [
-          {
-            title: title,
-            body: event_data.message, // Now strictly a string!
-            id: new Date().getTime(), // Unique integer ID
-            schedule: { at: new Date(Date.now() + 100) }, // Fire almost instantly
-            sound: undefined, 
-            extra: {
-              route: `app/${route_path}/${event_data._id}` // Optional deep-link payload
-            }
-          }
-        ]
-      });
-    } catch (error) {
-      console.error('Error triggering local notification:', error);
-    }
-  }
+  //     }
+  //     await LocalNotifications.schedule({
+  //       notifications: [
+  //         {
+  //           title: title,
+  //           body: event_data.message, // Now strictly a string!
+  //           id: new Date().getTime(), // Unique integer ID
+  //           schedule: { at: new Date(Date.now() + 100) }, // Fire almost instantly
+  //           sound: undefined, 
+  //           extra: {
+  //             route: `app/${route_path}/${event_data._id}` // Optional deep-link payload
+  //           }
+  //         }
+  //       ]
+  //     });
+  //   } catch (error) {
+  //     console.error('Error triggering local notification:', error);
+  //   }
+  // }
 
   disconnectAllEventSources() {
     if(!this.balanceEventSource && !this.notificationsEventSource) {
