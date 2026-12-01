@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
 import { IonContent, IonItem, IonInput, IonButton, IonIcon, IonHeader, 
   IonTitle, IonToolbar, IonButtons, ModalController, ToastController, 
-  IonModal, IonList, IonListHeader, IonNote, IonItemSliding, IonLabel, 
+  IonModal, IonList, IonNote, IonItemSliding, IonLabel, 
   IonItemOptions, IonItemOption, 
   ViewWillEnter
 } from '@ionic/angular';
@@ -14,13 +14,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { PrimaryButton } from '../primary-button/primary-button';
 import { Gender, IMeasurement, IResponse } from '@pindder/contracts';
 import { EmptyState } from '../empty-state/empty-state';
+import { closeOutline } from 'ionicons/icons';
+
+addIcons({
+  'trash-outline': trashOutline,
+  'add-outline': addOutline,
+  'close-outline': closeOutline
+});
 
 @Component({
   selector: 'app-measurement',
   imports: [
     IonItemOption, IonItemOptions, IonLabel,
     IonItemSliding, IonNote,
-    IonListHeader, IonList, IonModal,
+    IonList, IonModal,
     CommonModule, ReactiveFormsModule,
     IonContent, IonItem, IonInput,
     IonButton, IonIcon, IonHeader,
@@ -205,7 +212,7 @@ export class Measurement implements OnInit, ViewWillEnter{
     if(this.parent) {
       this.initForm();
       this.modalCtrl.dismiss(this.measurementList, 'cancel');
-      console.log(this.measurementList);
+      // console.log(this.measurementList);
     } else {
       this.modalCtrl.dismiss(null, 'cancel');
     }

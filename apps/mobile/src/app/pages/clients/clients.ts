@@ -15,6 +15,15 @@ import { AppService } from '../../services/app.service';
 import { AsyncPipe } from '@angular/common';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { EmptyState } from '../../components/empty-state/empty-state';
+import { addIcons } from 'ionicons';
+import { addOutline, chevronBackOutline, ellipse, trashOutline } from 'ionicons/icons';
+
+addIcons({
+  'chevron-back-outline': chevronBackOutline,
+  'trash-outline': trashOutline,
+  'add-outline': addOutline,
+  'ellipse': ellipse,
+});
 
 @Component({
   selector: 'app-clients',

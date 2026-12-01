@@ -8,6 +8,14 @@ import { IProfile, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EmptyState } from '@pindder/shared-ui';
 import { Router } from '@angular/router';
+import { addIcons } from 'ionicons';
+import { ellipse, arrowBackOutline, documentTextOutline } from 'ionicons/icons';
+
+addIcons({
+  'arrow-back-outline': arrowBackOutline,
+  'document-text-outline': documentTextOutline,
+  'ellipse': ellipse
+});
 
 @Component({
   selector: 'app-transactions',

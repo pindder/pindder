@@ -10,9 +10,8 @@
     <ion-icon name="add-outline"></ion-icon>
   </ion-fab-button>
 </ion-fab>
-
+<div class="headerless-page">
 <ion-content [fullscreen]="true">
-  <div class="headerless-page">
     @if(profile){
       <!-- Profile Header-->
       <app-profile-card 
@@ -88,5 +87,5 @@
             </ion-content>
         </ng-template>
     </ion-modal>
-  </div>
 </ion-content>
+</div>

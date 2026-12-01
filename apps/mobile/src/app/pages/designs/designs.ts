@@ -15,6 +15,27 @@ import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { catchError, map, Observable, of, shareReplay, Subject, tap } from 'rxjs';
 import { AppService } from '../../services/app.service';
 import { AsyncPipe } from '@angular/common';
+import { addIcons } from 'ionicons';
+import { addOutline, callOutline, checkmarkOutline, chevronBackOutline, chevronExpandOutline, chevronForwardOutline, closeOutline, createOutline, ellipse, globeOutline, logoInstagram, logoLinkedin, logoWhatsapp, logoX, mailOutline, trashOutline } from 'ionicons/icons';
+
+addIcons({
+  'checkmark-outline': checkmarkOutline,
+  'close-outline': closeOutline,
+  'chevron-expand-outline': chevronExpandOutline,
+  'chevron-forward-outline': chevronForwardOutline,
+  'chevron-back-outline': chevronBackOutline,
+  'trash-outline': trashOutline,
+  'add-outline': addOutline,
+  'ellipse': ellipse,
+  'create-outline': createOutline,
+  'logo-whatsapp': logoWhatsapp,
+  'logo-linkedin': logoLinkedin,
+  'logo-x': logoX,
+  'logo-instagram': logoInstagram,
+  'mail-outline': mailOutline,
+  'call-outline': callOutline,
+  'globe-outline': globeOutline
+});
 
 @Component({
   selector: 'app-designs',

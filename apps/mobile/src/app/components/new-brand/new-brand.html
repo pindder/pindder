@@ -206,16 +206,17 @@
     (didDismiss)="dismissModal()"
     >
       <ng-template>
-        <ion-content>
+        <ion-header>
             <ion-toolbar>
                 <ion-buttons slot="end">
                     <ion-button (click)="dismissModal()" default-href="#">
                         <ion-icon name="close-outline" color="primary"></ion-icon>
                     </ion-button>
                 </ion-buttons>
-                <ion-title>{{ bankDetail ? 'Update' : 'New' }} Account</ion-title>
+                <ion-title>{{ bankDetail._id ? 'Update' : 'New' }} Account</ion-title>
             </ion-toolbar>
-
+        </ion-header>
+        <ion-content>
             <form id="bankDetailForm" #editClientForm="ngForm" (ngSubmit)="submitBankDetail()" class="">
             <ion-list>
                 <ion-item lines="full" class="py-2" button [detailIcon]="'chevron-expand'" (click)="bankModal.present()">
@@ -284,7 +285,7 @@
     </ion-modal>
 
     <!-- bank selection popover-->
-    <ion-modal #bankModal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
+    <ion-modal #bankModal [initialBreakpoint]="0.5" [breakpoints]="[0.5, 0.75]" [expandToScroll]="false">
         <ng-template>
             <ion-header>
                 <ion-searchbar 
@@ -311,7 +312,7 @@
     </ion-modal>
 
     <!-- Countries Modal-->
-    <ion-modal #countryModal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
+    <ion-modal #countryModal [initialBreakpoint]="0.5" [breakpoints]="[0.5, 0.75]" [expandToScroll]="false">
         <ng-template>
         <ion-header>
             <ion-searchbar 

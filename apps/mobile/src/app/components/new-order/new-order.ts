@@ -20,6 +20,27 @@ import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PrimaryButton } from '../primary-button/primary-button';
 import { OrderView } from '../../pages/order-view/order-view';
+import { addIcons } from 'ionicons';
+import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline, calendarNumberOutline, checkmarkCircleOutline, closeCircleOutline, shareSocialOutline, copyOutline, arrowBackOutline, saveOutline, chevronForwardOutline, addOutline, chevronBackOutline } from 'ionicons/icons';
+
+addIcons({
+  'ellipse': ellipse,
+  'grid-outline': gridOutline,
+  'bag-handle-outline': bagHandleOutline,
+  'people-outline': peopleOutline,
+  'color-palette-outline': colorPaletteOutline,
+  'person-outline': personOutline,
+  'calendar-number-outline': calendarNumberOutline,
+  'checkmark-circle-outline': checkmarkCircleOutline,
+  'close-circle-outline': closeCircleOutline,
+  'share-social-outline': shareSocialOutline,
+  'copy-outline': copyOutline,
+  'arrow-back-outline': arrowBackOutline,
+  'save-outline': saveOutline,
+  'chevron-forward-outline': chevronForwardOutline,
+  'add-outline': addOutline,
+  'chevron-back-outline': chevronBackOutline
+});
 
 @Component({
   selector: 'app-new-order',

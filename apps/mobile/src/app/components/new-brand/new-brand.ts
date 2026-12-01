@@ -78,6 +78,8 @@ export class NewBrand implements OnInit{
     this.loadProfile();
   }
 
+  
+
   async loadProfile() {
     const profileStr = await this.tokenService.getProfile();
     if(profileStr) this.profile = JSON.parse(profileStr);

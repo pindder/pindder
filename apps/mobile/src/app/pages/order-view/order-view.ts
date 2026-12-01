@@ -16,6 +16,24 @@ import { AppService } from '../../services/app.service';
 import { FormsModule } from '@angular/forms';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
+import { addIcons } from 'ionicons';
+import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline, calendarNumberOutline, checkmarkCircleOutline, closeCircleOutline, shareSocialOutline, copyOutline, arrowBackOutline, closeOutline } from 'ionicons/icons';
+
+addIcons({
+  'ellipse': ellipse,
+  'close-outline': closeOutline,
+  'grid-outline': gridOutline,
+  'bag-handle-outline': bagHandleOutline,
+  'people-outline': peopleOutline,
+  'color-palette-outline': colorPaletteOutline,
+  'person-outline': personOutline,
+  'calendar-number-outline': calendarNumberOutline,
+  'checkmark-circle-outline': checkmarkCircleOutline,
+  'close-circle-outline': closeCircleOutline,
+  'share-social-outline': shareSocialOutline,
+  'copy-outline': copyOutline,
+  'arrow-back-outline': arrowBackOutline
+});
 
 @Component({
   selector: 'app-order-view',

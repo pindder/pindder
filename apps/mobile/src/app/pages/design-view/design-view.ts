@@ -10,6 +10,15 @@ import { FormsModule } from '@angular/forms';
 import { AppService } from '../../services/app.service';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { Specification } from '../../components/specification/specification';
+import { addIcons } from 'ionicons';
+import { addOutline, chevronForwardOutline, ellipse, saveOutline } from 'ionicons/icons';
+
+addIcons({
+  'chevron-forward-outline': chevronForwardOutline,
+  'add-outline': addOutline,
+  'ellipse': ellipse,
+  'save-outline': saveOutline
+});
 
 @Component({
   imports: [IonToggle, IonActionSheet, IonList, IonTextarea, IonInput, IonAlert, IonIcon, IonButton,
