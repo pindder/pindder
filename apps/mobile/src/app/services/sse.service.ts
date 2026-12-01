@@ -63,6 +63,81 @@ export class SseService {
     };
   }
 
+  async connectToSubscriptionStream(userId: string) {
+    // create a connection when connection has not been initialized
+    if(!this.notificationsEventSource) {
+      this.notificationsEventSource = new EventSource(`${environment.apiUrl}/notifications/stream/${userId}`);
+    }
+    
+    this.notificationsEventSource.onmessage = (event) => {
+      // 1. Run inside NgZone so Angular change detection picks up UI updates automatically
+      this.zone.run(() => {
+        const data: INotification = JSON.parse(event.data);
+        console.log(data);
+        this.notificationService.addNotification(data);
+
+        // 3. Trigger the native mobile local notification (fire-and-forget or handle via .catch)
+        // this.triggerLocalNotification(data.action, JSON.stringify(data));
+      });
+    };
+
+    this.notificationsEventSource.onerror = (error) => {
+      this.zone.run(() => {
+        console.error('SSE Error:', error);
+      });
+    };
+  }
+
+  async connectToTailorProfileStream(userId: string) {
+    // create a connection when connection has not been initialized
+    if(!this.notificationsEventSource) {
+      this.notificationsEventSource = new EventSource(`${environment.apiUrl}/notifications/stream/${userId}`);
+    }
+    
+    this.notificationsEventSource.onmessage = (event) => {
+      // 1. Run inside NgZone so Angular change detection picks up UI updates automatically
+      this.zone.run(() => {
+        const data: INotification = JSON.parse(event.data);
+        console.log(data);
+        this.notificationService.addNotification(data);
+
+        // 3. Trigger the native mobile local notification (fire-and-forget or handle via .catch)
+        // this.triggerLocalNotification(data.action, JSON.stringify(data));
+      });
+    };
+
+    this.notificationsEventSource.onerror = (error) => {
+      this.zone.run(() => {
+        console.error('SSE Error:', error);
+      });
+    };
+  }
+
+  async connectToBrandStream(userId: string) {
+    // create a connection when connection has not been initialized
+    if(!this.notificationsEventSource) {
+      this.notificationsEventSource = new EventSource(`${environment.apiUrl}/notifications/stream/${userId}`);
+    }
+    
+    this.notificationsEventSource.onmessage = (event) => {
+      // 1. Run inside NgZone so Angular change detection picks up UI updates automatically
+      this.zone.run(() => {
+        const data: INotification = JSON.parse(event.data);
+        console.log(data);
+        this.notificationService.addNotification(data);
+
+        // 3. Trigger the native mobile local notification (fire-and-forget or handle via .catch)
+        // this.triggerLocalNotification(data.action, JSON.stringify(data));
+      });
+    };
+
+    this.notificationsEventSource.onerror = (error) => {
+      this.zone.run(() => {
+        console.error('SSE Error:', error);
+      });
+    };
+  }
+
   // private async triggerLocalNotification(title: string, body: string) {
   //   try {
   //     let route_path = '';

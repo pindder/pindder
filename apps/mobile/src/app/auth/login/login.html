@@ -1,22 +1,9 @@
-<!-- <form #loginForm="ngForm" class="py-4">
-    <ion-item lines="full">
-        <ion-input
-        name="email"
-        label="email or phone"
-        placeholder="Enter your email/phone"
-        label-placement="floating" 
-        fill="solid"
-        [(ngModel)]="loginData.email"
-        ></ion-input>
-    </ion-item>
-</form> -->
-
 <ion-content class="ion-padding ion-text-center" color="light">
-    <div class="login-container">
+    <div class="headerless-page login-container">
         <!-- App Logo / Header -->
         <div class="flex flex-col gap-2 items-center header-section">
             <ion-icon name="lock-closed-outline" class="app-logo"></ion-icon>
-            <img src="images/logo.png" alt="" />
+            <img src="images/logo.png" alt="" class="w-32" />
             <h2>Welcome Back</h2>
             <p>Log in to manage your clients and orders</p>
         </div>
@@ -26,7 +13,7 @@
         
             <!-- Email Field -->
             <ion-item lines="none" fill="outline" class="custom-input">
-                <ion-icon name="mail-outline" slot="start" aria-hidden="true"></ion-icon>
+                <ion-icon class="mr-2" name="mail-outline" slot="start" aria-hidden="true"></ion-icon>
                 <ion-input 
                 label="Email Address" 
                 label-placement="stacked" 

@@ -18,23 +18,23 @@
                     {{ section.name }}
                     </p>
                 </div>
-                <ion-list lines="none" [inset]="true">
+                <ion-list class="" [inset]="true">
                     @for(item of section.subItems; track item.id){
                         @if(accountType === item.visibility || item.visibility === 'ALL' || !item.visibility){
                         @if(item.route && item.type !== 'href'){
-                            <ion-item class="custom-input" [routerLink]="item.route">
+                            <ion-item class="custom-input py-1" [routerLink]="item.route" lines="none">
                                 <ion-icon [color]="section.color" [name]="item.icon" slot="start" aria-hidden="true"></ion-icon>
                                 <ion-label [color]="section.color" >{{ item.title | titlecase }}</ion-label>
                             </ion-item>
                         }
                         @else if(item.route && item.type === 'href') {
-                            <ion-item class="custom-input" [href]="item.route" target="_blank">
+                            <ion-item class="custom-input py-1" lines="none" [href]="item.route" target="_blank">
                                 <ion-icon [color]="section.color" [name]="item.icon" slot="start" aria-hidden="true"></ion-icon>
                                 <ion-label [color]="section.color" >{{ item.title | titlecase }}</ion-label>
                             </ion-item>
                         }
                         @else {    
-                            <ion-item class="custom-input" button (click)="action.emit(item.callback)">
+                            <ion-item class="custom-input py-1" lines="none" button (click)="action.emit(item.callback)">
                                 <ion-icon [color]="section.color" [name]="item.icon" slot="start" aria-hidden="true"></ion-icon>
                                 <ion-label [color]="section.color" >{{ item.title | titlecase }}</ion-label>
                             </ion-item>

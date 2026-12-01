@@ -31,8 +31,13 @@
             ></ion-textarea>
         </ion-item>
 
-        <ion-item>
-            <ion-select 
+        <ion-item button [detailIcon]="'chevron-expand'" (click)="countryModal.present()"  class="py-2">
+            @if(brand().country){
+                <ion-label>{{ brand().country }}</ion-label>
+            }@else {
+                <ion-label>Select Country</ion-label>
+            }
+            <!-- <ion-select 
             name="country"
             label="Country"
             labelPlacement="stacked" 
@@ -42,7 +47,7 @@
                 @for(country of countries; track country){
                     <ion-select-option [value]="country.name">{{ country.name }}</ion-select-option>
                 }
-            </ion-select>
+            </ion-select> -->
         </ion-item>
 
         <ion-item>
@@ -60,7 +65,13 @@
                 <ion-text class="text-xs pt-2" [color]="'dark'" slot="start">Phone No</ion-text>
                 <div class="phone-input-wrapper">
                     <!-- Country Code Selector -->
-                    <ion-select 
+                    @if(brand().countryCode){
+                        <ion-label (click)="countryModal.present()">{{ selectedCountry.flag }} {{ brand().countryCode }}</ion-label>
+                        <ion-icon name="chevron-expand-outline"></ion-icon>
+                    }@else {
+                        <ion-label (click)="modal.present()">Select Country</ion-label>
+                    }
+                    <!-- <ion-select 
                     [(ngModel)]="brand().countryCode" 
                     name="countryCode" 
                     [interfaceOptions]="customModalOptions" 
@@ -73,7 +84,7 @@
                                 {{ c.flag }} {{ c.code }}
                             </ion-select-option>
                         }
-                    </ion-select>
+                    </ion-select> -->
 
                     <!-- Phone Digits Input -->
                     <ion-input 
@@ -100,7 +111,7 @@
         </ion-item>
     </ion-list>
 
-    @if(brand()._id){
+    <!-- @if(brand()._id){ -->
     <div class="px-5">
         <p class="text-sm font-semibold text-gray-500 m-0">
             Locations of your business across different states of even countries.
@@ -125,7 +136,8 @@
                 <p>Setup Account</p>
             </ion-label>
         </ion-item>
-    </ion-list>}
+    </ion-list>
+    <!-- } -->
 
     <div class="p-3">
       <lib-button
@@ -138,8 +150,7 @@
   </form>
 
   <!-- Addresses Modal -->
-  <ion-modal 
-  #modal 
+  <ion-modal #modal 
   (didDismiss)="dismissModal()"
   >
     <ng-template>
@@ -191,8 +202,7 @@
   </ion-modal>
 
     <!-- Account Detail Modal-->
-    <ion-modal 
-    #newAccountModal
+    <ion-modal #newAccountModal
     (didDismiss)="dismissModal()"
     >
       <ng-template>
@@ -208,7 +218,7 @@
 
             <form id="bankDetailForm" #editClientForm="ngForm" (ngSubmit)="submitBankDetail()" class="">
             <ion-list>
-                <ion-item lines="full" (click)="bankModal.present()">
+                <ion-item lines="full" class="py-2" button [detailIcon]="'chevron-expand'" (click)="bankModal.present()">
                     <ion-label>{{ bankDetail.bank ? bankDetail.bank : 'Select bank' }}</ion-label>
                     <!-- <ion-select 
                     name="bank" 
@@ -274,22 +284,57 @@
     </ion-modal>
 
     <!-- bank selection popover-->
-     <ion-modal #bankModal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
+    <ion-modal #bankModal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
         <ng-template>
+            <ion-header>
+                <ion-searchbar 
+                placeholder="Search..."
+                [debounce]="250"
+                (ionInput)="onSearch($event)"
+                (ionClear)="resetBanks()"
+                ></ion-searchbar>
+            </ion-header>
             <ion-content>
-            <ion-searchbar placeholder="Search" (click)="modal.setCurrentBreakpoint(0.75)"></ion-searchbar>
+                <ion-list>
+                @for(bank of filteredBanks; track bank){<ion-item
+                    button
+                    (click)="selectBank(bank); bankModal.dismiss()">
+                    <ion-label>{{ bank.name }}</ion-label>
+                    </ion-item>
+                    @if(bank_list.length === 0){
+                    <ion-item>
+                    <ion-label color="medium">No matches found</ion-label>
+                    </ion-item>}}
+                </ion-list>
+            </ion-content>
+            </ng-template>
+    </ion-modal>
+
+    <!-- Countries Modal-->
+    <ion-modal #countryModal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
+        <ng-template>
+        <ion-header>
+            <ion-searchbar 
+            placeholder="Search..."
+            [debounce]="250"
+            (ionInput)="onSearchCountries($event)"
+            (ionClear)="resetCountries()"
+            (click)="modal.setCurrentBreakpoint(0.75)"
+            ></ion-searchbar>
+        </ion-header>
+        <ion-content>
             <ion-list>
-            @for(bank of bank_list; track bank){<ion-item
+            @for(country of filteredCountries; track country){<ion-item
                 button
-                (click)="selectBank(bank); bankModal.dismiss()">
-                <ion-label>{{ bank.name }}</ion-label>
+                (click)="selectCountry(country); modal.dismiss()">
+                <ion-label>{{ country.flag }} {{ country.code }}</ion-label>
                 </ion-item>
-                @if(bank_list.length === 0){
+                @if(countries.length === 0){
                 <ion-item>
                 <ion-label color="medium">No matches found</ion-label>
                 </ion-item>}}
             </ion-list>
-            </ion-content>
-            </ng-template>
-        </ion-modal>
+        </ion-content>
+        </ng-template>
+    </ion-modal>
 </ion-content>

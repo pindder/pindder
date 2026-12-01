@@ -207,7 +207,8 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     const { data, role } = await modal.onWillDismiss();
     if (role === 'selected' && data) {
       this.selectedClient = data;
-      //console.log('Selected client for order:', this.selectedClient);
+      this.order.client = this.selectedClient?._id ?? null;
+      // console.log('Selected client for order:', this.selectedClient);
       this.cdr.markForCheck();
     }
   }
@@ -232,7 +233,7 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     if (data) {
       this.selectedClient = data;
       this.order.client = this.selectedClient?._id ?? null;
-      console.log('Selected client for order:', this.selectedClient);
+      // console.log('Selected client for order:', this.selectedClient);
     }
     this.cdr.markForCheck();
   }

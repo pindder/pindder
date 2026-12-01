@@ -16,15 +16,18 @@
 
     @for(transaction of transactions; track $index){
     <ion-list [inset]="true">
-        <ion-item-sliding>
-          <ion-item button (click)="viewTransaction(transaction)">
+        <ion-item class="custom-input py-2" button (click)="viewTransaction(transaction)">
+            @if(transaction.status === 'expired'){
+                <ion-icon class="sm-icon mr-2" color="danger" name="ellipse" slot="start"></ion-icon>
+            }
             <ion-label>
-              <h2>{{ transaction.amount.toLocaleString() }}</h2>
-              <p>{{ transaction.status }}</p>
+                <h2>{{ transaction.amount.toLocaleString() }}</h2>
+                <p>{{ transaction.status }}</p>
             </ion-label>
-            <ion-note>{{ transaction.currency }}</ion-note>
-          </ion-item>
-        </ion-item-sliding>
+            <ion-note>
+                {{ transaction.currency }}
+            </ion-note>
+        </ion-item>
     </ion-list>
     } @empty {
         <lib-empty-state

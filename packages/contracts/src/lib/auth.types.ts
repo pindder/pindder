@@ -55,6 +55,12 @@ export interface IProfile {
   catalogUrl?: string;
 }
 
+export interface ICountry {
+  name: string;
+  code: string;
+  flag: string;
+}
+
 export const countries = [
   // --- AFRICA ---
   { name: 'Algeria', code: '+213', flag: '🇩🇿' },

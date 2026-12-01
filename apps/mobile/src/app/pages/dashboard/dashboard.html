@@ -12,49 +12,52 @@
 </ion-fab>
 
 <ion-content [fullscreen]="true">
-  @if(profile){
-    <!-- Profile Header-->
-    <app-profile-card 
-    [profile]="profile" 
-    [hideNotification]="false"
-    (action)="openNotifications()"
-    ></app-profile-card>
+  <div class="headerless-page">
+    @if(profile){
+      <!-- Profile Header-->
+      <app-profile-card 
+      [profile]="profile" 
+      [hideNotification]="false"
+      (action)="openNotifications()"
+      ></app-profile-card>
 
-    <!-- Earnings -->
-    <app-earnings-card [profile]="profile" (openTransactions)="gotoTransactions()" (earn)="gotoEarn()"></app-earnings-card>
+      <!-- Earnings -->
+      <app-earnings-card [profile]="profile" (openTransactions)="gotoTransactions()" (earn)="gotoEarn()"></app-earnings-card>
 
-    <!-- Referral Block-->
-    <app-referral-block [profile]="profile" (action)="copyToClipboard()" (share)="shareLink()"></app-referral-block>
-  }
+      <!-- Referral Block-->
+      <app-referral-block [profile]="profile" (action)="copyToClipboard()" (share)="shareLink()"></app-referral-block>
+    }
 
-  <!-- Quick Access-->
-  <div class="mx-3 mt-3">
-    <div class="">
-      <ion-label>
-        <h2>Quick Access</h2>
-      </ion-label>
-    </div>
-  
-      <div class="flex flex-nowrap gap-2 pt-2 no-scrollbar overflow-auto">
-      @for(tile of tiles; track $index){
-        <!-- <ion-col class="p-2" sizeLg="3" sizeMd="3" sizeXs="6"> -->
-          <app-data-tile [data]="tile" (action)="gotoOrder($event)"></app-data-tile>
-        <!-- </ion-col> -->
-      }
+    <!-- Quick Access-->
+    <div class="mx-3 mt-3">
+      <div class="">
+        <ion-label>
+          <h2>Quick Access</h2>
+        </ion-label>
       </div>
-  </div>
-
-  <!-- Recent Notifications-->
-  <div class="mx-3 mt-3">
-    <div class="">
-      <ion-label>
-        <h2>Recent Activities</h2>
-      </ion-label>
+    
+        <div class="flex flex-nowrap gap-5 py-2 no-scrollbar overflow-auto">
+        @for(tile of tiles; track $index){
+          <!-- <ion-col class="p-2" sizeLg="3" sizeMd="3" sizeXs="6"> -->
+            <app-data-tile [data]="tile" (action)="gotoOrder($event)"></app-data-tile>
+          <!-- </ion-col> -->
+        }
+        </div>
     </div>
-  </div>
-  <ion-list lines="none">
+
+    <!-- Recent Notifications-->
+    <div class="mx-3 mt-3">
+      <div class="">
+        <ion-label>
+          <h2>Recent Activities</h2>
+        </ion-label>
+      </div>
+    </div>
+    
     @for(notification of notifications; track $index){
-      <app-notification-tile [notification]="notification"></app-notification-tile>
+      <ion-list inset="true">
+        <app-notification-tile [notification]="notification"></app-notification-tile>
+      </ion-list>
     } @empty { 
       <app-empty-state
       [hideButton]="true"
@@ -62,28 +65,28 @@
       [title]="'No Activity'"
       ></app-empty-state>
     }
-  </ion-list>
 
-  <!-- Action Sheet -->
-  <ion-action-sheet
-    id="open-modal"
-    [isOpen]="isActionSheetOpen()"
-    header="Quick Actions"
-    [buttons]="actionSheetButtons"
-    (didDismiss)="isActionSheetOpen.set(false)">
-  </ion-action-sheet>
+    <!-- Action Sheet -->
+    <ion-action-sheet
+      id="open-modal"
+      [isOpen]="isActionSheetOpen()"
+      header="Quick Actions"
+      [buttons]="actionSheetButtons"
+      (didDismiss)="isActionSheetOpen.set(false)">
+    </ion-action-sheet>
 
-  <!-- Withdraw Modal -->
-  <ion-modal 
-  #modal 
-  [initialBreakpoint]="0.3" 
-  [breakpoints]="[0.3, 0.5]"
-  (didDismiss)="dismissModal()"
-  >
-      <ng-template>
-          <ion-content color="light">
-            <app-payout></app-payout>
-          </ion-content>
-      </ng-template>
-  </ion-modal>
+    <!-- Withdraw Modal -->
+    <ion-modal 
+    #modal 
+    [initialBreakpoint]="0.3" 
+    [breakpoints]="[0.3, 0.5]"
+    (didDismiss)="dismissModal()"
+    >
+        <ng-template>
+            <ion-content color="light">
+              <app-payout></app-payout>
+            </ion-content>
+        </ng-template>
+    </ion-modal>
+  </div>
 </ion-content>

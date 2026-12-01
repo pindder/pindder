@@ -6,6 +6,7 @@
         <ion-title>Edit Profile</ion-title>
     </ion-toolbar>
 </ion-header>
+
 <ion-content [fullscreen]="true">
     <ion-header collapse="condense">
         <ion-toolbar>
@@ -60,7 +61,13 @@
                         <ion-text class="text-xs pt-2" [color]="'dark'" slot="start">Phone No</ion-text>
                         <div class="phone-input-wrapper">
                             <!-- Country Code Selector -->
-                            <ion-select 
+                            @if(profile().countryCode){
+                                <ion-label (click)="modal.present()">{{ selectedCountry.flag }} {{ profile().countryCode }}</ion-label>
+                                <ion-icon name="chevron-expand-outline"></ion-icon>
+                            }@else {
+                                <ion-label (click)="modal.present()">Select Country</ion-label>
+                            }
+                            <!-- <ion-select 
                             [(ngModel)]="profile().countryCode" 
                             name="countryCode" 
                             [interfaceOptions]="customModalOptions" 
@@ -73,7 +80,7 @@
                                         {{ c.flag }} {{ c.code }}
                                     </ion-select-option>
                                 }
-                            </ion-select>
+                            </ion-select> -->
 
                             <!-- Phone Digits Input -->
                             <ion-input 
@@ -111,4 +118,31 @@
             </div>
         </form>
     }
+
+    <ion-modal #modal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
+        <ng-template>
+            <ion-header>
+                <ion-searchbar 
+                placeholder="Search..."
+                [debounce]="250"
+                (ionInput)="onSearch($event)"
+                (ionClear)="resetCountries()"
+                (click)="modal.setCurrentBreakpoint(0.75)"
+                ></ion-searchbar>
+            </ion-header>
+            <ion-content>
+                <ion-list>
+                @for(country of filteredCountries; track country){<ion-item
+                    button
+                    (click)="selectCountry(country); modal.dismiss()">
+                    <ion-label>{{ country.flag }} {{ country.code }}</ion-label>
+                    </ion-item>
+                    @if(countries.length === 0){
+                    <ion-item>
+                    <ion-label color="medium">No matches found</ion-label>
+                    </ion-item>}}
+                </ion-list>
+            </ion-content>
+        </ng-template>
+    </ion-modal>
 </ion-content>

@@ -10,9 +10,9 @@ import { EmailService } from '../shared/email.service';
 import { CreateTailorDto } from '../tailors/dto/create-tailor.dto';
 import { AccountStatus, AccountTypes, IResponse, IVerification, TokenTypes } from '@pindder/contracts';
 import { SharedService } from '../shared/shared.service';
-import { PaystackService } from '../shared/paystack.service';
+// import { PaystackService } from '../shared/paystack.service';
 import { generateCode } from '../shared/helpers';
-import { SubscriptionService } from '../subscriptions/subscription.service';
+// import { SubscriptionService } from '../subscriptions/subscription.service';
 import { Admin } from '../admins/schemas/admin.schema';
 import { ReferralsService } from '../referrals/referrals.service';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
@@ -30,11 +30,11 @@ export class AuthService {
     @InjectModel(Admin.name) private readonly adminModel: Model<Admin>,
     // private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
-    private readonly paystackService: PaystackService,
+    // private readonly paystackService: PaystackService,    
     private readonly stripeService: StripeService,
     private readonly emailService: EmailService,
     private readonly sharedService: SharedService,
-    private readonly subscriptionService: SubscriptionService,
+    // private readonly subscriptionService: SubscriptionService,
     private readonly referralService: ReferralsService,
     private readonly eventEmitter: EventEmitter2
   ) {
@@ -117,7 +117,7 @@ export class AuthService {
       }
 
       this.eventEmitter.emit(
-        'loginCodeRequested', 
+        'otp.requested', 
         {
           user: tailor.toObject(), 
           token: token.token
@@ -160,7 +160,7 @@ export class AuthService {
       const token = await this.sharedService.createToken(AccountTypes.TAILOR, tailor._id, TokenTypes.CODE);
 
       this.eventEmitter.emit(
-        'loginCodeRequested', 
+        'otp.requested', 
         {
           user: tailor.toObject(), 
           token: token.token
@@ -168,9 +168,9 @@ export class AuthService {
       );
 
       this.eventEmitter.emit(
-        'accountCreated', 
+        'account.created', 
         { 
-          user: tailor.toObject(),
+          user: tailor,
           referralCode: tailorRegistrationDto.referralCode ?? ''
         }
       );
@@ -207,7 +207,7 @@ export class AuthService {
       }
       
       this.eventEmitter.emit(
-        'loginCodeRequested', 
+        'otp.requested', 
         {
           user: user.toObject(), 
           token: token.token
@@ -229,7 +229,7 @@ export class AuthService {
     const token = await this.sharedService.createToken(AccountTypes.TAILOR, user._id, TokenTypes.CODE);
 
     this.eventEmitter.emit(
-      'loginCodeRequested', 
+      'otp.requested', 
       {
         user: user.toObject(), 
         token: token.token
@@ -237,7 +237,7 @@ export class AuthService {
     );
 
     this.eventEmitter.emit(
-      'accountCreated', 
+      'account.created', 
       { 
         user: user.toObject()
       }
@@ -279,14 +279,9 @@ export class AuthService {
       // update token and token type
       const result = await this.sharedService.updateToken(acct.accountType, acct, TokenTypes.JWT, auth_token);
       
-      // update acct status to ACTIVE From PENDING
-      if(acct && acct.status == AccountStatus.PENDING) {
-        acct.status = AccountStatus.ACTIVE;
-        if(!acct.verified) {
-          acct.verified = true
-          setTimeout(() => this.eventEmitter.emit('accountVerificationSuccess', { user: {...acct }}), 5000);
-        }
-        await acct.save();
+      // trigger account verification event if the account is not verified
+      if(acct && !acct.verified) {
+        this.eventEmitter.emit('account.verify', { id: acct._id.toString(), accountType: acct.accountType });
       }
 
       return result;
@@ -323,7 +318,7 @@ export class AuthService {
       const token = await this.sharedService.updateToken(acct.accountType, acct, TokenTypes.CODE);
 
       this.eventEmitter.emit(
-        'loginCodeRequested', 
+        'otp.requested', 
         {
           user: {...acct}, 
           token: token.token
@@ -342,8 +337,8 @@ export class AuthService {
     return;
   }
 
-  @OnEvent('loginCodeRequested')
-  async onLoginCodeRequest(payload: {
+  @OnEvent('otp.requested')
+  async handleOtpRequest(payload: {
     user: User | Tailor,
     token: string
   }) {
@@ -358,7 +353,7 @@ export class AuthService {
     }
   }
 
-  @OnEvent('accountCreated')
+  @OnEvent('account.created')
   async handleSubscriptionAssoc(payload: {
     referralCode?: string,
     user: Tailor | User,
@@ -367,35 +362,75 @@ export class AuthService {
       if(payload.referralCode) {
         await this.referralService.create({ referee: payload.user._id.toString(), referrer: payload.referralCode });
       }
-      await this.subscriptionService.assignSubscription({ user_id: payload.user._id.toString() });
+      if(payload.user.accountType === AccountTypes.TAILOR) {
+        this.eventEmitter.emit('account.subscription.assign', { user: payload.user });
+      }
       this.logger.log('EVENT_LOG:', {
-        type: 'NEW_SIGN_UP',
-        account: payload.user
+        type: 'ACCOUNT_CREATED',
+        initiator: payload.user.email,
       });
       return;
+
     } catch(error: unknown) {
       this.logger.error('EVENT_LOG:', error);
       return;
     }
   }
 
-  @OnEvent('accountVerificationSuccess')
-  async handleWelcomeMail(payload: {
-    user: Tailor | User
+  @OnEvent('account.verify')
+  async handleAccountVerification(payload: {
+    id: string,
+    accountType: AccountTypes,
   }) {
     try {
-      await this.emailService.sendWelcomeEmail(payload.user.email, payload.user.username);
-      await this.paystackService.createCustomer(payload.user);
-      await this.stripeService.createStripeCustomer(payload.user);
+      if(payload.accountType === AccountTypes.TAILOR) {
+        const tailor = await this.tailorModel.findByIdAndUpdate(payload.id, { $set: { verified: true, accountStatus: AccountStatus.ACTIVE } }).exec();
+
+        if(!tailor) {
+          this.logger.error('EVENT_LOG:', new NotFoundException('Tailor not found'));
+          return;
+        }
+        
+        await this.stripeService.createStripeCustomer(tailor);
+        this.eventEmitter.emit('account.verify.success', { email: tailor.email, username: tailor.username });
+      } else {
+        const user = await this.userModel.findByIdAndUpdate(payload.id, { $set: { verified: true, accountStatus: AccountStatus.ACTIVE } }).exec();
+
+        if(!user) {
+          this.logger.error('EVENT_LOG:', new NotFoundException('User not found'));
+          return;
+        }
+
+        this.eventEmitter.emit('account.verify.success', { email: user.email, username: user.username });
+      }
+
+      // await this.emailService.sendWelcomeEmail(email, username);
+      // await this.paystackService.createCustomer(payload.user);
       // await this.stripeService.createConnectedAccount(payload.user as Tailor);
       this.logger.log('EVENT_LOG:', {
-        type: 'ACCOUNT_VERIFICATION',
-        initiator: payload.user.email
+        type: 'ACCOUNT_VERIFIED',
+        initiator: payload.id
       });
+
       return;
     } catch(error: unknown) {
       this.logger.log('EVENT_LOG:', error);
+      return;
     }
+  }
+
+  @OnEvent('account.verify.success')
+  async handleAccountVerificationSuccess(payload: {
+    email: string,
+    username: string
+  }) {
+    await this.emailService.sendWelcomeEmail(payload.email, payload.username);
     
+    this.logger.log('EVENT_LOG:', {
+      type: 'VERIFICATION_MAIL_SENT',
+      initiator: payload.email
+    });
+
+    return;
   }
 }

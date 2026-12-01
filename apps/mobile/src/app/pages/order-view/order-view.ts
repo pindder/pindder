@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
-import { IonList, IonItem, IonIcon, IonItemSliding, IonAvatar, IonLabel, 
-  IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonListHeader, IonTitle, 
+import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel, 
+  IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonTitle, 
   IonToolbar, IonContent, IonItemOption, ModalController, IonBackButton, IonNote, 
   ToastController, IonModal, IonItemGroup, IonItemDivider, AlertController, IonSelect, 
   IonSelectOption 
@@ -20,8 +20,8 @@ import { Capacitor } from '@capacitor/core';
 @Component({
   selector: 'app-order-view',
   imports: [
-    IonHeader, IonItemOptions, IonLabel, IonAvatar, IonItemSliding,
-    IonIcon, IonItem, IonList, IonButtons, IonListHeader,
+    IonHeader, IonItemOptions, IonLabel, IonItemSliding,
+    IonIcon, IonItem, IonList, IonButtons,
     IonTitle, IonToolbar, IonContent, IonItemOption, IonBackButton,
     IonToolbar, IonContent, IonItemOption, IonBackButton, DatePipe,
     IonNote, PrimaryButton, IonModal, IonNote,
@@ -202,6 +202,7 @@ export class OrderView implements ViewWillEnter, OnInit{
     this.orderService.cancelOrder(this.order._id).subscribe({
       next: (res) => {
         this.presentToast(res.msg, 'danger', 'top');
+        this.router.navigate(['app/orders']);
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);

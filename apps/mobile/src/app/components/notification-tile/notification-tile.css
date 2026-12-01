@@ -13,7 +13,13 @@ ion-item::part(detail-icon) {
   font-size: 20px;
 }
 */
+.custom-input {
+  border-radius: 12px;
+  margin-bottom: 5px;
+  background: var(--ion-background-color, #ffffff);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
 
 .sm-icon {
-    font-size: x-small;
+  font-size: x-small;
 }

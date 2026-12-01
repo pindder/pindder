@@ -43,7 +43,7 @@ export class AccountService {
 
       return {
         status: 200,
-        message: '',
+        message: 'Profile Information',
         account: account
       }
     } catch(error: any) {

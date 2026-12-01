@@ -31,8 +31,9 @@
         ></ion-input>
       </ion-item>
 
-      <ion-item>
-        <ion-select 
+      <ion-item button [detailIcon]="'chevron-expand'" (click)="modal.present()"  class="py-2">
+        <ion-label>{{ address().country ? address().country : 'Select Country' }}</ion-label>
+        <!-- <ion-select 
           name="sizes" 
           [(ngModel)]="address().country" 
           interface="popover" 
@@ -45,7 +46,7 @@
               @for(country of countries; track country){
                   <ion-select-option [value]="country">{{ country.flag }} {{ country.name }}</ion-select-option>
               }
-          </ion-select>
+        </ion-select> -->
       </ion-item>
 
       <ion-item>
@@ -88,4 +89,31 @@
       ></app-primary-button>
     </div>
   </form>
+
+  <ion-modal #modal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
+    <ng-template>
+      <ion-header>
+        <ion-searchbar 
+        placeholder="Search..."
+        [debounce]="250"
+        (ionInput)="onSearch($event)"
+        (ionClear)="resetCountries()"
+        (click)="modal.setCurrentBreakpoint(0.75)"
+        ></ion-searchbar>
+      </ion-header>
+      <ion-content>
+        <ion-list>
+        @for(country of filteredCountries; track country){<ion-item
+            button
+            (click)="selectCountry(country); modal.dismiss()">
+            <ion-label>{{ country.flag }} {{ country.code }}</ion-label>
+            </ion-item>
+            @if(countries.length === 0){
+            <ion-item>
+            <ion-label color="medium">No matches found</ion-label>
+            </ion-item>}}
+        </ion-list>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>
