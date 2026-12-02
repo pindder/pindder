@@ -1,18 +1,19 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonInput, IonItem, IonIcon, IonButton, IonContent, 
-  IonSelect, IonSelectOption, IonText, 
-  ToastController
-} from "@ionic/angular";
-import { countries, TailorReg } from '@pindder/contracts';
+  IonText, 
+  ToastController,
+  IonModal,
+  IonHeader,
+  IonSearchbar, IonLabel, IonList } from "@ionic/angular";
+import { countries, ICountry, TailorReg } from '@pindder/contracts';
 import { AuthService } from '../auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-register',
-  imports: [
-    IonSelect, IonSelectOption,
+  imports: [IonList, IonLabel, 
     IonContent,
     IonButton,
     IonIcon,
@@ -20,12 +21,17 @@ import { HttpErrorResponse } from '@angular/common/http';
     FormsModule,
     IonItem,
     RouterLink,
-    IonText
+    IonText,
+    IonHeader,
+    IonSearchbar,
+    IonModal
 ],
   templateUrl: './register.html',
   styleUrl: './register.css',
 })
 export class Register implements OnInit{
+  @ViewChild('modal') modal!: IonModal;
+
   private authService = inject(AuthService);
   private router = inject(Router);
   private toastController = inject(ToastController);
@@ -33,13 +39,9 @@ export class Register implements OnInit{
 
   registrationData!: TailorReg;
   countries = countries;
+  filteredCountries = [...this.countries];
   isLoading = false;
-
-  customModalOptions = {
-    header: 'Select Country Code',
-    breakpoints: [0, 0.75],
-    initialBreakpoint: 0.5,
-  };
+  selectedCountry = countries[38];
 
   ngOnInit(): void {
     this.registrationData = {
@@ -50,6 +52,30 @@ export class Register implements OnInit{
       gender: '',
       referralCode: ''
     };
+  }
+
+  onSearch($event: CustomEvent) {
+    const query = ($event.detail.value ?? '').trim().toLowerCase();
+
+    if (!query) {
+      this.filteredCountries = [...this.countries];
+      return;
+    }
+
+    this.filteredCountries = this.countries.filter(
+      (country) =>
+        country.name.toLowerCase().includes(query) ||
+        country.code.toLowerCase().includes(query)
+    );
+  }
+
+  resetCountries() {
+    this.filteredCountries = [...this.countries];
+  }
+
+  selectCountry(country: ICountry) {
+    this.registrationData.countryCode = country.code;
+    this.selectedCountry = country;
   }
 
   onSignUp() {

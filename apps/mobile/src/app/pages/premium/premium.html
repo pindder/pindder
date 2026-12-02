@@ -14,7 +14,12 @@
         </ion-toolbar>
     </ion-header>
 
-    <div class="packages-scroll-container">
+    @if(isLoading){
+    <!-- loader spinner-->
+    <div class="spinner">
+        <ion-spinner color="primary" name="crescent"></ion-spinner>
+    </div>
+    } @else{<div class="packages-scroll-container">
       @for(pkg of packages; track pkg._id){
         <lib-pricing-card 
         [plan]="pkg"
@@ -23,5 +28,5 @@
         (initializeSubscription)="initSub($event)"
         ></lib-pricing-card>
       }
-    </div>
+    </div>}
 </ion-content>

@@ -22,6 +22,13 @@
     (ionChange)="onSearchInput($event)"
   ></ion-searchbar>
   
+  <!-- loader spinner-->
+  @if(isLoading){
+    <div class="spinner">
+      <ion-spinner color="primary" name="crescent"></ion-spinner>
+    </div>
+  }
+
   <!-- Clients list-->
   @if(clients$ | async; as clients) {
     <!-- New Client Button-->
@@ -41,7 +48,7 @@
         [dataType]="dataTypes.CLIENT" 
         [client]="cl" 
         (updateList)="updateClientsList(cl)"></app-list-card>
-      } @empty {
+      }@empty {
         <app-empty-state
         [buttonText]="'New Client'"
         (action)="openNewClientModal()"
@@ -49,6 +56,11 @@
         </app-empty-state>
       }
     </ion-list>
+    @if(isLoading){
+      <div class="spinner">
+        <ion-spinner color="primary" name="crescent"></ion-spinner>
+      </div>
+    }
   }
   @if(hasMoreData){
   <ion-infinite-scroll (ionInfinite)="onIonInfinite($event)">

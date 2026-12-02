@@ -14,6 +14,13 @@
     </ion-toolbar>
   </ion-header>
 
+  @if(isLoading) {
+    <!-- loader spinner-->
+    <div class="spinner">
+      <ion-spinner color="primary" name="crescent"></ion-spinner>
+    </div>
+  }
+
   @if(designs$ | async; as designs) {
     <!-- Searchbar-->
     <ion-searchbar 

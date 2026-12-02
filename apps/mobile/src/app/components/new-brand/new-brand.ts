@@ -1,10 +1,10 @@
 import { ChangeDetectorRef, Component, inject, signal, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonInput, IonItem, IonList, IonSelect, 
-  IonSelectOption, IonTextarea, IonIcon, ModalController,
+import { IonContent, IonInput, IonItem, IonList,
+  IonTextarea, IonIcon, ModalController,
   ToastController, AlertController, IonModal, IonButton, IonTitle, IonToolbar, IonButtons, IonHeader, IonSearchbar } from "@ionic/angular";
 import { PrimaryButton } from '../primary-button/primary-button';
-import { countries, IAddress, IBankDetail, IBrand, IProfile, IResponse } from '@pindder/contracts';
+import { countries, IAddress, IBankDetail, IBrand, ICountry, IProfile, IResponse } from '@pindder/contracts';
 import { BrandService } from '../../services/brand.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IonText } from "@ionic/angular";
@@ -16,10 +16,17 @@ import { EmptyState } from '../empty-state/empty-state';
 import { AppService } from '../../services/app.service';
 import { Browser } from '@capacitor/browser';
 import { AppButton } from '@pindder/shared-ui';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-new-brand',
-  imports: [IonSearchbar, IonHeader, IonButtons, IonToolbar, IonTitle, IonButton,
+  imports: [
+    IonSearchbar, 
+    IonHeader, 
+    IonButtons, 
+    IonToolbar, 
+    IonTitle, 
+    IonButton,
     IonModal,
     IonItemOption,
     IonItemOptions,
@@ -29,12 +36,13 @@ import { AppButton } from '@pindder/shared-ui';
     IonList,
     IonItem,
     IonInput,
-    IonSelect,
     IonContent,
     FormsModule,
-    IonSelectOption,
     PrimaryButton,
-    IonTextarea, EmptyState, AppButton],
+    IonTextarea, 
+    EmptyState, 
+    AppButton
+  ],
   templateUrl: './new-brand.html',
   styleUrl: './new-brand.css',
 })
@@ -49,6 +57,7 @@ export class NewBrand implements OnInit{
   private modalController = inject(ModalController);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
+  private router = inject(Router);
 
   profile!: IProfile;
   brand = signal<IBrand>({
@@ -67,18 +76,14 @@ export class NewBrand implements OnInit{
   };
   addresses: IAddress[] = [];
   countries = countries;
+  filteredCountries = [...this.countries];
   bvn!: string;
   bank_list: any[] = [];
-  isOpen = false;
-  popoverEvent?: Event;
-
-  customModalOptions = {
-    header: 'Select Country Code',
-    breakpoints: [0, 0.75],
-    initialBreakpoint: 0.5,
-  };
+  filteredBanks: any[] = [];
+  selectedCountry = countries[38];
 
   ngOnInit(): void {
+    this.fetchBanks();
     this.loadProfile();
   }
 
@@ -101,19 +106,53 @@ export class NewBrand implements OnInit{
     await modal.present();
   }
 
-  onSearch($event: any) {
-    return;
+  onSearch($event: CustomEvent) {
+    const query = ($event.detail.value ?? '').trim().toLowerCase();
+
+    if (!query) {
+      this.filteredBanks = [...this.bank_list];
+      return;
+    }
+
+    this.filteredBanks = this.bank_list.filter((bank) => bank.name.toLowerCase().includes(query));
+  }
+
+  onSearchCountries($event: CustomEvent) {
+    const query = ($event.detail.value ?? '').trim().toLowerCase();
+
+    if (!query) {
+      this.filteredCountries = [...this.countries];
+      return;
+    }
+
+    this.filteredCountries = this.countries.filter(
+      (country) =>
+        country.name.toLowerCase().includes(query) ||
+        country.code.toLowerCase().includes(query)
+    );
+  }
+
+  resetCountries() {
+    this.filteredCountries = [...this.countries];
+  }
+
+  selectCountry(country: ICountry) {
+    this.brand().country = country.name;
+    this.brand().countryCode = country.code;
+  }
+
+  selectCountryCode(country: ICountry) {
+    this.brand().countryCode = country.code;
+  }
+
+  resetBanks() {
+    this.filteredBanks = [...this.bank_list];
   }
 
   selectBank(bank: any) {
-    console.log(bank);
+    // console.log(bank);
     this.bankDetail.bank = bank.name;
     this.bankDetail.sortCode = bank.code;
-  }
-
-  openPopover($event: any) {
-    console.log($event);
-    this.isOpen = !this.isOpen;
   }
 
   async openNewAccountModal(account?: IBankDetail) {
@@ -134,7 +173,6 @@ export class NewBrand implements OnInit{
         if(response.data) {
           this.brand.set(response.data);
           this.getAddresses(this.brand());
-          this.fetchBanks();
           this.cdr.markForCheck();
         }
       },
@@ -149,7 +187,7 @@ export class NewBrand implements OnInit{
       next: (response: IResponse<IBankDetail[]>) => {
         if(response.data) this.bankDetail = response.data[0];
         this.bankDetail.bank = this.bankDetail.meta.bank_name;
-        console.log(this.bankDetail);
+        // console.log(response.data);
       },
       error: (error: HttpErrorResponse) => {
         this.presentToast(`${error.error.msg}`, 'danger', 'bottom');
@@ -161,6 +199,8 @@ export class NewBrand implements OnInit{
     this.appService.fetchBanks().subscribe({
       next: (response: any) => {
         this.bank_list = response;
+        this.filteredBanks = response;
+        // console.log(this.bank_list);
         this.fetchBankDetails();
       },
       error: (error: HttpErrorResponse) => {
@@ -217,6 +257,7 @@ export class NewBrand implements OnInit{
       next: (response: IResponse<IBrand>) => {
         this.presentToast(response.msg, 'primary', 'top');
         this.cdr.markForCheck();
+        this.router.navigate(['app/profile']);
       },
       error: (error: HttpErrorResponse) => {
         this.presentToast(error.error.msg, 'danger', 'top');
@@ -230,6 +271,7 @@ export class NewBrand implements OnInit{
       next: (response: IResponse<IBrand>) => {
         this.presentToast(response.msg, 'primary', 'top');
         this.cdr.markForCheck();
+        this.router.navigate(['app/profile']);
       },
       error: (error: HttpErrorResponse) => {
         this.presentToast(error.error.msg, 'danger', 'top');

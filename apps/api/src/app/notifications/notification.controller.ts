@@ -10,12 +10,14 @@ import {
   MessageEvent,
   Header,
   InternalServerErrorException,
+  // UseGuards,
 } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { Observable } from 'rxjs';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { UpdateNotificationDto } from './dto/update-notification.dto';
 import { IResponse } from '@pindder/contracts';
+// import { AuthGuard } from '../auth/auth.guard';
 
 @Controller('notifications')
 export class NotificationController {
@@ -25,11 +27,11 @@ export class NotificationController {
    * SSE Stream endpoint.
    * Client connects via: new EventSource('/api/notifications/stream/USER_ID')
    */
-  // @UseGuards(JwtAuthGuard)
   @Sse('stream/:userId')
   @Header('Cache-Control', 'no-cache, no-transform')
   @Header('X-Accel-Buffering', 'no') // Disables buffering in Nginx / Render proxies
   @Header('Content-Type', 'text/event-stream')
+  // @UseGuards(AuthGuard)
   streamNotifications(@Param('userId') userId: string): Observable<MessageEvent> {
     return this.notificationService.getNotificationStream(userId);
   }

@@ -2,17 +2,20 @@
 import { inject, Injectable, NgZone } from '@angular/core';
 import { environment } from '../../environments/environment';
 // import { LocalNotifications } from '@capacitor/local-notifications';
-import { /** DataTypes,*/ INotification } from '@pindder/contracts';
+import { /** DataTypes,*/ INotification, IProfile } from '@pindder/contracts';
 import { NotificationService } from './notification.service';
+import { TokenService } from './token.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SseService {
+  private tokenService = inject(TokenService);
+
   private zone = inject(NgZone);
   private notificationService = inject(NotificationService);
   private notificationsEventSource!: EventSource;
-  private balanceEventSource!: EventSource;
+  private profileEventSource!: EventSource;
 
   async connectToNotificationStream(userId: string) {
     // create a connection when connection has not been initialized
@@ -39,12 +42,31 @@ export class SseService {
     };
   }
 
-  async connectBalanceStream(userId: string) {
-    if(!this.balanceEventSource) {
-      this.balanceEventSource = new EventSource(`{environment.apiUrl}/streams/balance/${userId}`);
+  async connectProfileUpdateStream(userId: string) {
+    if(!this.profileEventSource) {
+      this.profileEventSource = new EventSource(`${environment.apiUrl}/account/stream/${userId}`);
     }
 
-    this.balanceEventSource.onmessage = (event) => {
+    this.profileEventSource.onmessage = (event) => {
+      // 1. Run inside NgZone so Angular change detection picks up UI updates automatically
+      this.zone.run(() => {
+        const data: IProfile = JSON.parse(event.data);
+        console.log(data);
+        this.tokenService.updateProfilePreference(data);
+
+        // 3. Trigger the native mobile local notification (fire-and-forget or handle via .catch)
+        // this.triggerLocalNotification(data.title, JSON.stringify(data));
+      });
+    };
+  }
+
+  async connectSubscriptionStream(userId: string) {
+    // create a connection when connection has not been initialized
+    if(!this.notificationsEventSource) {
+      this.notificationsEventSource = new EventSource(`${environment.apiUrl}/notifications/stream/${userId}`);
+    }
+    
+    this.notificationsEventSource.onmessage = (event) => {
       // 1. Run inside NgZone so Angular change detection picks up UI updates automatically
       this.zone.run(() => {
         const data: INotification = JSON.parse(event.data);
@@ -52,11 +74,11 @@ export class SseService {
         this.notificationService.addNotification(data);
 
         // 3. Trigger the native mobile local notification (fire-and-forget or handle via .catch)
-        // this.triggerLocalNotification(data.title, JSON.stringify(data));
+        // this.triggerLocalNotification(data.action, JSON.stringify(data));
       });
     };
 
-    this.balanceEventSource.onerror = (error) => {
+    this.notificationsEventSource.onerror = (error) => {
       this.zone.run(() => {
         console.error('SSE Error:', error);
       });
@@ -101,11 +123,11 @@ export class SseService {
   // }
 
   disconnectAllEventSources() {
-    if(!this.balanceEventSource && !this.notificationsEventSource) {
+    if(!this.profileEventSource && !this.notificationsEventSource) {
       return;
     }
 
     this.notificationsEventSource.close();
-    this.balanceEventSource.close();
+    this.profileEventSource.close();
   }
 }

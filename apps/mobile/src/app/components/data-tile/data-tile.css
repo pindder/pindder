@@ -1,6 +1,7 @@
 .tile-border {
     border-radius: 8px;
-    border: 1px solid #E7E7E7;
+    /* border: 1px solid #E7E7E7; */
+    /* border: none !important; */
 
 }
 
@@ -22,8 +23,9 @@ ion-card-content {
 }
 
 ion-card {
-  background-color: var(--ion-color-primary-fade);
-  border-radius: 16px;
+  background-color: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--ion-color-primary-fade) !important;
 }
 
 ion-card.shadow-none {

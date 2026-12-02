@@ -3,7 +3,7 @@ import { IonTitle, IonHeader, IonToolbar, IonButtons,
   IonBackButton, IonContent, ViewWillEnter, IonGrid, 
   IonRow, IonCol, ModalController,
   IonSearchbar, IonInfiniteScrollContent, IonInfiniteScroll, 
-  InfiniteScrollCustomEvent} from "@ionic/angular";
+  InfiniteScrollCustomEvent, IonSpinner } from "@ionic/angular";
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DataTypes, IDesign, IResponse } from '@pindder/contracts';
@@ -15,10 +15,31 @@ import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { catchError, map, Observable, of, shareReplay, Subject, tap } from 'rxjs';
 import { AppService } from '../../services/app.service';
 import { AsyncPipe } from '@angular/common';
+import { addIcons } from 'ionicons';
+import { addOutline, callOutline, checkmarkOutline, chevronBackOutline, chevronExpandOutline, chevronForwardOutline, closeOutline, createOutline, ellipse, globeOutline, logoInstagram, logoLinkedin, logoWhatsapp, logoX, mailOutline, trashOutline } from 'ionicons/icons';
+
+addIcons({
+  'checkmark-outline': checkmarkOutline,
+  'close-outline': closeOutline,
+  'chevron-expand-outline': chevronExpandOutline,
+  'chevron-forward-outline': chevronForwardOutline,
+  'chevron-back-outline': chevronBackOutline,
+  'trash-outline': trashOutline,
+  'add-outline': addOutline,
+  'ellipse': ellipse,
+  'create-outline': createOutline,
+  'logo-whatsapp': logoWhatsapp,
+  'logo-linkedin': logoLinkedin,
+  'logo-x': logoX,
+  'logo-instagram': logoInstagram,
+  'mail-outline': mailOutline,
+  'call-outline': callOutline,
+  'globe-outline': globeOutline
+});
 
 @Component({
   selector: 'app-designs',
-  imports: [IonInfiniteScroll, IonInfiniteScrollContent, IonCol, IonRow, IonContent, IonBackButton, IonButtons,
+  imports: [IonSpinner, IonInfiniteScroll, IonInfiniteScrollContent, IonCol, IonRow, IonContent, IonBackButton, IonButtons,
     IonToolbar, IonHeader, IonTitle, EmptyState, ListCard,
     IonGrid, IonRow, PrimaryButton, IonSearchbar, AsyncPipe
   ],
@@ -35,7 +56,7 @@ export class Designs implements ViewWillEnter, OnInit{
 
   dataTypes = DataTypes;
   designs$!: Observable<IDesign[]>;
-  isLoading = false;
+  isLoading = true;
   page = 1;
   limit = 20;
   hasMoreData = false;
@@ -51,7 +72,7 @@ export class Designs implements ViewWillEnter, OnInit{
         map((res: IResponse<any>) => res.data || []),
         tap((styles) => {
           this.designs$ = of(styles);
-          console.log('Fetched Orders:', this.designs$);
+          // console.log('Fetched Orders:', this.designs$);
           this.cdr.markForCheck(); // Trigger change detection when new data arrives
         }),
         catchError((error: HttpErrorResponse) => {
@@ -81,6 +102,7 @@ export class Designs implements ViewWillEnter, OnInit{
   }
 
   fetchDesigns() {
+    this.isLoading = true;
     this.designs$ = this.designService.fetchDesigns(this.page, this.limit)
     .pipe(
       map((res: IResponse<any>) => {
@@ -105,7 +127,7 @@ export class Designs implements ViewWillEnter, OnInit{
     this.designs$ = this.designs$.pipe(
       map((designs: IDesign[]) => designs.filter(d => d._id != design._id))
     );
-    console.log(this.designs$);
+    // console.log(this.designs$);
     this.cdr.markForCheck(); // Trigger change detection for OnPush
   }
 
@@ -123,7 +145,7 @@ export class Designs implements ViewWillEnter, OnInit{
       this.designs$ = this.designs$.pipe(
         map((designs: IDesign[]) => [...designs, data])
       );
-      console.log(this.designs$);
+      // console.log(this.designs$);
       this.cdr.markForCheck();
     }
   }

@@ -89,7 +89,7 @@ export class Settings implements ViewWillEnter, OnInit {
     console.log('opening browser');
     await Browser.open({ 
       url: url, 
-      toolbarColor: '#F1641D',         // Sets the header/toolbar background color
+      // toolbarColor: '#F1641D',         // Sets the header/toolbar background color
       presentationStyle: 'fullscreen',
     });
   }
@@ -158,7 +158,7 @@ export class Settings implements ViewWillEnter, OnInit {
     this.tokenService.clearToken();
     // START THE REAL-TIME STREAM IMMEDIATELY
     this.sseService.disconnectAllEventSources();
-    this.router.navigate(["auth"]);
+    this.router.navigate(['/auth'], { replaceUrl: true });
   }
 
   deleteAccount() {
@@ -167,7 +167,7 @@ export class Settings implements ViewWillEnter, OnInit {
         console.log(response.data);
         this.tokenService.clearToken()
         this.sseService.disconnectAllEventSources();
-        this.router.navigate(["auth"]);
+        this.router.navigate(['/auth'], { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);

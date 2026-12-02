@@ -9,6 +9,8 @@ import {
   UseGuards,
   Req,
   Query,
+  Sse,
+  Header,
 } from '@nestjs/common';
 import { AccountService } from './account.service';
 import { CreateAccountDto } from './dto/create-account.dto';
@@ -18,6 +20,15 @@ import { CreateTailorDto } from '../tailors/dto/create-tailor.dto';
 @Controller('account')
 export class AccountController {
   constructor(private readonly accountService: AccountService) {}
+
+  @Sse('stream/:user_id')
+  @Header('Cache-Control', 'no-cache, no-transform')
+  @Header('X-Accel-Buffering', 'no') // Disables buffering in Nginx / Render proxies
+  @Header('Content-Type', 'text/event-stream')
+  // @UseGuards(AuthGuard)
+  streamAccountUpdates(@Param('user_id') userId: string) {
+    return this.accountService.streamAccountUpdates(userId);
+  }
 
   @Post()
   create(@Body() createAccountDto: CreateAccountDto) {

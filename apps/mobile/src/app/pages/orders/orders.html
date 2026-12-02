@@ -27,6 +27,13 @@
     (ionChange)="onSearchInput($event)"
   ></ion-searchbar>
 
+  <!-- loader spinner-->
+  @if(isLoading){
+    <div class="spinner">
+      <ion-spinner color="primary" name="crescent"></ion-spinner>
+    </div>
+  }
+
   @if (segmentData | async; as orders) {
     <!-- New Order Button-->
     @if(orders.length > 0){

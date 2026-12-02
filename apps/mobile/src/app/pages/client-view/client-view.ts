@@ -8,6 +8,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Measurement } from '../../components/measurement/measurement';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { ClientOrders } from '../../components/client-orders/client-orders';
+import { addIcons } from 'ionicons';
+import { addOutline, chevronForwardOutline, ellipse, saveOutline } from 'ionicons/icons';
+
+addIcons({
+  'chevron-forward-outline': chevronForwardOutline,
+  'add-outline': addOutline,
+  'ellipse': ellipse,
+  'save-outline': saveOutline
+});
 
 @Component({
   imports: [

@@ -12,12 +12,29 @@ import { toSlug } from '../shared/helpers';
 @Injectable()
 export class BrandService {
   private logger = new Logger(BrandService.name);
+  private accountStream: any;
 
   constructor(
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(Brand.name) private readonly brandModel: Model<Brand>,
     private readonly eventEmitter: EventEmitter2
   ) {}
+
+  moduleInit() {
+    // This method can be used to initialize any necessary resources or start background tasks
+    this.logger.log('AccountService initialized');
+    this.accountStream = this.tailorModel.watch([], { fullDocument: 'updateLookup' });
+    this.accountStream.on('change', (change: any) => {
+      if (change.operationType === 'update') {
+        const updatedFields = change.updateDescription?.updatedFields;
+        if (updatedFields) {
+          const updatedAccount = change.fullDocument;
+          this.eventEmitter.emit('stream.profile.update', updatedAccount);
+        }
+      }
+    });
+  }
+
   async create(createBrandDto: CreateBrandDto, user: unknown) {
     try {
       const tailor = await this.tailorModel.findById(user);
@@ -109,11 +126,21 @@ export class BrandService {
     }
   }
 
-  async update(id: number, updateBrandDto: UpdateBrandDto) {
+  async update(id: string, updateBrandDto: UpdateBrandDto) {
     try {
+      const tailor = await this.tailorModel.findById(id);
+
+      if(!tailor) {
+        throw new NotFoundException(`Account not found!`);
+      }
+
+      if(tailor && tailor.status === AccountStatus.SUSPENDED) {
+        throw new NotAcceptableException(`This account cannot update a brand at this time. Please contact admin for support!`);
+      }
+
       const brand = await this.brandModel.findByIdAndUpdate(id, updateBrandDto, { returnDocument: 'after', upsert: true });
 
-      this.eventEmitter.emit('brand.updated');
+      this.eventEmitter.emit('brand.updated', { brand: brand, tailor: tailor });
 
       const res: IResponse<any> = {
         statusCode: 200,
@@ -149,9 +176,9 @@ export class BrandService {
         return;
       }
 
-      const catalogUrl = `/catalogs/${slug}`;
+      const catalogUrl = `https://pindder-web.onrender.com/catalogs/${slug}`;
       const updated = await this.tailorModel
-        .findByIdAndUpdate(tailor._id, { $set: { catalogUrl } }, { new: true })
+        .findByIdAndUpdate(tailor._id, { $set: { catalogUrl } }, { new: true, upsert: true })
         .exec();
 
       if (!updated) {
@@ -160,9 +187,14 @@ export class BrandService {
         );
       }
       
+      // Emit the brand update to the RxJS stream
+      this.logger.log(`Emitting brand update for tailor ${tailor._id} and brand ${brand._id}`);
+      this.eventEmitter.emit('stream.profile.update', tailor);
+    
       return;
     } catch(error: any) {
       this.logger.error(error);
+      return;
     }
   }
 }

@@ -1,18 +1,25 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonItem, 
-  IonItemSliding, IonList, IonTitle, IonToolbar, ViewWillEnter, 
-  IonLabel, IonNote 
-} from '@ionic/angular';
+  IonList, IonTitle, IonToolbar, ViewWillEnter, 
+  IonLabel, IonNote, IonIcon } from '@ionic/angular';
 import { AppService } from '../../services/app.service';
 import { TokenService } from '../../services/token.service';
 import { IProfile, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EmptyState } from '@pindder/shared-ui';
 import { Router } from '@angular/router';
+import { addIcons } from 'ionicons';
+import { ellipse, arrowBackOutline, documentTextOutline } from 'ionicons/icons';
+
+addIcons({
+  'arrow-back-outline': arrowBackOutline,
+  'document-text-outline': documentTextOutline,
+  'ellipse': ellipse
+});
 
 @Component({
   selector: 'app-transactions',
-  imports: [IonNote, IonLabel, IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonList, IonItem, IonItemSliding, EmptyState],
+  imports: [IonIcon, IonNote, IonLabel, IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonList, IonItem, EmptyState],
   templateUrl: './transactions.html',
   styleUrl: './transactions.css',
 })

@@ -23,31 +23,8 @@ export class SubscriptionService {
     @InjectModel(Plan.name) private readonly planModel: Model<Plan>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(Payment.name) private paymentModel: Model<Payment>,
+    // private readonly eventEmitter: EventEmitter2
   ) {}
-
-  @OnEvent('subscription.payment.successful')
-  async handleSubscriptionFulfilled(payload: {
-    email: string;
-    amount: number;
-    reference: string;
-    subscriptionCode: string;
-    metadata: any;
-  }) {
-    this.logger.log(`Processing successful subscription payment for ${payload.email}`);
-    
-    const subscription = await this.subscriptionModel.findOne({ plan: payload.metadata.plan });
-
-    if(!subscription) {
-      this.logger.error(`Subscription not found!`);
-      return;
-    }
-
-    subscription.paystackSubscriptionMetadata = payload.metadata;
-    subscription.status = SubscriptionStatus.active;
-
-    await subscription.save();
-    return;
-  }
 
   async assignSubscription(assignSubscriptionDto: AssignSubscriptionDto, activity?: string) {
     try {
@@ -262,5 +239,74 @@ export class SubscriptionService {
 
   remove(id: number) {
     return `This action removes a #${id} subscription`;
+  }
+
+  @OnEvent('subscription.payment.successful')
+  async handleSubscriptionFulfilled(payload: {
+    email: string;
+    amount: number;
+    reference: string;
+    subscriptionCode: string;
+    metadata: any;
+  }) {
+    this.logger.log(`Processing successful subscription payment for ${payload.email}`);
+    
+    const subscription = await this.subscriptionModel.findOne({ plan: payload.metadata.plan });
+
+    if(!subscription) {
+      this.logger.error(`Subscription not found!`);
+      return;
+    }
+
+    subscription.paystackSubscriptionMetadata = payload.metadata;
+    subscription.status = SubscriptionStatus.active;
+
+    await subscription.save();
+    return;
+  }
+
+  @OnEvent('account.subscription.assign')
+  async handleSubscriptionAssignment(payload: {
+    user: Tailor
+  }) {
+    // Handle subscription assignment logic
+    try {
+      await this.assignSubscription({ user_id: payload.user._id.toString() });
+      this.logger.log('EVENT_LOG:', {
+        type: 'Subscription Assigned',
+        account: payload.user
+      });
+      return;
+    } catch(error: unknown) {
+      this.logger.error('EVENT_LOG:', error);
+      return;
+    }
+  }
+
+  @OnEvent('account.subscription.cancel')
+  async handleSubscriptionCancellation(payload: {
+    user: Tailor
+  }) {
+    // Handle subscription cancellation logic
+    try {
+      const subscription = await this.subscriptionModel.findOne({ tailor: payload.user._id });
+
+      if(!subscription) {
+        this.logger.error(`Subscription not found for user ${payload.user.email}`);
+        return;
+      }
+
+      subscription.status = SubscriptionStatus.cancelled;
+      await subscription.save();
+
+      this.logger.log('EVENT_LOG:', {
+        type: 'Subscription Cancelled',
+        account: payload.user
+      });
+      return;
+    } catch(error: unknown) {
+      this.logger.error('EVENT_LOG:', error);
+      return;
+    }
   }
 }

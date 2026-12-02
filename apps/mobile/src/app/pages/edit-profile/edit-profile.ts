@@ -6,20 +6,21 @@ import { IonButtons, IonContent, IonHeader, IonTitle, IonToolbar,
   ToastController,
   IonList, IonAvatar,
   IonItem,
-  IonSelect,
-  IonSelectOption
-} from '@ionic/angular';
+  IonModal,
+  IonSearchbar,
+  IonLabel, IonIcon } from '@ionic/angular';
 import { ProfileService } from '../../services/profile.service';
-import { countries, IProfile, IResponse } from '@pindder/contracts';
+import { countries, ICountry, IProfile, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TokenService } from '../../services/token.service';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
 
 @Component({
   selector: 'app-edit-profile',
-  imports: [IonText, IonHeader, IonContent, FormsModule, IonToolbar,
-    IonTitle, IonBackButton, IonButtons, IonList, IonInput, IonSelect,
-    IonItem, PrimaryButton, IonAvatar, IonSelectOption
+  imports: [IonIcon, IonText, IonHeader, IonContent, FormsModule, IonToolbar,
+    IonTitle, IonBackButton, IonButtons, IonList, IonInput,
+    IonItem, PrimaryButton, IonAvatar, IonModal, IonSearchbar,
+    IonLabel
   ],
   templateUrl: './edit-profile.html',
   styleUrl: './edit-profile.css',
@@ -42,12 +43,8 @@ export class EditProfile implements OnInit, ViewWillEnter{
     username: '',
   });
   countries = countries;
-  
-  customModalOptions = {
-    header: 'Select Country Code',
-    breakpoints: [0, 0.75],
-    initialBreakpoint: 0.5,
-  };
+  filteredCountries = [...this.countries];
+  selectedCountry = countries[38];
 
   ionViewWillEnter(): void {
     this.loadProfile();
@@ -55,7 +52,31 @@ export class EditProfile implements OnInit, ViewWillEnter{
 
   ngOnInit(): void {
     return;
-   }
+  }
+
+  onSearch($event: CustomEvent) {
+    const query = ($event.detail.value ?? '').trim().toLowerCase();
+
+    if (!query) {
+      this.filteredCountries = [...this.countries];
+      return;
+    }
+
+    this.filteredCountries = this.countries.filter(
+      (country) =>
+        country.name.toLowerCase().includes(query) ||
+        country.code.toLowerCase().includes(query)
+    );
+  }
+
+  resetCountries() {
+    this.filteredCountries = [...this.countries];
+  }
+
+  selectCountry(country: ICountry) {
+    this.profile().countryCode = country.code;
+    this.selectedCountry = country;
+  }
 
   async loadProfile() {
     const profileStr = await this.tokenService.getProfile();

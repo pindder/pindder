@@ -10,8 +10,6 @@ import { Payment, PaymentSchema } from '../payments/schemas/payment.schema';
 import { SeederService } from './seeder.service';
 import { PlanModule } from '../plans/plan.module';
 import { CloudinaryService } from './cloudinary-service.service';
-import { StreamerService } from './streamer.service';
-import { StreamsController } from './streams.controller';
 import { Tailor, TailorSchema } from '../tailors/schemas/tailor.schema';
 import { StripeAccount, StripeAccountSchema } from '../payments/schemas/stripe-account';
 
@@ -36,17 +34,15 @@ import { StripeAccount, StripeAccountSchema } from '../payments/schemas/stripe-a
     PaystackService,
     SeederService,
     CloudinaryService,
-    StreamerService,
   ],
   exports: [
     SharedService,
     EmailService,
     PaystackService,
-    StreamerService,
     HttpModule,
     RedisService,
     CloudinaryService,
   ],
-  controllers: [StreamsController],
+  controllers: [],
 })
 export class SharedModule {}

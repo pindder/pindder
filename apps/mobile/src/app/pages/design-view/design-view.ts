@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, inject, Input, OnInit, signal } from '@angular/core';
-import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonAlert, ViewWillEnter, IonInput, IonTextarea, IonSelect, IonList, IonSelectOption, IonItem, IonActionSheet, IonToggle, ModalController, ToastController, IonLabel, IonListHeader, IonNote } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonAlert, ViewWillEnter, IonInput, IonTextarea, IonSelect, IonList, IonSelectOption, IonItem, IonActionSheet, IonToggle, ModalController, ToastController, IonLabel, IonListHeader, IonNote, IonSpinner } from '@ionic/angular';
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -10,9 +10,18 @@ import { FormsModule } from '@angular/forms';
 import { AppService } from '../../services/app.service';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { Specification } from '../../components/specification/specification';
+import { addIcons } from 'ionicons';
+import { addOutline, chevronForwardOutline, ellipse, saveOutline } from 'ionicons/icons';
+
+addIcons({
+  'chevron-forward-outline': chevronForwardOutline,
+  'add-outline': addOutline,
+  'ellipse': ellipse,
+  'save-outline': saveOutline
+});
 
 @Component({
-  imports: [IonToggle, IonActionSheet, IonList, IonTextarea, IonInput, IonAlert, IonIcon, IonButton,
+  imports: [IonSpinner, IonToggle, IonActionSheet, IonList, IonTextarea, IonInput, IonAlert, IonIcon, IonButton,
     IonHeader, IonToolbar, IonButtons, IonBackButton,
     IonTitle, IonContent, IonSelect, IonSelectOption, FormsModule, IonItem,
     IonTitle, IonContent, IonSelect, IonSelectOption, FormsModule, PrimaryButton, IonLabel, IonListHeader, IonNote],
@@ -72,6 +81,7 @@ export class DesignView implements ViewWillEnter, OnInit{
   dataTypes = Object.keys(DataTypes);
   designTypes = Object.keys(DesignTypes);
   sizes = Object.keys(Sizes);
+  isLoading = false;
 
   ionViewWillEnter(): void {
     this.fetchColors();
@@ -184,17 +194,20 @@ export class DesignView implements ViewWillEnter, OnInit{
   }
 
   fetchDesign() {
+    this.isLoading = true;
     this.designService.fetchDesign(this.style_id()).subscribe({
       next: (res) => {
         this.design = res.data;
         
         this.selectedColors = res.data.colors;
         this.uploadedImageUrls = res.data.images;
-        console.log(this.selectedColors);
+        //console.log(this.selectedColors);
+        this.isLoading = false;
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);
+        this.isLoading = false;
       }
     })
   }

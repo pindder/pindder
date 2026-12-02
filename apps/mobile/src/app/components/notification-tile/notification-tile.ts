@@ -5,16 +5,26 @@ import {
   IonLabel, 
   IonButton, 
   IonIcon,
-  IonItemSliding,
 } from "@ionic/angular";
 import { DataTypes, INotification, IResponse, NotificationStatus } from '@pindder/contracts';
 import { NotificationService } from '../../services/notification.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { addIcons } from 'ionicons';
+import { ellipse, arrowBackOutline, documentTextOutline, personOutline, colorPaletteOutline, peopleOutline, bagHandleOutline } from 'ionicons/icons';
+
+addIcons({
+  'arrow-back-outline': arrowBackOutline,
+  'document-text-outline': documentTextOutline,
+  'ellipse': ellipse,
+  'bag-handle-outline': bagHandleOutline,
+  'people-outline': peopleOutline,
+  'color-palette-outline': colorPaletteOutline,
+  'person-outline': personOutline,
+});
 
 @Component({
   selector: 'app-notification-tile',
   imports: [
-    IonItemSliding, 
     IonIcon, 
     IonButton, 
     IonItem,

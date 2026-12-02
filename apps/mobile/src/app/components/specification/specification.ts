@@ -1,17 +1,26 @@
 import { Component, inject, Input, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonTitle, IonInput, IonToolbar, ModalController, IonModal, IonSelect, IonSelectOption, IonItemSliding, IonItemOption, IonItemOptions, IonNote, IonListHeader } from '@ionic/angular';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonTitle, IonInput, IonToolbar, ModalController, IonModal, IonSelect, IonSelectOption, IonItemSliding, IonItemOption, IonItemOptions, IonNote } from '@ionic/angular';
 import { ViewWillEnter } from '@ionic/angular/common';
 import { IClient, IColors, IDesign, IResponse, ISpecification, Sizes } from '@pindder/contracts';
 import { AppService } from '../../services/app.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PrimaryButton } from '../primary-button/primary-button';
+import { addIcons } from 'ionicons';
+import { checkmarkOutline, chevronExpandOutline, chevronForwardOutline, closeOutline } from 'ionicons/icons';
+
+addIcons({
+  'checkmark-outline': checkmarkOutline,
+  'close-outline': closeOutline,
+  'chevron-expand-outline': chevronExpandOutline,
+  'chevron-forward-outline': chevronForwardOutline
+});
 
 @Component({
   imports: [IonInput, IonModal, IonSelect, IonSelectOption, FormsModule,
     IonHeader, IonToolbar, IonButtons, IonTitle, IonContent, IonButton,
     IonIcon, IonList, IonItem, IonLabel, PrimaryButton, IonItemSliding, IonItemOptions,
-    IonIcon, IonList, IonItem, IonLabel, PrimaryButton, IonItemSliding, IonItemOption, IonNote, IonListHeader],
+    IonIcon, IonList, IonItem, IonLabel, PrimaryButton, IonItemSliding, IonItemOption, IonNote],
   templateUrl: './specification.html',
   styleUrl: './specification.css',
 })
@@ -26,6 +35,7 @@ export class Specification implements OnInit, ViewWillEnter {
   availableColors: IColors[] = [];
   selectedColors: IColors[] = [];
   activeIndex: number | null = null;
+  editingSpecification = false;
 
   specification: ISpecification = new ISpecification();
 
@@ -60,12 +70,15 @@ export class Specification implements OnInit, ViewWillEnter {
   }
 
   openNewSpecificationModal() {
+    this.editingSpecification = false;
+    this.selectedColors = [];
     this.specification = new ISpecification();
     this.modal.present();
   }
 
   editSpecification(index: number) {
     this.activeIndex = index;
+    this.editingSpecification = true;
     // console.log(this.activeIndex);
     this.specification = this.specifications[index];
     if(this.specifications[index].colors) {

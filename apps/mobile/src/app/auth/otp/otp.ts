@@ -51,6 +51,7 @@ export class Otp implements OnInit{
         this.tokenService.setPreferenceValue('account', JSON.stringify(data.account));
         // START THE REAL-TIME STREAM IMMEDIATELY
         this.sseService.connectToNotificationStream(data.account._id);
+        this.sseService.connectProfileUpdateStream(data.account._id);
         this.router.navigate(['app'])
       }, 
       error: (error: HttpErrorResponse) => {

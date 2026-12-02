@@ -2,8 +2,8 @@ import { ChangeDetectorRef, Component, inject, Input, OnDestroy, signal, ViewChi
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonContent, IonItem, IonList, ViewWillEnter, IonLabel, 
   ToastController, IonHeader, IonToolbar, IonTitle, IonButtons, IonIcon, 
-  IonListHeader, ModalController, IonDatetime, IonActionSheet, IonItemOption, 
-  IonAvatar, IonItemOptions, IonItemSliding, IonTextarea, IonNote, IonModal, 
+  ModalController, IonDatetime, IonActionSheet, IonItemOption, 
+  IonItemOptions, IonItemSliding, IonTextarea, IonNote, IonModal, 
   IonSelect, IonSelectOption, IonItemGroup, IonItemDivider } from "@ionic/angular";
 import { DataTypes, DeliveryMethods, DesignTypes, IClient, IColors, IDesign, IOrder, IOrderItem, IOrderStyle, IResponse, ISpecification, PaymentMethods } from '@pindder/contracts';
 import { OrderStatus } from '@pindder/contracts';
@@ -20,6 +20,27 @@ import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PrimaryButton } from '../primary-button/primary-button';
 import { OrderView } from '../../pages/order-view/order-view';
+import { addIcons } from 'ionicons';
+import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline, calendarNumberOutline, checkmarkCircleOutline, closeCircleOutline, shareSocialOutline, copyOutline, arrowBackOutline, saveOutline, chevronForwardOutline, addOutline, chevronBackOutline } from 'ionicons/icons';
+
+addIcons({
+  'ellipse': ellipse,
+  'grid-outline': gridOutline,
+  'bag-handle-outline': bagHandleOutline,
+  'people-outline': peopleOutline,
+  'color-palette-outline': colorPaletteOutline,
+  'person-outline': personOutline,
+  'calendar-number-outline': calendarNumberOutline,
+  'checkmark-circle-outline': checkmarkCircleOutline,
+  'close-circle-outline': closeCircleOutline,
+  'share-social-outline': shareSocialOutline,
+  'copy-outline': copyOutline,
+  'arrow-back-outline': arrowBackOutline,
+  'save-outline': saveOutline,
+  'chevron-forward-outline': chevronForwardOutline,
+  'add-outline': addOutline,
+  'chevron-back-outline': chevronBackOutline
+});
 
 @Component({
   selector: 'app-new-order',
@@ -27,7 +48,6 @@ import { OrderView } from '../../pages/order-view/order-view';
     IonModal,
     IonNote, IonTextarea,
     IonItemOptions,
-    IonAvatar,
     IonItemOption,
     IonActionSheet,
     IonDatetime,
@@ -42,7 +62,6 @@ import { OrderView } from '../../pages/order-view/order-view';
     IonButtons,
     IonIcon,
     IonTitle,
-    IonListHeader,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -207,7 +226,8 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     const { data, role } = await modal.onWillDismiss();
     if (role === 'selected' && data) {
       this.selectedClient = data;
-      //console.log('Selected client for order:', this.selectedClient);
+      this.order.client = this.selectedClient?._id ?? null;
+      // console.log('Selected client for order:', this.selectedClient);
       this.cdr.markForCheck();
     }
   }
@@ -232,7 +252,7 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     if (data) {
       this.selectedClient = data;
       this.order.client = this.selectedClient?._id ?? null;
-      console.log('Selected client for order:', this.selectedClient);
+      // console.log('Selected client for order:', this.selectedClient);
     }
     this.cdr.markForCheck();
   }

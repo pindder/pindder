@@ -1,11 +1,11 @@
 import { Prop, Schema, SchemaFactory, } from '@nestjs/mongoose';
 import { AccountStatus, AccountTypes, AdminRoles } from '@pindder/contracts';
-import { HydratedDocument } from 'mongoose';
+import { Document, HydratedDocument } from 'mongoose';
 
 export type AdminDocument = HydratedDocument<Admin>;
 
 @Schema({ timestamps: true })
-export class Admin {
+export class Admin extends Document{
     @Prop({ type: String })
     fullname?: string;
 

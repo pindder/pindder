@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Headers, HttpCode, HttpStatus, Logger, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import Stripe from 'stripe';
@@ -36,6 +36,14 @@ export class PaymentWebhookController {
         this.stripe = new Stripe(secretKey, {
             apiVersion: '2026-10-28.endive', // Match your Stripe API version
         });
+    }
+
+    isValidSecretHash(received?: string, expected?: string): boolean {
+        if (!received || !expected) return false;
+        const a = Buffer.from(received);
+        const b = Buffer.from(expected);
+        if (a.length !== b.length) return false;
+        return timingSafeEqual(a, b);
     }
 
     @Post('paystack')
@@ -81,6 +89,11 @@ export class PaymentWebhookController {
             default:
                 this.logger.log(`Unhandled event type: ${event.event}`);
         }
+    }
+
+    @Post('paystack/webhook/register')
+    async registerPaystackWebhook(@Body() body: any) {
+        return await this.stripeService.registerWebhookEndpoint(body);
     }
 
     private async handleSuccessfulCharge(data: any) {
@@ -257,12 +270,9 @@ export class PaymentWebhookController {
         return res.status(HttpStatus.OK).json({ received: true });
     }
 
-    isValidSecretHash(received?: string, expected?: string): boolean {
-        if (!received || !expected) return false;
-        const a = Buffer.from(received);
-        const b = Buffer.from(expected);
-        if (a.length !== b.length) return false;
-        return timingSafeEqual(a, b);
+    @Post('stripe/webhook/register')
+    async registerStripeWebhook(@Body() body: any) {
+        return await this.stripeService.registerWebhookEndpoint(body);
     }
 
     @Post('flw')
@@ -288,6 +298,17 @@ export class PaymentWebhookController {
 
         if (event !== 'charge.completed' || !txId || !txRef) {
             return { received: true };
+        }
+
+        switch (event.toLowerCase()) {
+            case 'charge.completed':
+                this.eventEmitter.emit('order.payment.successful', { tx_ref: txRef });
+                break;
+            case 'charge.failed':
+                this.eventEmitter.emit('order.payment.failed', { tx_ref: txRef });
+                break;
+            default:
+                this.logger.warn(`Unhandled Flutterwave event type: ${event}`);
         }
 
         // 1. Look up your local transaction first and skip if already settled (idempotency)
@@ -374,8 +395,71 @@ export class PaymentWebhookController {
         return { received: true };
     }
 
-    @Post('stripe/webhook/register')
-    async registerWebhook(@Body() body: any) {
+    @Post('flw/webhook/register')
+    async registerFlwWebhook(@Body() body: any) {
         return await this.stripeService.registerWebhookEndpoint(body);
     }
+
+    // Order payment related events
+    @OnEvent('order.payment.successful')
+    async handleOrderPaymentSuccessful(data: any) {
+        this.logger.log(`Handling successful order payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('order.payment.failed')
+    async handleOrderPaymentFailed(data: any) {
+        this.logger.log(`Handling failed order payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('order.payment.refunded')
+    async handleOrderPaymentRefunded(data: any) {
+        this.logger.log(`Handling refunded order payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('order.payment.chargeback')
+    async handleOrderPaymentChargeback(data: any) {
+        this.logger.log(`Handling chargeback for order payment tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('order.payment.dispute')
+    async handleOrderPaymentDispute(data: any) {
+        this.logger.log(`Handling dispute for order payment tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('order.payment.updated')
+    async handleOrderPaymentUpdated(data: any) {
+        this.logger.log(`Handling updated order payment for tx_ref=${data.tx_ref}`);
+    }
+
+    // Subscription-related events
+    @OnEvent('subscription.payment.failed')
+    async handleSubscriptionPaymentFailed(data: any) {
+        this.logger.log(`Handling failed subscription payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('subscription.payment.renewal')
+    async handleSubscriptionPaymentRenewal(data: any) {
+        this.logger.log(`Handling subscription renewal payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('subscription.payment.expired')
+    async handleSubscriptionPaymentExpired(data: any) {
+        this.logger.log(`Handling expired subscription payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('subscription.payment.canceled')
+    async handleSubscriptionPaymentCanceled(data: any) {
+        this.logger.log(`Handling canceled subscription payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('subscription.payment.updated')
+    async handleSubscriptionPaymentUpdated(data: any) {
+        this.logger.log(`Handling updated subscription payment for tx_ref=${data.tx_ref}`);
+    }
+
+    @OnEvent('subscription.payment.successful')
+    async handleSubscriptionPaymentSuccessful(data: any) {
+        this.logger.log(`Handling successful subscription payment for tx_ref=${data.tx_ref}`);
+    }
+
 }

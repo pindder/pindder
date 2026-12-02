@@ -1,10 +1,9 @@
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
-import { IonList, IonItem, IonIcon, IonItemSliding, IonAvatar, IonLabel, 
-  IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonListHeader, IonTitle, 
+import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel, 
+  IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonTitle, 
   IonToolbar, IonContent, IonItemOption, ModalController, IonBackButton, IonNote, 
   ToastController, IonModal, IonItemGroup, IonItemDivider, AlertController, IonSelect, 
-  IonSelectOption 
-} from "@ionic/angular";
+  IonSelectOption, IonSpinner, IonText } from "@ionic/angular";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IOrderWithPayment, IPayment, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
@@ -16,12 +15,30 @@ import { AppService } from '../../services/app.service';
 import { FormsModule } from '@angular/forms';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
+import { addIcons } from 'ionicons';
+import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline, calendarNumberOutline, checkmarkCircleOutline, closeCircleOutline, shareSocialOutline, copyOutline, arrowBackOutline, closeOutline } from 'ionicons/icons';
+
+addIcons({
+  'ellipse': ellipse,
+  'close-outline': closeOutline,
+  'grid-outline': gridOutline,
+  'bag-handle-outline': bagHandleOutline,
+  'people-outline': peopleOutline,
+  'color-palette-outline': colorPaletteOutline,
+  'person-outline': personOutline,
+  'calendar-number-outline': calendarNumberOutline,
+  'checkmark-circle-outline': checkmarkCircleOutline,
+  'close-circle-outline': closeCircleOutline,
+  'share-social-outline': shareSocialOutline,
+  'copy-outline': copyOutline,
+  'arrow-back-outline': arrowBackOutline
+});
 
 @Component({
   selector: 'app-order-view',
-  imports: [
-    IonHeader, IonItemOptions, IonLabel, IonAvatar, IonItemSliding,
-    IonIcon, IonItem, IonList, IonButtons, IonListHeader,
+  imports: [IonText, IonSpinner, 
+    IonHeader, IonItemOptions, IonLabel, IonItemSliding,
+    IonIcon, IonItem, IonList, IonButtons,
     IonTitle, IonToolbar, IonContent, IonItemOption, IonBackButton,
     IonToolbar, IonContent, IonItemOption, IonBackButton, DatePipe,
     IonNote, PrimaryButton, IonModal, IonNote,
@@ -50,6 +67,7 @@ export class OrderView implements ViewWillEnter, OnInit{
   orderStatuses = OrderStatus;
   orderStatus = Object.keys(OrderStatus);
   isModalOpen = false;
+  isLoading = signal<boolean>(false);
 
   payment!: IPayment[];
   selectedStyleIndex!: number;
@@ -82,6 +100,7 @@ export class OrderView implements ViewWillEnter, OnInit{
   }
 
   fetchOrder() {
+    this.isLoading.set(true);
     this.orderService.fetchOrder(this.client_id).subscribe({
       next: (res: IResponse<IOrderWithPayment>) => {
         this.order = res.data?.order;
@@ -89,10 +108,12 @@ export class OrderView implements ViewWillEnter, OnInit{
           this.payment = res.data?.payment;
         }
         // console.log(this.order);
+        this.isLoading.set(false);
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);
+        this.isLoading.set(false);
       }
     })
   }
@@ -202,6 +223,7 @@ export class OrderView implements ViewWillEnter, OnInit{
     this.orderService.cancelOrder(this.order._id).subscribe({
       next: (res) => {
         this.presentToast(res.msg, 'danger', 'top');
+        this.router.navigate(['app/orders']);
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);

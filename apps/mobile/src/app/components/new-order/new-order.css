@@ -47,7 +47,7 @@ ion-avatar {
 }
 
 ion-datetime {
-  --background: #fff1f2;
+  --background: #ffffff;
   --background-rgb: 255, 241, 242;
 
   border-radius: 16px;

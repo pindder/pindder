@@ -25,6 +25,21 @@
     scrollbar-width: none;
 }
 
+.headerless-page ion-content {
+    --padding-top: var(--ion-safe-area-top, env(safe-area-inset-top, 0px));
+}
+
+.safe-tab-bar ion-tab-bar {
+    padding-bottom: var(--ion-safe-area-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+.spinner {
+    height: 80dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
 .ion-padding {
     padding: 16px;
 }
@@ -44,9 +59,9 @@
     border-left-color: var(--ion-color-primary);
 }
 
-img {
-    border-radius: 12px;
-}
+// img {
+//     border-radius: 12px;
+// }
 
 .center {
     height: 70dvh;
