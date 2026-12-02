@@ -42,7 +42,7 @@ export class Contact implements OnInit{
     console.log('opening browser');
     await Browser.open({ 
       url: url, 
-      toolbarColor: '#F1641D',         // Sets the header/toolbar background color
+      // toolbarColor: '#F1641D',         // Sets the header/toolbar background color
       presentationStyle: 'fullscreen',
     });
   }

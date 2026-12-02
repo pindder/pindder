@@ -6,16 +6,37 @@ import { Model } from 'mongoose';
 import { User } from '../users/schemas/user.schema';
 import { Brand } from '../brands/schemas/brand.schema';
 import { CreateTailorDto } from '../tailors/dto/create-tailor.dto';
+import { filter, map, Subject } from 'rxjs';
+import { OnEvent } from '@nestjs/event-emitter';
 
 @Injectable()
 export class AccountService {
   private logger = new Logger(AccountService.name);
+  private accountUpdate$ = new Subject<Tailor | User>();
 
   constructor(
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
     @InjectModel(Brand.name) private readonly brandModel: Model<Brand>
   ) {}
+
+  @OnEvent('stream.profile.update')
+  emitAccountUpdate(account: Tailor | User) {
+    this.logger.log(`Emitting account update for account ID: ${account._id}`);
+    this.accountUpdate$.next(account);
+  }
+
+  streamAccountUpdates(userId: string) {
+    this.logger.log(`Streaming account updates for userId: ${userId}`);
+    return this.accountUpdate$.asObservable().pipe(
+      filter((account) => account._id.toString() === userId),
+      map((account) => ({
+        data: {
+          updatedAccount: account
+        }
+      } as MessageEvent)),
+    );
+  }
 
   create(createAccountDto: CreateAccountDto) {
     return 'This action adds a new account';

@@ -31,7 +31,7 @@
         </ion-toolbar>
     </ion-header>}
 
-    @if(design){
+    @if(!isLoading && design){
         <!-- <div class="p-3 image-grid"> -->
         <div class="horizontal-scroll-container flex gap-3 py-4">
             <!-- Existing Uploaded Previews -->
@@ -213,6 +213,11 @@
                 ></app-primary-button>
             </div>
         </form>
+    } @else {    
+    <!-- loader spinner-->
+    <div class="spinner">
+        <ion-spinner color="primary" name="crescent"></ion-spinner>
+    </div>
     }
 
     <!-- Action Sheet -->

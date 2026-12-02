@@ -5,7 +5,6 @@ import {
   IonLabel, 
   IonButton, 
   IonIcon,
-  IonItemSliding,
 } from "@ionic/angular";
 import { DataTypes, INotification, IResponse, NotificationStatus } from '@pindder/contracts';
 import { NotificationService } from '../../services/notification.service';
@@ -26,7 +25,6 @@ addIcons({
 @Component({
   selector: 'app-notification-tile',
   imports: [
-    IonItemSliding, 
     IonIcon, 
     IonButton, 
     IonItem,

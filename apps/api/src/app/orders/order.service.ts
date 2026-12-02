@@ -223,11 +223,42 @@ export class OrderService {
         ]
       };
 
-      const orders = await this.orderModel
-      .find(orderFilter)
-      .populate('client')
-      .populate('tailor')
-      .exec();
+      const orders = await this.orderModel.aggregate([
+        {
+          $match: orderFilter
+        },
+        {
+          $lookup: {
+            from: 'clients',
+            localField: 'client',
+            foreignField: '_id',
+            as: 'client'
+          }
+        },
+        {
+          $lookup: {
+            from: 'tailors',
+            localField: 'tailor',
+            foreignField: '_id',
+            as: 'tailor'
+          }
+        },
+        {
+          $unwind: '$client'
+        },
+        {
+          $unwind: '$tailor'
+        },
+        {
+          $sort: { createdAt: -1 }
+        }
+      ]);
+
+      // const orders = await this.orderModel
+      // .find(orderFilter)
+      // .populate('client')
+      // .populate('tailor')
+      // .exec();
 
       const res: IResponse<any> = {
         statusCode: 200,

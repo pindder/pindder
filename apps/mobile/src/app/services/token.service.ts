@@ -42,6 +42,25 @@ export class TokenService {
     return;
   }
 
+  async updateProfilePreference(data: any): Promise<void> {
+    const profile = await this.getProfile();
+
+    if(!profile) {
+      await Preferences.set({
+        key: 'account',
+        value: JSON.stringify(data)
+      });
+
+      return;
+    }
+
+    const update = { ...JSON.parse(profile), ...data };
+    await Preferences.set({
+      key: 'account',
+      value: JSON.stringify(update)
+    });
+  }
+
   async isAuthenticated(): Promise<boolean> {
     const token = await this.getToken();
 

@@ -20,7 +20,13 @@ import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-new-brand',
-  imports: [IonSearchbar, IonHeader, IonButtons, IonToolbar, IonTitle, IonButton,
+  imports: [
+    IonSearchbar, 
+    IonHeader, 
+    IonButtons, 
+    IonToolbar, 
+    IonTitle, 
+    IonButton,
     IonModal,
     IonItemOption,
     IonItemOptions,
@@ -33,7 +39,10 @@ import { Router } from '@angular/router';
     IonContent,
     FormsModule,
     PrimaryButton,
-    IonTextarea, EmptyState, AppButton],
+    IonTextarea, 
+    EmptyState, 
+    AppButton
+  ],
   templateUrl: './new-brand.html',
   styleUrl: './new-brand.css',
 })
@@ -77,8 +86,6 @@ export class NewBrand implements OnInit{
     this.fetchBanks();
     this.loadProfile();
   }
-
-  
 
   async loadProfile() {
     const profileStr = await this.tokenService.getProfile();

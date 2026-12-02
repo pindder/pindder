@@ -11,7 +11,6 @@ import { Order } from '../orders/schemas/order.schema';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Ledger } from '../ledger/schema/ledger.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
-import { StreamerService } from '../shared/streamer.service';
 import { Transaction } from './schemas/transaction';
 
 @Injectable()
@@ -26,8 +25,7 @@ export class PaymentService {
     @InjectModel(Order.name) private readonly orderModel: Model<Order>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     private redisService: RedisService,
-    private paystackService: PaystackService,
-    private streamerService: StreamerService
+    private paystackService: PaystackService
   ) {}
 
   @OnEvent('order.payment.successful')
@@ -356,9 +354,6 @@ export class PaymentService {
 
       // 4. If everything succeeded, commit the transaction
       await session.commitTransaction();
-
-      // 5. Trigger sse to update balance in app
-      this.streamerService.streamUserBalance(paymentInfo);
       
       return { 
         success: true, 

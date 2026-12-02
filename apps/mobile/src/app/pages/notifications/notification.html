@@ -14,6 +14,13 @@
     </ion-toolbar>
   </ion-header>
 
+  <!-- loader spinner-->
+  @if(isLoading){
+    <div class="spinner">
+      <ion-spinner color="primary" name="crescent"></ion-spinner>
+    </div>
+  }
+
   @for(notification of notifications(); track notification._id) {
   <ion-list [inset]="true">
     <app-notification-tile [notification]="notification"></app-notification-tile>

@@ -3,8 +3,7 @@ import { IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton,
   IonSegmentButton, IonSegment, IonLabel, IonSegmentView, IonSegmentContent, 
   ViewWillEnter, IonModal, ModalController, IonList, /*IonIcon, IonButton,*/ 
   IonActionSheet,
-  IonSearchbar
-} from "@ionic/angular";
+  IonSearchbar, IonSpinner } from "@ionic/angular";
 import { EmptyState } from "../../components/empty-state/empty-state";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -22,7 +21,7 @@ import { PrimaryButton } from '../../components/primary-button/primary-button';
 
 @Component({
   selector: 'app-orders',
-  imports: [
+  imports: [IonSpinner, 
     /*IonButton, IonIcon,*/
     FormsModule,
     IonModal,
@@ -186,6 +185,7 @@ export class Orders implements ViewWillEnter, OnInit{
   }
 
   fetchOrders(status?: string) {
+    this.isLoading = true;
     this.segmentData = of([]);
 
     this.segmentData = this.orderService.fetchOrders(status)
@@ -200,15 +200,6 @@ export class Orders implements ViewWillEnter, OnInit{
       })
     );
     this.cdr.markForCheck();
-    // this.orderService.fetchOrders(status ?? '').subscribe({
-    //   next: (res: IResponse<any>) => {
-    //     this.segmentData = res.data;
-    //     this.cdr.markForCheck();
-    //   }, 
-    //   error: (error: HttpErrorResponse) => {
-    //     console.log(error);
-    //   }
-    // });
   }
 
   fetchOrder(order_id: string) {

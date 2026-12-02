@@ -3,8 +3,7 @@ import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel,
   IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonTitle, 
   IonToolbar, IonContent, IonItemOption, ModalController, IonBackButton, IonNote, 
   ToastController, IonModal, IonItemGroup, IonItemDivider, AlertController, IonSelect, 
-  IonSelectOption 
-} from "@ionic/angular";
+  IonSelectOption, IonSpinner, IonText } from "@ionic/angular";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IOrderWithPayment, IPayment, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
@@ -37,7 +36,7 @@ addIcons({
 
 @Component({
   selector: 'app-order-view',
-  imports: [
+  imports: [IonText, IonSpinner, 
     IonHeader, IonItemOptions, IonLabel, IonItemSliding,
     IonIcon, IonItem, IonList, IonButtons,
     IonTitle, IonToolbar, IonContent, IonItemOption, IonBackButton,
@@ -68,6 +67,7 @@ export class OrderView implements ViewWillEnter, OnInit{
   orderStatuses = OrderStatus;
   orderStatus = Object.keys(OrderStatus);
   isModalOpen = false;
+  isLoading = signal<boolean>(false);
 
   payment!: IPayment[];
   selectedStyleIndex!: number;
@@ -100,6 +100,7 @@ export class OrderView implements ViewWillEnter, OnInit{
   }
 
   fetchOrder() {
+    this.isLoading.set(true);
     this.orderService.fetchOrder(this.client_id).subscribe({
       next: (res: IResponse<IOrderWithPayment>) => {
         this.order = res.data?.order;
@@ -107,10 +108,12 @@ export class OrderView implements ViewWillEnter, OnInit{
           this.payment = res.data?.payment;
         }
         // console.log(this.order);
+        this.isLoading.set(false);
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);
+        this.isLoading.set(false);
       }
     })
   }

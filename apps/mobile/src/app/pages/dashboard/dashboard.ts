@@ -1,8 +1,7 @@
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ChangeDetectorRef, Component, EnvironmentInjector, inject, signal } from '@angular/core';
 import { IonContent, IonFabButton, IonFab, IonIcon, IonList, IonActionSheet,
-  ViewWillEnter, ModalController, ToastController, IonLabel, IonModal 
-} from "@ionic/angular";
+  ViewWillEnter, ModalController, ToastController, IonSpinner } from "@ionic/angular";
 import { ReferralBlock } from "../../components/referral-block/referral-block";
 import { DataTile } from "../../components/data-tile/data-tile";
 import { NotificationTile } from "../../components/notification-tile/notification-tile";
@@ -18,11 +17,11 @@ import { NotificationService } from '../../services/notification.service';
 import { SseService } from '../../services/sse.service';
 import { EarningsCard } from '../../components/earnings-card/earnings-card';
 import { Share } from '@capacitor/share';
-import { Payout } from '../../components/payout/payout';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [IonModal, IonLabel,
+  imports: [
+    IonSpinner,
     IonActionSheet,
     IonList,
     IonIcon,
@@ -34,7 +33,9 @@ import { Payout } from '../../components/payout/payout';
     DataTile,
     NotificationTile,
     ProfileCard,
-    EmptyState, EarningsCard, Payout],
+    EmptyState, 
+    EarningsCard
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -128,9 +129,9 @@ export class Dashboard implements ViewWillEnter{
     }
   ];
   notifications: INotification[] = [];
-  catalog!: string;
   referralLink!: string;
   isSharingSupported = signal<boolean>(false);
+  isLoading = signal<boolean>(true);
   
   ionViewWillEnter(): void {
     this.loadProfile();
@@ -140,13 +141,14 @@ export class Dashboard implements ViewWillEnter{
     const profile = await this.tokenService.getProfile();
     if(profile) {
       this.profile = JSON.parse(profile);
-      if(this.profile._id) this.sseService.connectToNotificationStream(this.profile._id);
+      if(this.profile._id) {
+        this.sseService.connectToNotificationStream(this.profile._id)
+        this.sseService.connectProfileUpdateStream(this.profile._id);
+      };
     }
     
-    this.catalog = `https://pindder.com/catalogs/${this.profile.username}`;
     this.cdr.markForCheck();
     this.fetchNotifications();
-
 
     try {
       // Check if the current platform/browser supports sharing
@@ -159,7 +161,9 @@ export class Dashboard implements ViewWillEnter{
   }
 
   fetchNotifications() {
+    this.isLoading.set(true);
     if(!this.profile._id) {
+      this.isLoading.set(false);
       return;
     }
 
@@ -177,7 +181,12 @@ export class Dashboard implements ViewWillEnter{
             this.notificationService.totalUnreadNotifications.set(res.meta?.totalNotificationsUnread);
           // console.log(this.notifications);
         }
+        this.isLoading.set(false);
         this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('Error fetching notifications:', error);
+        this.isLoading.set(false);
       }
     });
   }
@@ -200,10 +209,6 @@ export class Dashboard implements ViewWillEnter{
 
   gotoTransactions() {
     this.router.navigate(['app/transactions']);
-  }
-
-  gotoPayout() {
-    return;
   }
 
   async openActionSheet() {
@@ -230,10 +235,16 @@ export class Dashboard implements ViewWillEnter{
   }
 
   async copyToClipboard(): Promise<void> {
+    if(!this.profile.catalogUrl) {
+      await this.showToast('No referral link available to copy.');
+      return;
+    }
+
     try {
-      await navigator.clipboard.writeText(this.profile.catalogUrl ?? '');
+      await navigator.clipboard.writeText(this.profile.catalogUrl);
       await this.showToast('Referral link copied to clipboard!');
-    } catch (err) {
+    } catch (err: any) {
+      console.log(err);
       await this.showToast('Failed to copy link. Please copy manually.');
     }
   }

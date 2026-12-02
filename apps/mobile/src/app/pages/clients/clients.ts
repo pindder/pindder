@@ -2,8 +2,7 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { IonTitle, IonHeader, IonToolbar, IonButtons, IonBackButton, IonList, IonContent,
   IonSearchbar, ModalController, IonInfiniteScroll,
   IonInfiniteScrollContent,
-  InfiniteScrollCustomEvent
-} from "@ionic/angular";
+  InfiniteScrollCustomEvent, IonSpinner } from "@ionic/angular";
 import { DataTypes, IClient, IResponse } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -27,7 +26,7 @@ addIcons({
 
 @Component({
   selector: 'app-clients',
-  imports: [
+  imports: [IonSpinner, 
     IonSearchbar,
     IonList,
     IonContent,
@@ -57,7 +56,7 @@ export class Clients implements ViewWillEnter, OnInit{
   //clients: IClient[] =  [];
   dataTypes = DataTypes;
   clients$!: Observable<IClient[]>;
-  isLoading = false;
+  isLoading = true;
   page = 1;
   limit = 20;
   hasMoreData = false;
@@ -99,6 +98,7 @@ export class Clients implements ViewWillEnter, OnInit{
   }
 
   fetchClients() {
+    this.isLoading = true;
     this.clients$ = of([]);
 
     this.clients$ = this.clientService.fetchClients(this.page, this.limit)
@@ -107,10 +107,12 @@ export class Clients implements ViewWillEnter, OnInit{
         if(res.meta?.hasNextPage) {
           this.hasMoreData = true;
         }
+        // this.isLoading = false;
         return res.data || []
       }),
       catchError((error: HttpErrorResponse) => {
         console.error('Fetch Orders Error:', error);
+        this.isLoading = false;
         return of([]); // Return empty array on error to keep stream alive
       }),
       tap((clients) => {
@@ -125,7 +127,7 @@ export class Clients implements ViewWillEnter, OnInit{
     this.clients$ = this.clients$.pipe(
       map((clients: IClient[]) => clients.filter(cl => cl._id !== client._id))
     )
-    console.log(this.clients$);
+    // console.log(this.clients$);
     this.cdr.markForCheck(); // Trigger change detection for OnPush
   }
 
@@ -146,7 +148,7 @@ export class Clients implements ViewWillEnter, OnInit{
       this.clients$ = this.clients$.pipe(
         map((clients: IClient[]) => [...clients, data])
       );
-      console.log(this.clients$)
+      // console.log(this.clients$)
       this.cdr.markForCheck();
     }
   }

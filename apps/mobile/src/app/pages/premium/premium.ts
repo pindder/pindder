@@ -1,9 +1,8 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, 
-  ViewWillEnter, AlertController
-} from '@ionic/angular';
+  ViewWillEnter, AlertController, IonSpinner } from '@ionic/angular';
 import { SubscriptionService } from '../../services/subscription.service';
-import { DataTypes, IPayment, IPlan, IResponse } from '@pindder/contracts';
+import { DataTypes, IPlan, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
@@ -13,7 +12,7 @@ import { PricingCard } from '@pindder/shared-ui';
 
 @Component({
   selector: 'app-premium',
-  imports: [IonHeader, 
+  imports: [IonSpinner, IonHeader, 
     IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
     IonContent, PricingCard
   ],
@@ -31,6 +30,7 @@ export class Premium implements ViewWillEnter{
   selectedPackage!: IPlan;
   isAuthenticated!: boolean;
   isNative!: boolean;
+  isLoading = true;
 
   async ionViewWillEnter() {
     this.fetchPlans();
@@ -62,43 +62,27 @@ export class Premium implements ViewWillEnter{
   }
 
   fetchPlans() {
+    this.isLoading = true;
     this.subscriptionService.fetchPlans().subscribe({
       next: (response: IResponse<any>) => {
         //console.log(response);
         this.packages = response.data;
+        this.isLoading = false;
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);
+        this.isLoading = false;
       }
     })
   }
 
-  fetchCurrentPlan() {
+  fetchSubscriptionPlan() {
     return;
   }
 
-  onSelectPlan(pkg: IPlan) {
-    this.selectedPackage = pkg;
-    const paymentObj: IPayment = {
-      plan_id: pkg.plan_id,
-      callbackUrl: 'https://evident-floors-lcd-medium.trycloudflare.com/app/dashboard'
-      
-    };
-
-    this.subscriptionService.subscribe(paymentObj).subscribe({
-      next: (response: IResponse<any>) => {
-        console.log(response.data);
-        this.presentPaymentAlert(response.data.authorization_url);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.log(error);
-      }
-    })
-  }
-
   async initSub(plan_id: string) {
-    console.log("This is native platform:::", Capacitor.isNativePlatform());
+    // console.log("This is native platform:::", Capacitor.isNativePlatform());
     if(Capacitor.isNativePlatform()) {
       return;
     } else {
@@ -112,7 +96,7 @@ export class Premium implements ViewWillEnter{
     // console.log(res);
     if (res && res.url) {
       console.log(res)
-      window.location.href = res.url;
+      Browser.open({ url: res.url, windowName: '', presentationStyle: 'fullscreen' });
     }
   }
 }

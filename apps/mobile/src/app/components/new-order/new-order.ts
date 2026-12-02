@@ -2,8 +2,8 @@ import { ChangeDetectorRef, Component, inject, Input, OnDestroy, signal, ViewChi
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonContent, IonItem, IonList, ViewWillEnter, IonLabel, 
   ToastController, IonHeader, IonToolbar, IonTitle, IonButtons, IonIcon, 
-  IonListHeader, ModalController, IonDatetime, IonActionSheet, IonItemOption, 
-  IonAvatar, IonItemOptions, IonItemSliding, IonTextarea, IonNote, IonModal, 
+  ModalController, IonDatetime, IonActionSheet, IonItemOption, 
+  IonItemOptions, IonItemSliding, IonTextarea, IonNote, IonModal, 
   IonSelect, IonSelectOption, IonItemGroup, IonItemDivider } from "@ionic/angular";
 import { DataTypes, DeliveryMethods, DesignTypes, IClient, IColors, IDesign, IOrder, IOrderItem, IOrderStyle, IResponse, ISpecification, PaymentMethods } from '@pindder/contracts';
 import { OrderStatus } from '@pindder/contracts';
@@ -48,7 +48,6 @@ addIcons({
     IonModal,
     IonNote, IonTextarea,
     IonItemOptions,
-    IonAvatar,
     IonItemOption,
     IonActionSheet,
     IonDatetime,
@@ -63,7 +62,6 @@ addIcons({
     IonButtons,
     IonIcon,
     IonTitle,
-    IonListHeader,
     IonHeader,
     IonToolbar,
     IonTitle,

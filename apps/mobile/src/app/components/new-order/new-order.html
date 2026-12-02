@@ -95,7 +95,7 @@
                 <ion-item [button]="true" (click)="openModalSheet($index, style)">
                     <!-- <ion-avatar aria-hidden="true" slot="start"> -->
                     <div class="py-2">
-                        <img alt="" src="{{ style.images[0] }}" class="w-32 rounded-lg mr-2"/>
+                        <img alt="" src="{{ style.images[0] }}" class="w-16 h-16 rounded-lg mr-2"/>
                     </div>
                     <!-- </ion-avatar> -->
                     <ion-label>
@@ -155,69 +155,63 @@
             Additional Detail
         </p>
     </div>
-    <ion-list [inset]="true">
-        <!-- <ion-list-header>
-            <ion-label>Additional Details</ion-label>
-        </ion-list-header> -->
+    <form #orderForm="ngForm" (ngSubmit)="submit()">
+        <ion-list [inset]="true">
+            <ion-item lines="full">
+                <ion-textarea 
+                label="Regular textarea" 
+                placeholder="Type something here"
+                name="note"
+                type="text"
+                [(ngModel)]="order.note" 
+                label="Note" 
+                labelPlacement="stacked"
+                ></ion-textarea>
+            </ion-item>
 
-        <form #orderForm="ngForm" (ngSubmit)="submit()" class="p-3">
-            <ion-list lines="true">
-                <ion-item lines="full">
-                    <ion-textarea 
-                    label="Regular textarea" 
-                    placeholder="Type something here"
-                    name="note"
-                    type="text"
-                    [(ngModel)]="order.note" 
-                    label="Note" 
-                    labelPlacement="stacked"
-                    ></ion-textarea>
-                </ion-item>
+            <ion-item lines="full">
+                <ion-select 
+                name="delivery_method" 
+                [(ngModel)]="order.deliveryMethod" 
+                label="Delivery Method" 
+                aria-label="Delivery Method" 
+                placeholder="Select delivery method" 
+                labelPlacement="stacked"
+                >
+                @for (dm of deliveryMethods; track dm) {
+                    <ion-select-option [disabled]="dm !== deliveryMethod.PICKUP" [value]="dm">{{ dm }}</ion-select-option>
+                }
+                </ion-select> 
+            </ion-item>
 
-                <ion-item lines="full">
-                    <ion-select 
-                    name="delivery_method" 
-                    [(ngModel)]="order.deliveryMethod" 
-                    label="Delivery Method" 
-                    aria-label="Delivery Method" 
-                    placeholder="Select delivery method" 
-                    labelPlacement="stacked"
-                    >
-                    @for (dm of deliveryMethods; track dm) {
-                        <ion-select-option [disabled]="dm !== deliveryMethod.PICKUP" [value]="dm">{{ dm }}</ion-select-option>
-                    }
-                    </ion-select> 
-                </ion-item>
+            <ion-item lines="full">
+                <ion-select 
+                name="payment_method" 
+                [(ngModel)]="order.paymentMethod" 
+                label="Payment Method" 
+                aria-label="Payment Method" 
+                placeholder="Select payment method" 
+                labelPlacement="stacked"
+                >
+                @for (pm of paymentMethods; track pm) {
+                    <ion-select-option [value]="pm">{{ pm }}</ion-select-option>
+                }
+                </ion-select> 
+            </ion-item>
+        </ion-list>
 
-                <ion-item lines="full">
-                    <ion-select 
-                    name="payment_method" 
-                    [(ngModel)]="order.paymentMethod" 
-                    label="Payment Method" 
-                    aria-label="Payment Method" 
-                    placeholder="Select payment method" 
-                    labelPlacement="stacked"
-                    >
-                    @for (pm of paymentMethods; track pm) {
-                        <ion-select-option [value]="pm">{{ pm }}</ion-select-option>
-                    }
-                    </ion-select> 
-                </ion-item>
-
-                <ion-item lines="none">
-                    <ion-datetime
-                    name="dueDate"
-                    presentation="date"
-                    [showDefaultTitle]="false"
-                    [(ngModel)]="order.dueDate" 
-                    (ionChange)="onDateChange($event)"
-                    >
-                        <span slot="title">Select due date</span>    
-                    </ion-datetime>
-                </ion-item>
-            </ion-list>
-        </form>
-    </ion-list>
+        <ion-list [inset]="true">
+            <ion-datetime
+            name="dueDate"
+            presentation="date"
+            [showDefaultTitle]="false"
+            [(ngModel)]="order.dueDate" 
+            (ionChange)="onDateChange($event)"
+            >
+                <span slot="title">Select due date</span>    
+            </ion-datetime>
+        </ion-list>
+    </form>
     }
 
     @if(order.totalAmount > 0) {
@@ -259,15 +253,21 @@
     >
         <ng-template>
             <ion-content>
+                <div class="p-3">
+                    <p class="text-sm font-semibold">
+                        {{ selectedStyle.name }} Specification
+                    </p>
+                </div>
                 <ion-list>
-                    <ion-list-header>
+                    <!-- <ion-list-header>
                         Specifications
-                    </ion-list-header>
-
+                    </ion-list-header> -->
                     <ion-item lines="none">
-                        <ion-avatar aria-hidden="true" slot="start">
-                            <img alt="" src="{{ selectedStyle.images[0] }}" />
-                        </ion-avatar>
+                        <!-- <ion-avatar aria-hidden="true" slot="start"> -->
+                        <div class="py-2 mr-2">
+                            <img alt="" src="{{ selectedStyle.images[0] }}" class="w-16 h-16 rounded-lg" />
+                        </div> 
+                        <!-- </ion-avatar> -->
                         <ion-label>
                             <h2>{{ selectedStyle.name }}</h2> 
                             <p>unit price: {{ selectedStyle.amount !== null ? selectedStyle.amount.toLocaleString() : 0 }}</p>
@@ -278,7 +278,7 @@
                         @for(spec of selectedStyle.specifications; track spec; let specIndex = $index;){
                         <ion-item-group>
                             <ion-item-divider>
-                                <ion-label>{{ spec.size }} ({{ spec.amount.toLocaleString() }})</ion-label>
+                                <ion-label class="px-3">{{ spec.size }}</ion-label>
                             </ion-item-divider>
                             <ion-item lines="full">
                                 <ion-label>
