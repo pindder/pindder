@@ -6,13 +6,14 @@ import { Client, ClientSchema } from './schemas/client.schema';
 import { Brand, BrandSchema } from '../brands/schemas/brand.schema';
 import { Follow, FollowSchema } from './schemas/follows.schema';
 import { JwtService } from '@nestjs/jwt';
-import { SharedService } from '../shared/shared.service';
+// import { SharedService } from '../shared/shared.service';
 import { TokenModule } from '../tokens/token.module';
 import { NotificationService } from '../notifications/notification.service';
 import { NotificationModule } from '../notifications/notification.module';
 import { Notification, NotificationSchema } from '../notifications/schema/notification.schema';
 import { TailorModule } from '../tailors/tailor.module';
 import { MeasurementModule } from '../measurements/measurement.module';
+import { SharedModule } from '../shared/shared.module';
 
 @Module({
   imports: [
@@ -25,10 +26,11 @@ import { MeasurementModule } from '../measurements/measurement.module';
     TokenModule,
     TailorModule,
     NotificationModule,
-    MeasurementModule
+    MeasurementModule,
+    SharedModule
   ],
   controllers: [ClientController],
-  providers: [ClientService, JwtService, SharedService, NotificationService],
+  providers: [ClientService, JwtService, NotificationService],
   exports: [MongooseModule]
 })
 export class ClientModule {}

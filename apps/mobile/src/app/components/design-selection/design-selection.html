@@ -25,20 +25,20 @@
     } @else {
         <!-- Results List -->
         @if (searchResults.length > 0) {
-            <ion-list>
-                @for (design of searchResults; track design._id) {
-                    <ion-item button (click)="selectDesign(design)">
-                        <ion-thumbnail slot="start">
-                            <img src="{{ design.images[0] }}" alt=""/>
-                        </ion-thumbnail>
-                        <ion-label>
-                            <h2>{{ design.name }}</h2>
-                            <p>{{ design.amount }}</p>
-                        </ion-label>
-                        <!-- <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon> -->
-                    </ion-item>
-                }
+            @for (design of searchResults; track design._id) {
+            <ion-list inset="true">
+                <ion-item class="bg-[#FEF0E8]" button (click)="selectDesign(design)">
+                    <div class="">
+                        <img alt="" src="{{ design.images[0] }}" class="w-16 h-16 rounded-lg mr-2" />
+                    </div>
+                    <ion-label>
+                        <h2>{{ design.name }}</h2>
+                        <p>{{ design.amount }}</p>
+                    </ion-label>
+                    <!-- <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon> -->
+                </ion-item>
             </ion-list>
+            }
         } @else {
             <!-- Empty State -->
             <div class="ion-padding ion-text-center">

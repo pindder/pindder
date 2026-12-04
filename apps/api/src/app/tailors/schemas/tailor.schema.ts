@@ -1,7 +1,8 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { AccountStatus, AccountTypes } from "@pindder/contracts";
 // import { randomUUID } from "crypto";
-import { HydratedDocument, Model, Document } from "mongoose";
+import mongoose, { HydratedDocument, Model, Document, Types } from "mongoose";
+import { Country } from "../../shared/schemas/country.schema";
 
 export type TailorDocument = HydratedDocument<Tailor>;
 
@@ -29,13 +30,16 @@ export class Tailor extends Document {
     @Prop({ type: String, required: true })
     email!: string;
 
-    @Prop({ type: String, required: true })
+    @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Country })
+    country?: Types.ObjectId; 
+
+    @Prop({ type: String, required: true, index: true })
     countryCode!: string;
 
     @Prop({ type: String, required: true })
     tel?: string;
 
-    @Prop({ type: String, default: 'ngn' })
+    @Prop({ type: String, default: 'ngn', index: true })
     defaultCurrency?: string | null;
 
     @Prop({ type: String })
@@ -56,10 +60,16 @@ export class Tailor extends Document {
     @Prop({ type: Boolean, default: false, required: true })
     verified!: boolean;
 
-    @Prop({ type: Number, required: true, default: 0 })
-    currentBalance!: number;
+    @Prop({ type: Object, allowNull: true, default: null })
+    bankDetail?: Record<string, any> | null;
 
-    @Prop({ type: String, default: null})
+    @Prop({ type: Object, allowNull: true, default: null})
+    sub?: Record<string, any> | null;
+
+    @Prop({ type: Object, allowNull: true, default: null })
+    brand?: Record<string, any> | null;
+
+    @Prop({ type: String })
     stripeCustomerId?: string;
 
     @Prop({ type: Date, default: null })

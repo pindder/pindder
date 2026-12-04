@@ -25,17 +25,17 @@
     } @else {
         <!-- Results List -->
         @if (searchResults$) {
-            <ion-list lines="full">
-                @for (client of searchResults$ | async; track client._id) {
-                    <ion-item button (click)="selectClient(client)">
-                        <ion-label>
-                            <h2>{{ client.fullname || client.firstname + ' ' + client.lastname }}</h2>
-                            <p>{{ client.phoneNo || client.email }}</p>
-                        </ion-label>
-                        <!-- <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon> -->
-                    </ion-item>
-                }
+            @for (client of searchResults$ | async; track client._id) {
+            <ion-list inset="true">
+                <ion-item class="custom-input py-2" button (click)="selectClient(client)">
+                    <ion-label>
+                        <h2>{{ client.fullname || client.firstname + ' ' + client.lastname }}</h2>
+                        <p>{{ client.phoneNo || client.email }}</p>
+                    </ion-label>
+                    <!-- <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon> -->
+                </ion-item>
             </ion-list>
+            }
         } @else {
             <!-- Empty State -->
             <div class="ion-padding ion-text-center">

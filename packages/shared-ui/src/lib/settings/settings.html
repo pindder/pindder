@@ -7,14 +7,12 @@
     </ion-header>}
 
     <div class="container">
-        <!-- <app-profile-card [profile]="profile()" (action)="openProfileEdit()"></app-profile-card> -->
-
         <!-- Section Menu List-->
         @if(settingsItems){
                 @for(section of settingsItems; track section.id){
                 @if(accountType === section.visibility || section.visibility === 'ALL'){
                 <div class="px-3">
-                    <p class="text-sm font-bold uppercase text-gray-500 m-0">
+                    <p class="text-sm font-bold uppercase text-gray-500">
                     {{ section.name }}
                     </p>
                 </div>

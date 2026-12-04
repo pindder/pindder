@@ -1,24 +1,22 @@
-<!-- <div class="mx-3 flex flex-col gap-1 border">     -->
-    @if(profile && profile.catalogUrl){
-    <ion-card class="flex mx-3">
-        <ion-card-content>
-            <div class="flex flex-row items-center gap-2" lines="none">
-                <ion-button (click)="share.emit()" fill="outline" size="default" color="primary">
-                    <ion-icon slot="icon-only" name="arrow-redo-outline"></ion-icon>
-                </ion-button>
-                <ion-label>
-                    <h2>Catalog Link</h2>
-                    <p>Share this with clients to receive orders</p>
-                </ion-label>
+@if(profile && profile.catalogUrl){
+<ion-card class="flex mx-3">
+    <ion-card-content>
+        <div class="flex flex-row items-center gap-2" lines="none">
+            <ion-button (click)="share.emit()" fill="outline" size="default" color="primary">
+                <ion-icon slot="icon-only" name="arrow-redo-outline"></ion-icon>
+            </ion-button>
+            <ion-label>
+                <h2>Catalog Link</h2>
+                <p>Share this with clients to receive orders</p>
+            </ion-label>
+        </div>
+        <div class="w-full flex mt-2">
+            <div class="px-3 rounded-rectangle">
+                <p>{{ profile.catalogUrl.substring(0, 34) }}{{ profile.catalogUrl!.length > 34 ? '...' : '' }}</p>
             </div>
-            <div class="w-full flex mt-2">
-                <div class="px-3 rounded-rectangle">
-                    <p>{{ profile.catalogUrl.substring(0, 34) }}{{ profile.catalogUrl!.length > 34 ? '...' : '' }}</p>
-                </div>
-                <ion-button (click)="action.emit()" class="ml" size="default" fill="outline">
-                    <ion-icon name="copy-outline" size="small" slot="icon-only"></ion-icon>
-                </ion-button>
-            </div>
-        </ion-card-content>
-    </ion-card>}
-<!-- </div> -->
+            <ion-button (click)="action.emit()" class="ml" size="default" fill="outline">
+                <ion-icon name="copy-outline" size="small" slot="icon-only"></ion-icon>
+            </ion-button>
+        </div>
+    </ion-card-content>
+</ion-card>}

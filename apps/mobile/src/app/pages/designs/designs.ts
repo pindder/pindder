@@ -115,9 +115,9 @@ export class Designs implements ViewWillEnter, OnInit{
         console.error('Fetch Orders Error:', error);
         return of([]); // Return empty array on error to keep stream alive
       }),
-      tap((styles) => {
+      tap(() => {
         this.isLoading = false;
-        console.log(styles);
+        // console.log(styles);
       })
     );
     this.cdr.markForCheck();

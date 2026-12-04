@@ -1,4 +1,4 @@
-import { Global, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { Global, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Token } from '../tokens/schemas/token.schema';
@@ -6,13 +6,38 @@ import { TokenStatus, TokenTypes } from '@pindder/contracts';
 import { generateCode } from './helpers';
 import { v4 as uuidv4 } from 'uuid';
 import * as bcrypt from 'bcrypt';
+// import { Cron, CronExpression } from '@nestjs/schedule';
+import { Country } from './schemas/country.schema';
+import { firstValueFrom } from 'rxjs';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
+import { RedisService } from './redis.service';
 
 @Global()
 @Injectable()
 export class SharedService {
+    private logger = new Logger(SharedService.name);
     private readonly SALT_ROUNDS = 15;
 
-    constructor(@InjectModel(Token.name) private readonly tokenModel: Model<Token>) {}
+    private countries_url!: string;
+    private countries_api_key!: string;
+
+    constructor(
+        private readonly http: HttpService,
+        private configService: ConfigService,
+        private redisService: RedisService,
+        @InjectModel(Country.name) private readonly countryModel: Model<Country>,
+        @InjectModel(Token.name) private readonly tokenModel: Model<Token>
+    ) {
+        this.countries_url = this.configService.getOrThrow<string>('COUNTRIES_URL');
+        this.countries_api_key = this.configService.getOrThrow<string>('COUNTRIES_API_KEY');
+
+        if(!this.countries_url || !this.countries_api_key) {
+            this.logger.warn(
+                `Missing countries api_url or countries_api_key please check that they are provided in your env::`
+            );
+        }
+    }
 
     generateId(): string {
         return uuidv4();
@@ -116,4 +141,50 @@ export class SharedService {
     ): Promise<boolean> {
         return bcrypt.compare(plainTextPassword, hashedPassword);
     }
+
+    async retrieveCountries() {
+        try{
+            const response = await firstValueFrom(this.http.get(
+                `${this.countries_url}/countries`, 
+                { headers: { 
+                    'X-CSCAPI-KEY': `${this.countries_api_key}`
+                }}
+            ));
+
+            if(this.redisService.isInitialized()) {
+                await this.redisService.setCachedResponse('countries', response.data);
+            }
+
+            await this.countryModel.insertMany(response.data);
+            return response.data;
+        } catch(error: unknown) {
+            this.logger.error(error);
+            return error;
+        }
+    }
+
+    /** Scheduled jobs */
+    // @Cron(CronExpression.EVERY_DAY_AT_1AM, {
+    //     name: 'refresh-countries-list',
+    //     timeZone: 'Africa/Lagos',
+    // })
+    // async handleRefreshCountriesList() {
+    //     try{
+    //         const response: any = await this.retrieveCountries();
+
+    //         if(!this.redisService.isInitialized) {
+    //             await this.countryModel.updateMany(response.data.data);
+
+    //             return response.data.data;
+    //         }
+
+    //         this.redisService.setCachedResponse('countries', response.data.data);
+
+    //         return;
+    //     } catch(error: unknown) {
+    //         this.logger.error(error);
+    //         return;
+    //     }
+    // }
+
 }

@@ -31,9 +31,7 @@ export class AccountService {
     return this.accountUpdate$.asObservable().pipe(
       filter((account) => account._id.toString() === userId),
       map((account) => ({
-        data: {
-          updatedAccount: account
-        }
+        data: account
       } as MessageEvent)),
     );
   }

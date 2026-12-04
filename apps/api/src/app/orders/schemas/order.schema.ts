@@ -18,8 +18,14 @@ export class Order extends Document{
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Client || User })
     client!: Types.ObjectId;
 
+    @Prop({ type: Object })
+    clientRecord?: Record<string, any>;
+
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor })
     tailor!: Types.ObjectId;
+
+    @Prop({ type: Object })
+    tailorRecord?: Record<string, any>;
 
     @Prop({ type: () => [OrderStyleSnapshot], required: true })
     styles!: OrderStyleSnapshot[];

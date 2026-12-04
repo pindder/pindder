@@ -37,7 +37,7 @@
             <!-- Existing Uploaded Previews -->
             @for (imgUrl of uploadedImageUrls; track imgUrl; let i = $index) {
                 <div class="scroll-item">
-                    <img (click)="openImage()" [src]="imgUrl" alt="Uploaded preview" />
+                    <img (click)="openImage(i)" [src]="imgUrl" alt="Uploaded preview" />
                     <ion-button 
                     [id]="'present-alert-' + i"
                     color="danger" 
@@ -63,14 +63,6 @@
                 </div>
             }
 
-            <!-- Loading Spinner Card -->
-            <!-- @if (isUploading) {
-            <div class="image-card upload-card loading">
-                <ion-spinner name="crescent" color="primary"></ion-spinner>
-                <span class="upload-text">Uploading...</span>
-            </div>
-            } -->
-
             <!-- Add Images Trigger Card -->
             @if(design.images.length == 0){
                 <div class="scroll-item upload-card" (click)="selectAndUploadMultipleImages()">
@@ -81,10 +73,15 @@
         </div>
 
         <form class="">
+            <div class="px-3">
+                <p class="text-sm font-semibold text-gray-500">
+                    Style Information
+                </p>
+            </div>
             <ion-list [inset]="true">
-                <ion-list-header>
+                <!-- <ion-list-header>
                     <ion-label>Style Information</ion-label>
-                </ion-list-header>
+                </ion-list-header> -->
                 <ion-item>
                     <ion-input
                     name="name"

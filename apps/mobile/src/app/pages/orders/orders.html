@@ -19,6 +19,10 @@
     </ion-toolbar>
   </ion-header>
 
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
   <!-- Searchbar-->
   <ion-searchbar 
     placeholder="Search orders..." 
@@ -34,158 +38,47 @@
     </div>
   }
 
-  @if (segmentData | async; as orders) {
-    <!-- New Order Button-->
-    @if(orders.length > 0){
-      <div class="px-3">
-        <app-primary-button
-        [buttonText]="'New Order'" 
-        (click)="openNewOrderModal()" 
-        icon="add-outline"
-        ></app-primary-button>
-      </div>
-    }
-
-    <!-- Segment view buttons-->
-    <div class="my-2 px-3">
-      <ion-segment
-      [scrollable]="true" 
-      value="pending"
-      [(ngModel)]="activeSegment" 
-      (ionChange)="onSegmentChanged($event)"
-      mode="ios" class="auth-segment">
-        <ion-segment-button value="all" contentId="all">
-          <ion-label>All</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="pending" contentId="pending">
-          <ion-label>Pending</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="ongoing" contentId="ongoing">
-          <ion-label>Ongoing</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="cancelled" contentId="cancelled">
-          <ion-label>Cancelled</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="completed" contentId="completed">
-          <ion-label>Completed</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="overdue" contentId="overdue">
-          <ion-label>Overdue</ion-label>
-        </ion-segment-button>
-      </ion-segment>
+  @if(orderMetadata && orderMetadata.total > 0){
+    <div class="px-3 py-1">
+      <app-primary-button
+      [buttonText]="'New Order'" 
+      (click)="openNewOrderModal()" 
+      icon="add-outline"
+      ></app-primary-button>
     </div>
+  }
 
-    <!-- Segment View-->
-    <ion-segment-view>
-      <ion-segment-content id="all">
-          <ion-list inset="true">
-            @for (order of orders; track order._id) {
-              <app-list-card 
-                [dataType]="dataTypes.ORDER" 
-                [order]="order"
-                (action)="viewOrder($event)"
-              >
-              </app-list-card>
-            } @empty {
-              <app-empty-state 
-                [parentComponent]="dataTypes.ORDER" 
-                (action)="openNewOrderModal()"
-              >
-              </app-empty-state>
-            }
-          </ion-list>
-      </ion-segment-content>
-      <ion-segment-content id="pending">
-        <ion-list inset="true">
-          @for (order of orders; track order._id) {
-            <app-list-card 
-              [dataType]="dataTypes.ORDER" 
-              [order]="order"
-              (action)="viewOrder($event)"
-            >
-            </app-list-card>
-          } @empty {
-            <app-empty-state 
-              [parentComponent]="dataTypes.ORDER" 
-              (action)="openNewOrderModal()"
-            >
-            </app-empty-state>
-          }
-        </ion-list>
-      </ion-segment-content>
-      <ion-segment-content id="ongoing">
-        <ion-list inset="true">
-          @for (order of orders; track order._id) {
-            <app-list-card 
-              [dataType]="dataTypes.ORDER" 
-              [order]="order"
-              (action)="viewOrder($event)"
-            >
-            </app-list-card>
-          } @empty {
-            <app-empty-state 
-              [parentComponent]="dataTypes.ORDER" 
-              (action)="openNewOrderModal()"
-            >
-            </app-empty-state>
-          }
-        </ion-list>
-      </ion-segment-content>
-      <ion-segment-content id="cancelled">
-        <ion-list inset="true">
-          @for (order of orders; track order._id) {
-            <app-list-card 
-              [dataType]="dataTypes.ORDER" 
-              [order]="order"
-              (action)="viewOrder($event)"
-            >
-            </app-list-card>
-          } @empty {
-            <app-empty-state 
-              [parentComponent]="dataTypes.ORDER" 
-              (action)="openNewOrderModal()"
-            >
-            </app-empty-state>
-          }
-        </ion-list>
-      </ion-segment-content>
-      <ion-segment-content id="completed">
-        <ion-list inset="true">
-          @for (order of orders; track order._id) {
-            <app-list-card 
-              [dataType]="dataTypes.ORDER" 
-              [order]="order"
-              (action)="viewOrder($event)"
-            >
-            </app-list-card>
-          } @empty {
-            <app-empty-state 
-              [parentComponent]="dataTypes.ORDER" 
-              (action)="openNewOrderModal()"
-            >
-            </app-empty-state>
-          }
-        </ion-list>
-      </ion-segment-content>
-      <ion-segment-content id="overdue">
-        <ion-list inset="true">
-          @for (order of orders; track order._id) {
-            <app-list-card 
-              [dataType]="dataTypes.ORDER" 
-              [order]="order"
-              (action)="viewOrder($event)"
-            >
-            </app-list-card>
-          } @empty {
-            <app-empty-state 
-              [parentComponent]="dataTypes.ORDER" 
-              (action)="openNewOrderModal()"
-            >
-            </app-empty-state>
-          }
-        </ion-list>
-      </ion-segment-content>
-    </ion-segment-view>
+  <div class="px-3 py-1 flex gap-2 overflow-auto no-scrollbar">
+    @for(status of orderStatuses; track status){
+      <ion-button 
+      [color]="activeSegment === status ? 'primary' : 'light'" 
+      size="small" 
+      shape="round" 
+      (click)="onFilter(status)"
+      >
+        <p class="text-lg">{{ status | titlecase }}</p>
+      </ion-button>
+    }
+  </div>
+
+  @if (filteredOrders$ | async; as orders) {
+    <!-- New Order Button-->
+    <ion-list inset="true">
+      @for (order of orders; track order._id) {
+        <app-list-card 
+          [dataType]="dataTypes.ORDER" 
+          [order]="order"
+          (action)="viewOrder($event)"
+        >
+        </app-list-card>
+      } @empty {
+        <app-empty-state 
+          [parentComponent]="dataTypes.ORDER" 
+          (action)="openNewOrderModal()"
+        >
+        </app-empty-state>
+      }
+    </ion-list>
   }
 
   <!-- Action sheet menu-->

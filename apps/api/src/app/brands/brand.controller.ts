@@ -38,8 +38,8 @@ export class BrandController {
 
   @UseGuards(AuthGuard)
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateBrandDto: UpdateBrandDto) {
-    return this.brandService.update(id, updateBrandDto);
+  update(@Param('id') id: string, @Body() updateBrandDto: UpdateBrandDto, @Req() req: any) {
+    return this.brandService.update(id, updateBrandDto, req.user.sub);
   }
 
   @UseGuards(AuthGuard)

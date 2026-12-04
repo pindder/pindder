@@ -7,7 +7,7 @@ import { IonHeader, IonIcon, IonItem, IonLabel, IonList,
 } from '@ionic/angular';
 import { SettingsSection } from '@pindder/contracts';
 import { addIcons } from 'ionicons';
-import { addOutline, checkmarkOutline, chevronBackOutline, chevronExpandOutline, chevronForwardOutline, closeOutline, createOutline, ellipse, trashOutline } from 'ionicons/icons';
+import { addOutline, albumsOutline, businessOutline, callOutline, checkmarkOutline, chevronBackOutline, chevronExpandOutline, chevronForwardOutline, closeOutline, createOutline, documentTextOutline, ellipse, globeOutline, headsetOutline, helpBuoyOutline, logoFacebook, logoInstagram, logoLinkedin, logoTiktok, logOutOutline, logoWhatsapp, logoX, mailOutline, shieldCheckmarkOutline, trashOutline } from 'ionicons/icons';
 
 addIcons({
   'checkmark-outline': checkmarkOutline,
@@ -19,7 +19,22 @@ addIcons({
   'add-outline': addOutline,
   'ellipse': ellipse,
   'create-outline': createOutline,
-  'logo-whatsapp': 'https://cdn.jsdelivr.net/npm/ionicons@7.1.0/dist/svg/logo-whatsapp.svg',
+  'business-outline': businessOutline,
+  'logo-whatsapp': logoWhatsapp,
+  'headset-outline': headsetOutline,
+  'help-buoy-outline': helpBuoyOutline,
+  'albums-outline': albumsOutline,
+  'document-text-outline': documentTextOutline,
+  'shield-checkmark-outline': shieldCheckmarkOutline,
+  'log-out-outline': logOutOutline,
+  'globe-outline': globeOutline,
+  'call-outline': callOutline,
+  'mail-outline': mailOutline,
+  'logo-linkedin': logoLinkedin,
+  'logo-facebook': logoFacebook,
+  'logo-instagram': logoInstagram,
+  'logo-x': logoX,
+  'logo-tiktok': logoTiktok,
 });
 
 @Component({

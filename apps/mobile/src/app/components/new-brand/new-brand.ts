@@ -85,6 +85,7 @@ export class NewBrand implements OnInit{
   ngOnInit(): void {
     this.fetchBanks();
     this.loadProfile();
+    this.loadCountries();
   }
 
   async loadProfile() {
@@ -93,6 +94,17 @@ export class NewBrand implements OnInit{
     this.cdr.markForCheck();
     
     this.getBrand(this.profile); 
+  }
+
+  async loadCountries() {
+    this.appService.loadCountries().subscribe({
+      next: (response: any) => {
+        console.log('countries::', response);
+      },
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+      }
+    })
   }
 
   async openNewAddressModal(address?: IAddress) {

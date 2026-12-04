@@ -3,7 +3,7 @@ import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent,
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, DesignTypes, GalleryItem, IColors, IDesign, IResponse, Sizes } from '@pindder/contracts';
+import { DataTypes, DesignTypes, IColors, IDesign, IResponse, Sizes } from '@pindder/contracts';
 import { forkJoin } from 'rxjs';
 import { Camera } from '@capacitor/camera';
 import { FormsModule } from '@angular/forms';
@@ -68,14 +68,6 @@ export class DesignView implements ViewWillEnter, OnInit{
         })
       },
     },
-    // {
-    //   text: 'Remove Style',
-    //   icon: 'trash-outline',
-    //   // role: 'destructive',
-    //   handler: () => {
-    //     return;
-    //   },
-    // },
   ];
 
   dataTypes = Object.keys(DataTypes);
@@ -128,7 +120,7 @@ export class DesignView implements ViewWillEnter, OnInit{
     this.appService.fetchColors().subscribe({
       next: (res: IResponse<IColors[]>) => {
         this.availableColors = res.data || [];
-        console.log(this.availableColors);
+        // console.log(this.availableColors);
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
@@ -154,20 +146,8 @@ export class DesignView implements ViewWillEnter, OnInit{
     await toast.present();
   }
 
-  async openImage() {
-    //this.appService.openSingle(imageUrl);
-    
-    const images: GalleryItem[] =  [];
-    
-    this.design.images.map((image) => {
-      const imgObj = {
-        src: image,
-        w: 1200,
-        h: 1400
-      }
-      images.push(imgObj);
-    })
-    this.appService.open(images);
+  async openImage(index: number) {
+    this.appService.openGallery(this.design.images, index);
   }
 
   isColorSelected(code: string): boolean {

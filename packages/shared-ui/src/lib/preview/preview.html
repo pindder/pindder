@@ -38,7 +38,7 @@
                 [toggleIcon]="'chevron-down-outline'"
                 aria-label="Order Status">
                     @for(status of orderStatus; track status) {
-                        @if(status !== orderStatuses.CANCELLED && status !== orderStatuses.PROCESSING){
+                        @if(status !== orderStatuses.CANCELLED && status !== orderStatuses.PENDING){
                         <ion-select-option [value]="status">
                             {{ status | titlecase }}
                         </ion-select-option>}

@@ -13,7 +13,6 @@ import { SubscriptionModule } from './subscriptions/subscription.module';
 import { AdminModule } from './admins/admin.module';
 import { MeasurementModule } from './measurements/measurement.module';
 import { TailorModule } from './tailors/tailor.module';
-import { SharedService } from './shared/shared.service';
 import { SharedModule } from './shared/shared.module';
 import { TokenModule } from './tokens/token.module';
 import { AccountModule } from './accounts/account.module';
@@ -26,6 +25,7 @@ import { PlanModule } from './plans/plan.module';
 import { BankDetailModule } from './bank-details/bank-detail.module';
 import { AddressModule } from './addresses/address.module';
 import { LedgerModule } from './ledger/ledger.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -38,6 +38,7 @@ import { LedgerModule } from './ledger/ledger.module';
         uri: configService.getOrThrow<string>('MONGO_URI'),
       }),
     }),
+    ScheduleModule.forRoot(),
     AuthModule,
     BrandModule,
     UserModule,
@@ -60,8 +61,9 @@ import { LedgerModule } from './ledger/ledger.module';
     BankDetailModule,
     AddressModule,
     LedgerModule,
+    SharedModule
   ],
   controllers: [AppController],
-  providers: [AppService, SharedService],
+  providers: [AppService],
 })
 export class AppModule {}

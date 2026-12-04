@@ -18,13 +18,6 @@ export interface IMeta {
   totalNotificationsRead?: number;
 }
 
-export interface GalleryItem {
-  src: string;
-  w: number; // width in px
-  h: number; // height in px
-  alt?: string;
-}
-
 export interface IPlan {
   _id?: string;
   name: string;

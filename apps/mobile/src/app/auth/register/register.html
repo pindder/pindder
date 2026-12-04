@@ -1,5 +1,5 @@
-<ion-content class="ion-padding ion-text-center" color="light">
-    <div class="headerless-page login-container">
+<ion-content color="light">
+    <div class="headerless-page h-screen flex flex-col justify-center p-5">
         <!-- App Logo / Header -->
         <div class="flex flex-col gap-2 items-center header-section">
             <ion-icon size="medium" name="lock-closed-outline" class="app-logo"></ion-icon>
@@ -90,14 +90,20 @@
                 type="referral" 
                 [(ngModel)]="registrationData.referralCode" 
                 name="referral"
-                placeholder="000000" 
+                placeholder="AX67YL" 
                 required>
                 </ion-input>
             </ion-item>
 
-            <ion-button expand="block" type="submit" class="submit-btn">
-                Create Account
-            </ion-button>
+            <ion-button 
+            expand="block" 
+            [disabled]="!registrationData.email || 
+            !registrationData.fullname ||
+            !registrationData.tel ||
+            registrationData.tel.length < 9"
+            type="submit" 
+            class="submit-btn"
+            >Create Account</ion-button>
         </form>
 
         <!-- Footer Register Link -->

@@ -45,8 +45,8 @@ export class OrderController {
 
   @UseGuards(AuthGuard)
   @Get('search')
-  search(@Query('q') query: string) {
-    return this.orderService.search(query);
+  search(@Query('q') query: string, @Req() req: any) {
+    return this.orderService.search(query, req.user);
   }
 
   @UseGuards(AuthGuard)

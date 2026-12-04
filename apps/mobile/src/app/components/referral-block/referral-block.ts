@@ -1,6 +1,13 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { IonIcon, IonButton, IonLabel, IonCard, IonCardContent } from "@ionic/angular";
 import { IProfile } from '@pindder/contracts';
+import { addIcons } from 'ionicons';
+import { arrowRedoOutline, copyOutline } from 'ionicons/icons';
+
+addIcons({
+  'arrow-redo-outline': arrowRedoOutline,
+  'copy-outline': copyOutline,
+})
 
 @Component({
   selector: 'app-referral-block',

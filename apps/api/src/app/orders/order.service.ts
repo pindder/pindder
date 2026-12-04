@@ -3,8 +3,8 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Order } from './schemas/order.schema';
-import { Model, QueryFilter } from 'mongoose';
-import { AccountTypes, DataTypes, DataTypesIcon, IOrderItem, IOrderStyle, IResponse, NotificationActions, OrderStatus, PaymentMethods } from '@pindder/contracts';
+import { Model, QueryFilter, Types } from 'mongoose';
+import { AccountTypes, DataTypes, DataTypesIcon, IOrderItem, IOrderStyle, IResponse, NotificationActions, OrderStatus } from '@pindder/contracts';
 import { Client } from '../clients/schemas/client.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { generateCode } from '../shared/helpers';
@@ -14,7 +14,6 @@ import { NotificationService } from '../notifications/notification.service';
 // import { OrderStatus } from '@pindder/contracts';
 import { OnEvent } from '@nestjs/event-emitter';
 import { User } from '../users/schemas/user.schema';
-import { PaymentService } from '../payments/payment.service';
 
 @Injectable()
 export class OrderService {
@@ -27,7 +26,6 @@ export class OrderService {
     @InjectModel(User.name) private readonly userModel: Model<User>,
     @InjectModel(Order.name) private readonly orderModel: Model<Order>,
     private readonly notificationService: NotificationService,
-    private readonly paymentService: PaymentService
   ) {}
 
   @OnEvent('order.payment.successful')
@@ -63,7 +61,9 @@ export class OrderService {
         }
 
         newOrder.tailor = tailor._id;
+        newOrder.tailorRecord = tailor;
         newOrder.client = client._id;
+        newOrder.clientRecord = client;
       } else if(user.acctType === AccountTypes.USER){
         const [tailor, client] = await Promise.all([
           this.tailorModel.findById(createOrderDto.tailor).lean(),
@@ -75,7 +75,9 @@ export class OrderService {
         }
 
         newOrder.tailor = tailor._id;
+        newOrder.tailorRecord = tailor;
         newOrder.client = client._id;
+        newOrder.clientRecord = client;
       }
 
       const styles: any[] = [];
@@ -88,12 +90,12 @@ export class OrderService {
       newOrder.orderId = `ORD-${generateCode(12)}`;
       await newOrder.save();
 
-      if(newOrder.paymentMethod === PaymentMethods.ONLINE) {
-        await this.paymentService.processOrderPayment({
-          callbackUrl: '',
-          orderId: newOrder._id.toString()
-        });
-      }
+      // if(newOrder.paymentMethod === PaymentMethods.ONLINE) {
+      //   await this.paymentService.processOrderPayment({
+      //     callbackUrl: '',
+      //     orderId: newOrder._id.toString()
+      //   });
+      // }
 
       await this.notificationService.create({
         initiator: user.acctType === AccountTypes.TAILOR ? newOrder.tailor._id : newOrder.client._id,
@@ -171,7 +173,7 @@ export class OrderService {
     }
   }
 
-  async findAll(user: any, status?: string) {
+  async findAll(user: any, status?: string, page = 1, size = 25) {
     try {
       const filter: QueryFilter<Order> = {};
 
@@ -188,18 +190,28 @@ export class OrderService {
         filter.status = status;
       }
 
-      const orders = await this.orderModel
-      .find(filter)
-      .limit(20)
-      .sort({ createdAt: -1 })
-      .populate('client')
-      .populate('tailor')
-      .exec();
+      const [orders, totalOrders] = await Promise.all([
+        this.orderModel
+        .find(filter)
+        .limit(size)
+        .sort({ createdAt: -1 })
+        .populate('client')
+        .populate('tailor')
+        .exec(),
+        this.orderModel.countDocuments(filter)
+      ]);
 
       const res: IResponse<any> = {
         statusCode: 200,
         msg: 'List of orders',
         data: orders,        
+        meta: {
+          total: totalOrders,
+          hasNextPage: totalOrders > size,
+          limit: size,
+          page: page,
+          hasPreviousPage: page > 1,
+        }
       }
 
       return res;
@@ -208,57 +220,83 @@ export class OrderService {
     }
   }
 
-  async search(query: string) {
+  async search(query: string, user: any) {
     try {
       const sanitizedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const searchRegex = new RegExp(sanitizedQuery, 'i');
 
+      const conditions: Record<string, any>[] = [
+        {
+          $or: [
+            { status: searchRegex },
+            { deliveryMethod: searchRegex },
+            { 'clientRecord.fullname': searchRegex },
+            { 'clientRecord.firstname': searchRegex },
+            { 'clientRecord.lastname': searchRegex },
+            { 'clientRecord.email': searchRegex },
+            { 'tailorRecord.firstname': searchRegex },
+            { 'tailorRecord.lastname': searchRegex },
+            { 'tailorRecord.email': searchRegex },
+          ],
+        },
+      ];
+
+      if (user?.sub && Types.ObjectId.isValid(user.sub)) {
+        const userId = new Types.ObjectId(user.sub);
+        conditions.push({
+          $or: [
+            { 'clientRecord._id': userId },
+            { 'tailorRecord._id': userId },
+          ],
+        });
+      }
+
       const orderFilter: QueryFilter<Order> = {
-        $or: [
-          { orderId: searchRegex },
-          { status: searchRegex },
-          { deliveryMethod: searchRegex },
-          { client: searchRegex },
-          { tailor: searchRegex },
-        ]
+        $and: conditions,
       };
 
-      const orders = await this.orderModel.aggregate([
-        {
-          $match: orderFilter
-        },
-        {
-          $lookup: {
-            from: 'clients',
-            localField: 'client',
-            foreignField: '_id',
-            as: 'client'
-          }
-        },
-        {
-          $lookup: {
-            from: 'tailors',
-            localField: 'tailor',
-            foreignField: '_id',
-            as: 'tailor'
-          }
-        },
-        {
-          $unwind: '$client'
-        },
-        {
-          $unwind: '$tailor'
-        },
-        {
-          $sort: { createdAt: -1 }
-        }
-      ]);
+      // const orders = await this.orderModel.aggregate([
+      //   {
+      //     $lookup: {
+      //       from: 'clients',
+      //       localField: 'client',
+      //       foreignField: '_id',
+      //       as: 'client'
+      //     }
+      //   },
+      //   {
+      //     $unwind: {
+      //       path: '$client',
+      //       preserveNullAndEmptyArrays: true
+      //     }
+      //   },
+      //   {
+      //     $lookup: {
+      //       from: 'tailors',
+      //       localField: 'tailor',
+      //       foreignField: '_id',
+      //       as: 'tailor'
+      //     }
+      //   },
+      //   {
+      //     $unwind: {
+      //       path: '$tailor',
+      //       preserveNullAndEmptyArrays: true
+      //     }
+      //   },
+      //   {
+      //     $match: orderFilter
+      //   },
+      //   {
+      //     $sort: { createdAt: -1 }
+      //   }
+      // ]);
 
-      // const orders = await this.orderModel
-      // .find(orderFilter)
-      // .populate('client')
-      // .populate('tailor')
-      // .exec();
+      const orders = await this.orderModel
+      .find(orderFilter)
+      .populate('client')
+      .populate('tailor')
+      .exec();
 
       const res: IResponse<any> = {
         statusCode: 200,
