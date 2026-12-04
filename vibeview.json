@@ -6,7 +6,7 @@
         "profiles": {
           "development": {
             "command": "npm ci --legacy-peer-deps && npx nx run contracts:build && npx nx run mobile:build && npx nx run mobile:cap-sync-ios && xcodebuild -workspace apps/mobile/ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath apps/mobile/build/ios",
-            "artifact": "build/ios/Build/Products/Debug-iphonesimulator/App.app"
+            "artifact": "apps/mobile/build/ios/Build/Products/Debug-iphonesimulator/App.app"
           }
         }
       }
