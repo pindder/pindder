@@ -384,7 +384,7 @@ export class AuthService {
   }) {
     try {
       if(payload.accountType === AccountTypes.TAILOR) {
-        const tailor = await this.tailorModel.findByIdAndUpdate(payload.id, { $set: { verified: true, accountStatus: AccountStatus.ACTIVE } }).exec();
+        const tailor = await this.tailorModel.findByIdAndUpdate(payload.id, { $set: { verified: true, status: AccountStatus.ACTIVE } }).exec();
 
         if(!tailor) {
           this.logger.error('EVENT_LOG:', new NotFoundException('Tailor not found'));
@@ -393,6 +393,7 @@ export class AuthService {
         
         await this.stripeService.createStripeCustomer(tailor);
         this.eventEmitter.emit('account.verify.success', { email: tailor.email, username: tailor.username });
+        
       } else {
         const user = await this.userModel.findByIdAndUpdate(payload.id, { $set: { verified: true, accountStatus: AccountStatus.ACTIVE } }).exec();
 

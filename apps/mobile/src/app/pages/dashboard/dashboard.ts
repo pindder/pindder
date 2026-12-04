@@ -17,6 +17,21 @@ import { NotificationService } from '../../services/notification.service';
 import { SseService } from '../../services/sse.service';
 import { EarningsCard } from '../../components/earnings-card/earnings-card';
 import { Share } from '@capacitor/share';
+import { addIcons } from 'ionicons';
+import { addOutline, alarmOutline, bagAddOutline, bagCheckOutline, bagRemoveOutline, colorPaletteOutline, hourglassOutline, notificationsOffOutline, personAddOutline, timeOutline } from 'ionicons/icons';
+
+addIcons({
+  'hourglass-outline': hourglassOutline,
+  'time-outline': timeOutline,
+  'alarm-outline': alarmOutline,
+  'bag-remove-outline': bagRemoveOutline,
+  'bag-check-outline': bagCheckOutline,
+  'notifications-off-outline': notificationsOffOutline,
+  'add-outline': addOutline,
+  'person-add-outline': personAddOutline,
+  'bag-add-outline': bagAddOutline,
+  'color-palette-outline': colorPaletteOutline,
+})
 
 @Component({
   selector: 'app-dashboard',

@@ -9,4 +9,9 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+
+  @Get('countries')
+  fetchCountries() {
+    return this.appService.fetchCountriesList();
+  }
 }

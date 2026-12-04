@@ -1,9 +1,18 @@
 <ion-item class="py-3" lines="none">
   <ion-avatar aria-hidden="true" slot="start">
     @if(profile.profileImg){
-      <img (click)="launchProfile()" [sizes]="" [src]="profile.profileImg" alt="Portrait of Connor Smith" />
+      <div (click)="launchProfile()">
+          <img class="w-12 h-12 rounded-full" [src]="profile.profileImg" alt="profile-pic" />
+      </div>
     }@else{
-      <img (click)="launchProfile()" [sizes]="" src="https://i.pravatar.cc/300?u=b" alt="Portrait of Connor Smith" />
+      <div 
+        [style]="{ borderRadius: '100%' }" 
+        class="w-12 h-12 rounded-full flex justify-center items-center relative bg-[#FEF0E8]"
+        >
+            <ion-text color="primary" class="text-xl font-semibold">
+                {{ profile.firstname?.charAt(0) }}{{ profile.lastname?.charAt(0) }}
+            </ion-text>
+        </div>
     }
   </ion-avatar>
   <ion-label class="ml-2" (click)="launchProfile()">

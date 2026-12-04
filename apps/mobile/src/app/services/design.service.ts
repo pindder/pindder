@@ -13,10 +13,10 @@ export class DesignService {
   private cloudName = environment.cloudName;       // Replace with your Cloudinary Cloud Name
   private uploadPreset = environment.presetName; // Replace with your Unsigned Preset Name
 
-  uploadImageToCloudinary(blob: Blob): Observable<any> {
+  uploadImageToCloudinary(blob: Blob, presetName?: string): Observable<any> {
     const formData = new FormData();
     formData.append('file', blob);
-    formData.append('upload_preset', this.uploadPreset);
+    formData.append('upload_preset', presetName ?? this.uploadPreset);
 
     return this.http.post(
       `https://api.cloudinary.com/v1_1/${this.cloudName}/image/upload`,

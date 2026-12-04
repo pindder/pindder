@@ -1,12 +1,19 @@
 import { Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonAvatar, IonBadge, IonLabel, IonIcon, IonItem, IonButton } from "@ionic/angular";
+import { IonAvatar, IonBadge, IonLabel, IonIcon, IonItem, IonButton, IonText } from "@ionic/angular";
 import { IProfile } from '@pindder/contracts';
 import { NotificationService } from '../../services/notification.service';
+import { addIcons } from 'ionicons';
+import { notifications, pencilOutline } from 'ionicons/icons';
+
+addIcons({
+  'notifications': notifications,
+  'pencil-outline': pencilOutline,
+});
 
 @Component({
   selector: 'app-profile-card',
-  imports: [IonIcon, IonBadge, IonAvatar, IonLabel, IonItem, IonButton],
+  imports: [IonText, IonIcon, IonBadge, IonAvatar, IonLabel, IonItem, IonButton],
   templateUrl: './profile-card.html',
   styleUrl: './profile-card.css',
 })

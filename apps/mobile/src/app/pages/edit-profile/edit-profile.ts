@@ -1,25 +1,22 @@
 import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButtons, IonContent, IonHeader, IonTitle, IonToolbar,
-  IonBackButton, IonInput, IonText,
-  ViewWillEnter,
-  ToastController,
-  IonList, IonAvatar,
-  IonItem,
-  IonModal,
-  IonSearchbar,
-  IonLabel, IonIcon } from '@ionic/angular';
+import { IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton, IonInput, IonText, ViewWillEnter, ToastController, IonList, IonItem, IonModal, IonSearchbar, IonLabel, IonIcon, IonProgressBar, IonPopover, IonButton } from '@ionic/angular';
 import { ProfileService } from '../../services/profile.service';
 import { countries, ICountry, IProfile, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TokenService } from '../../services/token.service';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
+import { Camera } from '@capacitor/camera';
+import { DesignService } from '../../services/design.service';
+import { forkJoin } from 'rxjs';
+import { AppService } from '../../services/app.service';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-edit-profile',
-  imports: [IonIcon, IonText, IonHeader, IonContent, FormsModule, IonToolbar,
+  imports: [IonButton, IonPopover, IonProgressBar, IonIcon, IonText, IonHeader, IonContent, FormsModule, IonToolbar,
     IonTitle, IonBackButton, IonButtons, IonList, IonInput,
-    IonItem, PrimaryButton, IonAvatar, IonModal, IonSearchbar,
+    IonItem, PrimaryButton, IonModal, IonSearchbar,
     IonLabel
   ],
   templateUrl: './edit-profile.html',
@@ -27,8 +24,13 @@ import { PrimaryButton } from '../../components/primary-button/primary-button';
 })
 export class EditProfile implements OnInit, ViewWillEnter{
   private tokenService = inject(TokenService);
+  private designService = inject(DesignService);
   private profileService = inject(ProfileService);
+  private appService = inject(AppService);
+  private router = inject(Router);
+  
   private toastCtrl = inject(ToastController);
+
   private cdr = inject(ChangeDetectorRef);
 
   profile = signal<IProfile>({
@@ -42,9 +44,11 @@ export class EditProfile implements OnInit, ViewWillEnter{
     tel: '',
     username: '',
   });
+  profileGallery: string[] = [];
   countries = countries;
   filteredCountries = [...this.countries];
   selectedCountry = countries[38];
+  isUploading = false;
 
   ionViewWillEnter(): void {
     this.loadProfile();
@@ -52,6 +56,53 @@ export class EditProfile implements OnInit, ViewWillEnter{
 
   ngOnInit(): void {
     return;
+  }
+
+  async pickPhotoBlob(){
+    try {
+      // 1. Pick photos from gallery (Capacitor Camera allows multiple on web/mobile)
+      const galleryPhotos = await Camera.pickImages({
+        quality: 90,
+        limit: 1, // Set max images user can pick at once
+      });
+
+      if (!galleryPhotos.photos.length) return;
+
+      this.isUploading = true;
+
+      // 2. Convert each webPath to a Blob
+      const blobPromises = galleryPhotos.photos.map(async (photo) => {
+        const response = await fetch(photo.webPath);
+        return await response.blob();
+      });
+
+      const blobs = await Promise.all(blobPromises);
+
+      // 3. Upload all blobs concurrently to Cloudinary
+      const uploadObservables = blobs.map((blob: Blob) =>
+        this.designService.uploadImageToCloudinary(blob, 'pindder_profiles')
+      );
+
+      forkJoin(uploadObservables).subscribe({
+        next: (responses: any[]) => {
+          const newUrls = responses.map((res) => res.secure_url);
+          this.updateProfileImg(newUrls[0]);
+        },
+        error: (err) => {
+          console.error('Cloudinary multi-upload failed:', err);
+          this.isUploading = false;
+          this.cdr.markForCheck();
+        },
+      });
+    } catch (error) {
+      console.error('Photo selection cancelled or error:', error);
+      this.isUploading = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  openImage() {
+    this.appService.openGallery(this.profileGallery);
   }
 
   onSearch($event: CustomEvent) {
@@ -69,6 +120,14 @@ export class EditProfile implements OnInit, ViewWillEnter{
     );
   }
 
+  updateProfileImg(imgUrl: string) {
+    this.profile().profileImg = imgUrl;
+
+    this.tokenService.updateProfilePreference(this.profile())
+    this.isUploading = false;
+    this.cdr.markForCheck();
+  }
+
   resetCountries() {
     this.filteredCountries = [...this.countries];
   }
@@ -81,7 +140,11 @@ export class EditProfile implements OnInit, ViewWillEnter{
   async loadProfile() {
     const profileStr = await this.tokenService.getProfile();
     // Fall back to initialProfile instead of null to prevent template errors
-    if(profileStr) this.profile.set(JSON.parse(profileStr));
+    if(profileStr) {
+      const profile = JSON.parse(profileStr);
+      this.profile.set(profile);
+      this.profileGallery.push(profile.profileImg);
+    }
     this.cdr.markForCheck();
   }
 
@@ -103,7 +166,7 @@ export class EditProfile implements OnInit, ViewWillEnter{
   }
 
   submit() {
-    if (!this.profile) return;
+    if (!this.profile()) return;
 
     this.profileService.updateProfile(this.profile()).subscribe({
       next: (res: IResponse<any>) => {
@@ -111,6 +174,7 @@ export class EditProfile implements OnInit, ViewWillEnter{
         // Keep TokenService local storage in sync with updated profile
         this.tokenService.setProfile(res.data);
         this.presentToast(res.msg || 'Profile updated successfully!', 'top', 'primary');
+        this.router.navigate(['/app/profile']);
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {

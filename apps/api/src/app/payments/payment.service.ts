@@ -357,7 +357,7 @@ export class PaymentService {
       
       return { 
         success: true, 
-        newBalance: updatedUser.currentBalance,
+        // newBalance: updatedUser.currentBalance,
         ledgerId: ledgerEntry[0]._id 
       };
     } catch (error: any) {

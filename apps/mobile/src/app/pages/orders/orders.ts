@@ -1,14 +1,10 @@
 import { ChangeDetectorRef, Component, inject, OnInit, signal, ViewChild } from '@angular/core';
-import { IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton, 
-  IonSegmentButton, IonSegment, IonLabel, IonSegmentView, IonSegmentContent, 
-  ViewWillEnter, IonModal, ModalController, IonList, /*IonIcon, IonButton,*/ 
-  IonActionSheet,
-  IonSearchbar, IonSpinner } from "@ionic/angular";
+import { IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton, ViewWillEnter, IonModal, ModalController, IonList, IonActionSheet, IonSearchbar, IonSpinner, IonButton, IonRefresher, IonRefresherContent, RefresherCustomEvent } from "@ionic/angular";
 import { EmptyState } from "../../components/empty-state/empty-state";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, IClient, IDesign, IOrderItem, IOrderWithPayment, IProfile, IResponse, OrderStatus } from '@pindder/contracts';
+import { DataTypes, IClient, IDesign, IMeta, IOrderItem, IOrderWithPayment, IProfile, IResponse, OrderStatus } from '@pindder/contracts';
 import { NewOrder } from '../../components/new-order/new-order';
 import { ClientService } from '../../services/client.service';
 import { DesignService } from '../../services/design.service';
@@ -16,34 +12,31 @@ import { ListCard } from '../../components/list-card/list-card';
 import { catchError, map, Observable, of, shareReplay, Subject, tap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { AppService } from '../../services/app.service';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, TitleCasePipe } from '@angular/common';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
 
 @Component({
   selector: 'app-orders',
-  imports: [IonSpinner, 
-    /*IonButton, IonIcon,*/
+  imports: [IonRefresherContent, IonRefresher, 
+    IonSpinner,
     FormsModule,
     IonModal,
-    IonSegment,
-    IonSegmentView,
-    IonSegmentContent,
-    IonSegmentButton,
     IonTitle,
     IonHeader,
     IonToolbar,
     IonContent,
     IonButtons,
     IonBackButton,
-    IonLabel,
-    EmptyState, 
+    EmptyState,
     NewOrder,
     ListCard,
     IonList,
     IonActionSheet,
     IonSearchbar,
-    AsyncPipe, 
-    PrimaryButton
+    AsyncPipe,
+    PrimaryButton, 
+    IonButton,
+    TitleCasePipe
   ],
   templateUrl: './orders.html',
   styleUrl: './orders.css',
@@ -61,10 +54,10 @@ export class Orders implements ViewWillEnter, OnInit{
   private searchSubject = new Subject<string>();
 
   // Set default segment
-  activeSegment = 'all';
+  activeSegment = 'ALL';
   
   segmentData!: Observable<IOrderItem[]>;
-  isLoading = false;
+  isLoading = true;
 
   private ar = inject(ActivatedRoute);
   private appService = inject(AppService);
@@ -83,7 +76,11 @@ export class Orders implements ViewWillEnter, OnInit{
         this.openNewOrderModal();
       },
     },
-  ] 
+  ]; 
+  orderStatuses = Object.keys(OrderStatus);
+  orders$!: Observable<IOrderItem[]>;
+  filteredOrders$!: Observable<IOrderItem[]>;
+  orderMetadata!: IMeta | null;
 
   ionViewWillEnter(): void {
     this.presentingElement = document.querySelector('.ion-page');
@@ -100,7 +97,7 @@ export class Orders implements ViewWillEnter, OnInit{
       this.fetchDesign(design_id);
     } else if(status) {
       this.activeSegment = status.toLocaleLowerCase();
-      this.fetchOrders(status.toLocaleUpperCase());
+      this.fetchOrders({ status: status.toLocaleUpperCase() });
     } else if(order) {
       this.fetchOrder(order);
     } else {
@@ -109,20 +106,21 @@ export class Orders implements ViewWillEnter, OnInit{
   }
 
   ngOnInit(): void {
-    this.segmentData = this.appService.createSearchStream<IOrderItem>(
+    this.orderStatuses.unshift('ALL');
+    this.filteredOrders$ = this.appService.createSearchStream<IOrderItem>(
       this.searchSubject,
       (query) => this.orderService.searchOrders(query).pipe(
         map((res: IResponse<any>) => res.data || []),
         tap((orders) => {
-          this.segmentData = of(orders);
-          console.log('Fetched Orders:', this.segmentData);
+          this.filteredOrders$ = of(orders);
+          // console.log('Fetched Orders:', this.segmentData);
           this.cdr.markForCheck(); // Trigger change detection when new data arrives
         }),
         catchError((error: HttpErrorResponse) => {
           console.error('Fetch Orders Error:', error);
-          this.segmentData = of([]); // Reset on error
+          this.filteredOrders$ = this.orders$; // Reset on error
           this.cdr.markForCheck();
-          return of([]); // Return empty array to keep search stream alive
+          return this.orders$; // Return empty array to keep search stream alive
         })
       ),
       (loading) => {
@@ -138,6 +136,26 @@ export class Orders implements ViewWillEnter, OnInit{
       shareReplay(1), // 👈 Share execution across multiple async pipe subscriptions
       tap(() => this.cdr.markForCheck()) // Force change detection on data emit
     );
+  }
+
+  handleRefresh(event: RefresherCustomEvent) {
+    this.fetchOrders({ refersher: event });
+  }
+
+  onFilter(status: string) {
+    this.isLoading = true;
+    this.activeSegment = status;
+
+    if(status === this.orderStatuses[0]) {
+      this.filteredOrders$ = this.orders$;
+      this.isLoading = false;
+    } else {
+      this.filteredOrders$ = this.orders$.pipe(
+        map((orders: IOrderItem[]) => orders.filter(order => order.status === status)),
+        shareReplay(1),
+      );
+      this.isLoading = false;
+    }
   }
 
   onSegmentChanged(event: CustomEvent) {
@@ -159,7 +177,6 @@ export class Orders implements ViewWillEnter, OnInit{
   }
 
   async fetchDataForSegment(segment: string) {
-    this.isLoading = true;
     this.segmentData = of([]); // Reset data while loading
 
     switch (segment) {
@@ -167,38 +184,47 @@ export class Orders implements ViewWillEnter, OnInit{
         this.fetchOrders();
         break;
       case 'pending':
-        this.fetchOrders(OrderStatus.PENDING);
+        this.fetchOrders({ status: OrderStatus.PENDING });
         break;
       case 'ongoing':
-        this.fetchOrders(OrderStatus.ONGOING);
+        this.fetchOrders({ status: OrderStatus.ONGOING });
         break;
       case 'cancelled':
-        this.fetchOrders(OrderStatus.CANCELLED);
+        this.fetchOrders({ status: OrderStatus.CANCELLED });
         break;
       case 'completed':
-        this.fetchOrders(OrderStatus.COMPLETED);
+        this.fetchOrders({ status: OrderStatus.COMPLETED });
         break;
       case 'overdue':
-        this.fetchOrders(OrderStatus.OVERDUE);
+        this.fetchOrders({ status: OrderStatus.OVERDUE });
         break;
     }
   }
 
-  fetchOrders(status?: string) {
+  fetchOrders(payload?: { status?: string, refersher?: RefresherCustomEvent }) {
     this.isLoading = true;
     this.segmentData = of([]);
 
-    this.segmentData = this.orderService.fetchOrders(status)
+    this.orders$ = this.orderService.fetchOrders(payload?.status)
     .pipe(
-      map((res: IResponse<any>) => res.data || []),
+      map((res: IResponse<any>) => {
+        const orders = res.data || []
+        this.orderMetadata = res.meta ?? null;
+        return orders;
+      }),
       catchError((error: HttpErrorResponse) => {
         console.error('Fetch Orders Error:', error);
         return of([]); // Return empty array on error to keep stream alive
       }),
-      tap(() => {
-        this.isLoading = false;
-      })
+      shareReplay(1),
     );
+    this.filteredOrders$ = this.orders$;
+
+    if(payload?.refersher) {
+      payload.refersher.target.complete();
+    }
+
+    this.isLoading = false;
     this.cdr.markForCheck();
   }
 
@@ -206,7 +232,7 @@ export class Orders implements ViewWillEnter, OnInit{
     this.orderService.fetchOrder(order_id).subscribe({
       next: (response: IResponse<IOrderWithPayment>) => {
         if(response.data?.order) {
-          this.client = response.data.order.client!
+          if(response.data.order.client) this.client = response.data.order.client
           this.openNewOrderModal(response.data.order);
         }
       },
@@ -261,10 +287,13 @@ export class Orders implements ViewWillEnter, OnInit{
     // Optionally listen for returned data when the modal is dismissed
     const { data } = await modal.onWillDismiss();
     if (data) {
-      this.segmentData = this.segmentData.pipe(
+      this.orders$ = this.orders$.pipe(
         map((orders: IOrderItem[]) => [data, ...orders])
       );
-      //console.log(this.segmentData);
+      this.filteredOrders$ = this.orders$;
+      this.client_id.set("");
+      this.design_id.set("");
+      console.log(this.orders$);
     } else {
       this.fetchOrders()
     }

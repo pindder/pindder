@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
-import { IonContent, IonIcon, IonItem, IonList, IonSearchbar, IonSpinner, ModalController, IonLabel, IonTitle, IonToolbar, IonButtons, IonButton, IonHeader, ViewWillEnter, IonThumbnail } from '@ionic/angular';
+import { IonContent, IonIcon, IonItem, IonList, IonSearchbar, IonSpinner, ModalController, IonLabel, IonTitle, IonToolbar, IonButtons, IonButton, IonHeader } from '@ionic/angular';
 import { IDesign } from '@pindder/contracts';
 import { catchError, debounceTime, distinctUntilChanged, of, Subject, Subscription, switchMap, tap } from 'rxjs';
 import { DesignService } from '../../services/design.service';
@@ -9,14 +9,13 @@ import { DesignService } from '../../services/design.service';
   selector: 'app-design-selection',
   imports: [
     IonHeader, IonButton, IonButtons, IonToolbar, IonTitle, IonLabel,
-    IonSearchbar, IonContent, IonIcon, IonSpinner, IonList, IonItem,
-    IonThumbnail
+    IonSearchbar, IonContent, IonIcon, IonSpinner, IonList, IonItem
 ],
   templateUrl: './design-selection.html',
   styleUrl: './design-selection.css',
   standalone: true
 })
-export class DesignSelection implements ViewWillEnter, OnInit{
+export class DesignSelection implements OnInit{
   private searchSubject = new Subject<string>();
   private searchSubscription!: Subscription;
   private modalCtrl = inject(ModalController);
@@ -26,10 +25,6 @@ export class DesignSelection implements ViewWillEnter, OnInit{
   selectedDesign!: IDesign;
   searchResults: any[] = [];
   isLoading = false;
-
-  ionViewWillEnter(): void {
-    
-  }
 
   ngOnInit(): void {
     this.searchSubscription = this.searchSubject

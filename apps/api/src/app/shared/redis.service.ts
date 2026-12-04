@@ -28,7 +28,7 @@ export class RedisService implements OnModuleDestroy{
         });
     }
 
-    async isInitialized() {
+    isInitialized(): boolean {
         if(this.client) {
             return true;
         } else { 
@@ -54,6 +54,7 @@ export class RedisService implements OnModuleDestroy{
 
     async setCachedResponse(key: string, value: any, ttlSeconds = 86400): Promise<void> {
         await this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+        return;
     }
 
     onModuleDestroy() {

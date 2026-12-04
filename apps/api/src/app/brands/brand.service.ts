@@ -126,9 +126,9 @@ export class BrandService {
     }
   }
 
-  async update(id: string, updateBrandDto: UpdateBrandDto) {
+  async update(id: string, updateBrandDto: UpdateBrandDto, user_id: string) {
     try {
-      const tailor = await this.tailorModel.findById(id);
+      const tailor = await this.tailorModel.findById(user_id);
 
       if(!tailor) {
         throw new NotFoundException(`Account not found!`);

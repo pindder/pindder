@@ -1,18 +1,21 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ToastController } from '@ionic/angular';
-import { /* DataTypes,*/ GalleryItem, IBankDetail, IColors, IPayment, IResponse } from '@pindder/contracts';
-import PhotoSwipe from 'photoswipe';
+import { /* DataTypes,*/ IBankDetail, IColors, IPayment, IResponse } from '@pindder/contracts';
 import { catchError, debounceTime, distinctUntilChanged, finalize, firstValueFrom, Observable, of, Subject, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
+import GLightbox from 'glightbox';
+
+type GLightboxInstance = ReturnType<typeof GLightbox>;
 
 @Injectable({
   providedIn: 'root',
 })
 export class AppService {
   private http = inject(HttpClient);
+  private lightbox?: GLightboxInstance;
   toastCtrl = inject(ToastController);
 
   /**
@@ -75,21 +78,26 @@ export class AppService {
     );
   }
 
-  open(images: GalleryItem[], index = 0) {
-    const pswp = new PhotoSwipe({
-      dataSource: images,
-      index: index,
-      bgOpacity: 0.9,
-      closeOnVerticalDrag: true, // Swipe down to close
-      wheelToZoom: true,
+  openGallery(urls: string[], startIndex = 0): void {
+    this.lightbox?.destroy();
+
+    const elements = urls.map((href) => ({
+      href,
+      type: 'image' as const,
+    }));
+
+    this.lightbox = GLightbox({
+      elements: elements as never,
+      touchNavigation: true,
+      loop: false,
+      zoomable: true,
     });
 
-    pswp.init();
+    this.lightbox.openAt(startIndex);
   }
 
-  // Quick helper for single image viewing
-  openSingle(src: string, width = 1200, height = 1400) {
-    this.open([{ src, w: width, h: height }]);
+  loadCountries(): Observable<any[]> {
+    return this.http.get<any[]>(`${environment.apiUrl}/countries`);
   }
 
   // Generate payment idempotency key

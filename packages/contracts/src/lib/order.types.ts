@@ -7,7 +7,7 @@ import { PaymentStatus } from "./enum.types";
 export enum OrderStatus {
   PENDING = 'PENDING',
   ONGOING = 'ONGOING',
-  PROCESSING = 'PROCESSING',
+  // PROCESSING = 'PROCESSING',
   COMPLETED = 'COMPLETED',
   OVERDUE = 'OVERDUE',
   CANCELLED = 'CANCELLED',

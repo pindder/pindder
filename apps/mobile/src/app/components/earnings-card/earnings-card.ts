@@ -2,6 +2,13 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { IProfile } from '@pindder/contracts';
 import { IonIcon, IonButton, IonCard, IonCardHeader, IonCardSubtitle, IonCardTitle } from '@ionic/angular';
 import { IonText } from "@ionic/angular";
+import { fileTrayFullOutline, giftOutline } from 'ionicons/icons';
+import { addIcons } from 'ionicons';
+
+addIcons({
+  'file-tray-full-outline': fileTrayFullOutline,
+  'gift-outline': giftOutline,
+})
 
 @Component({
   selector: 'app-earnings-card',
