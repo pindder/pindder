@@ -100,10 +100,16 @@
             [disabled]="!registrationData.email || 
             !registrationData.fullname ||
             !registrationData.tel ||
-            registrationData.tel.length < 9"
+            registrationData.tel.length < 9 ||
+            isLoading"
             type="submit" 
             class="submit-btn"
-            >Create Account</ion-button>
+            >
+                @if(isLoading){
+                    <ion-spinner name="crescent" slot="start"></ion-spinner>
+                }
+                {{ isLoading ? 'Processing...' : 'Create Account' }}
+            </ion-button>
         </form>
 
         <!-- Footer Register Link -->
