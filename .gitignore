@@ -56,5 +56,6 @@ vitest.config.*.timestamp*
 
 apps/api/.env
 render.yaml
+vibeview.json
 
 logs

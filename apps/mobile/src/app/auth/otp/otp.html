@@ -33,7 +33,10 @@
         <br/>
 
         <ion-button expand="block" type="submit" class="submit-btn">
-            Continue
+            @if(isLoading){
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+            }
+            {{ isLoading ? 'Verifying...' : 'Verify Token' }}
         </ion-button>
     </form>
 </ion-content>

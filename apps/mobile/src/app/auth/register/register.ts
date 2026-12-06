@@ -6,14 +6,14 @@ import { IonInput, IonItem, IonIcon, IonButton, IonContent,
   ToastController,
   IonModal,
   IonHeader,
-  IonSearchbar, IonLabel, IonList } from "@ionic/angular";
+  IonSearchbar, IonLabel, IonList, IonSpinner } from "@ionic/angular";
 import { countries, ICountry, TailorReg } from '@pindder/contracts';
 import { AuthService } from '../auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-register',
-  imports: [IonList, IonLabel, 
+  imports: [IonSpinner, IonList, IonLabel, 
     IonContent,
     IonButton,
     IonIcon,

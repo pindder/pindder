@@ -10,6 +10,7 @@
       "build": {
         "options": {
           "allowedCommonJsDependencies": [
+            "glightbox",
             "@capacitor-community/photoviewer",
             "jeep-photoviewer"
           ]
