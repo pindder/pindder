@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -26,9 +26,23 @@ import { BankDetailModule } from './bank-details/bank-detail.module';
 import { AddressModule } from './addresses/address.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AiModule } from '@nestjs/ai';
+import { anthropic } from '@ai-sdk/anthropic';
+import { PlanValidatorMiddleware } from './middlewares/plan-validator.middleware';
 
 @Module({
   imports: [
+    AiModule.forRoot({
+      isGlobal: true,
+      models: {
+        default: anthropic('claude-opus-5-5'),
+        fast: {
+          model: anthropic('claude-haiku-5-5'),
+          fallback: 'default',
+        },
+      },
+      defaults: { timeout: '30s', retry: { attempts: 3 } },
+    }),
     ConfigModule.forRoot({
       isGlobal: true,
     }),
@@ -65,5 +79,37 @@ import { ScheduleModule } from '@nestjs/schedule';
   ],
   controllers: [AppController],
   providers: [AppService],
+  exports: [AiModule]
 })
-export class AppModule {}
+export class AppModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+    .apply(PlanValidatorMiddleware)
+    .forRoutes(
+      // {
+      //   path: 'designs', 
+      //   method: RequestMethod.POST
+      // },
+      // {
+      //   path: 'designs',
+      //   method: RequestMethod.PATCH
+      // },
+      // {
+      //   path: 'orders', 
+      //   method: RequestMethod.POST
+      // },
+      // {
+      //   path: 'orders',
+      //   method: RequestMethod.PATCH
+      // },
+      // {
+      //   path: 'clients', 
+      //   method: RequestMethod.POST
+      // },
+      // {
+      //   path: 'clients',
+      //   method: RequestMethod.PATCH
+      // },
+    )
+  }
+}

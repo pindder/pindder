@@ -14,26 +14,36 @@
         </ion-toolbar>
     </ion-header>
 
-    @for(transaction of transactions; track $index){
-    <ion-list [inset]="true">
-        <ion-item class="custom-input py-2" button (click)="viewTransaction(transaction)">
-            @if(transaction.status === 'expired'){
-                <ion-icon class="sm-icon mr-2" color="danger" name="ellipse" slot="start"></ion-icon>
-            }
-            <ion-label>
-                <h2>{{ transaction.amount.toLocaleString() }}</h2>
-                <p>{{ transaction.status }}</p>
-            </ion-label>
-            <ion-note>
-                {{ transaction.currency }}
-            </ion-note>
-        </ion-item>
-    </ion-list>
-    } @empty {
-        <lib-empty-state
-        [title]="'Transactions'"
-        [desc]="'You have no transactions on your account.'"
-        >
-        </lib-empty-state>
+    @if(isLoading){
+        <div class="flex h-100 flex-col justify-center items-center">
+          <ion-spinner color="primary" name="crescent"></ion-spinner>
+        </div>
+    }@else{
+        @for(transaction of transactions; track $index){
+        <ion-list [inset]="true">
+            <ion-item class="custom-input py-2" button (click)="viewTransaction(transaction)">
+                @if(transaction.status === 'expired'){
+                    <ion-icon class="sm-icon mr-2" color="danger" name="ellipse" slot="start"></ion-icon>
+                }
+                <ion-label>
+                    <h2>{{ transaction.amount.toLocaleString() }}</h2>
+                    <p>{{ transaction.status }}</p>
+                </ion-label>
+                <ion-note>
+                    {{ transaction.currency }}
+                </ion-note>
+            </ion-item>
+        </ion-list>
+        } @empty {
+            <div class="h-100 flex flex-col items-center justify-center">
+                <lib-empty-state
+                [hideButton]="true"
+                [title]="'No Transactions'"
+                [desc]="'You have no transactions on your account.'"
+                [icon]="'file-tray-full-outline'"
+                >
+                </lib-empty-state>
+            </div>
+        }
     }
 </ion-content>

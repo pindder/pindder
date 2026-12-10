@@ -5,9 +5,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Subscription } from './schemas/subscription.schema';
 import { Model } from 'mongoose';
 import { PaymentService } from '../payments/payment.service';
-import { IResponse, PaymentStatus, PaymentTypes, SubscriptionProviders, SubscriptionStatus } from '@pindder/contracts';
+import { IResponse, PaymentStatus, PaymentTypes, SubscriptionStatus } from '@pindder/contracts';
 import { generateCode } from '../shared/helpers';
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Plan } from '../plans/schema/plan.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { Payment } from '../payments/schemas/payment.schema';
@@ -23,7 +23,7 @@ export class SubscriptionService {
     @InjectModel(Plan.name) private readonly planModel: Model<Plan>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(Payment.name) private paymentModel: Model<Payment>,
-    // private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   async assignSubscription(assignSubscriptionDto: AssignSubscriptionDto, activity?: string) {
@@ -57,9 +57,8 @@ export class SubscriptionService {
 
       } else {
         subscription = await this.subscriptionModel.create({
-          tailor: tailor,
+          tailor: tailor._id,
           plan: selected_plan,
-          provider: SubscriptionProviders.paystack,
           status: SubscriptionStatus.active,
         });
 
@@ -67,9 +66,11 @@ export class SubscriptionService {
 
       }
 
+      this.eventEmitter.emit('account.subscription.assigned', { user: tailor, sub: subscription });
+
       const res: IResponse<any> = {
         statusCode: 200,
-        msg: `${subscription.plan.name} subscription activated for ${subscription.tailor.fullname}`,
+        msg: `${subscription.plan.name} subscription activated for ${tailor.fullname}`,
         data: subscription
       }
 
@@ -106,9 +107,8 @@ export class SubscriptionService {
 
       if(!subscription) {
         const newSubscription = await this.subscriptionModel.create({
-          tailor: acct,
+          tailor: acct._id,
           plan: plan,
-          provider: SubscriptionProviders.paystack,
           status: SubscriptionStatus.none,
         });
 
@@ -126,23 +126,6 @@ export class SubscriptionService {
         res.msg = `User already has an active subscription`;
         return res;
       }
-
-      // if(plan.plan_code) {
-      //   subscription.plan = plan;
-      //   subscription.status = SubscriptionStatus.none;
-
-      //   await subscription.save();
-
-      //   this.logger.log(`Subscription updated:`, subscription);
-
-      //   res.data = await this.subscribe(
-      //     {...createSubscriptionDto, idempotencyKey: idempotencyKey },  
-      //     acct, plan.amount, 
-      //     subscription._id.toString()
-      //   );
-        
-      //   return res;
-      // }
 
       await this.paymentModel.updateMany({ 
         $and: [
@@ -229,8 +212,22 @@ export class SubscriptionService {
     }
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} subscription`;
+  async findOne(id: string): Promise<Subscription | null> {
+    try {
+      const subscription = await this.subscriptionModel
+      .findOne({ 
+        $or: [
+          { tailor: id },
+        ]
+      })
+      .populate('tailor')
+      .populate('brand')
+      .exec();
+
+      return subscription;
+    } catch(error: any) {
+      return error;
+    }
   }
 
   update(id: number, updateSubscriptionDto: UpdateSubscriptionDto) {
@@ -258,7 +255,7 @@ export class SubscriptionService {
       return;
     }
 
-    subscription.paystackSubscriptionMetadata = payload.metadata;
+    subscription.metadata = payload.metadata;
     subscription.status = SubscriptionStatus.active;
 
     await subscription.save();
@@ -276,11 +273,18 @@ export class SubscriptionService {
         type: 'Subscription Assigned',
         account: payload.user
       });
+
       return;
     } catch(error: unknown) {
       this.logger.error('EVENT_LOG:', error);
       return;
     }
+  }
+
+  @OnEvent('account.subscription.assigned')
+  async handleSubscriptionAssigned(payload: { user: Tailor, sub: Subscription }) {
+    const updated = await this.tailorModel.findByIdAndUpdate(payload.user._id, { $set: { sub: payload.sub._id } });
+    this.eventEmitter.emit('stream.profile.update', updated);
   }
 
   @OnEvent('account.subscription.cancel')

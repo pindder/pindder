@@ -1,5 +1,5 @@
 import { DesignTypes } from "@pindder/contracts";
-import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsString } from "class-validator";
+import { IsArray, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString } from "class-validator";
 
 export class CreateDesignDto {
     @IsString()
@@ -24,4 +24,10 @@ export class CreateDesignDto {
 
     @IsArray()
     images?: [string];
+
+    @IsOptional()
+    unit?: string;
+
+    @IsOptional()
+    note?: string;
 }

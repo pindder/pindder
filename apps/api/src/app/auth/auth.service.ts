@@ -330,7 +330,7 @@ export class AuthService {
     }
   }
 
-  @OnEvent('userLoggedIn')
+  @OnEvent('user.loggedIn')
   async onSuccessfulLogin(payload: {
     user: Tailor | User,
   }) {

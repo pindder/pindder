@@ -9,7 +9,7 @@
     </ion-toolbar>
 </ion-header> -->
 <!-- <ion-content [fullscreen]="true" color="light"> -->
-    <form #loginForm="ngForm" (ngSubmit)="submit()" class="my-2">
+    <form #brandForm="ngForm" (ngSubmit)="submit()" class="my-2">
         <ion-list [inset]="true" lines="full">
             <ion-item>
                 <ion-input 
@@ -31,7 +31,7 @@
                 ></ion-textarea>
             </ion-item>
 
-            <ion-item button [detailIcon]="'chevron-expand'" (click)="countryModal.present()"  class="py-2">
+            <ion-item button [detailIcon]="'chevron-expand'" (click)="countryModal.present(); setElem('country')"  class="py-2">
                 @if(brand().country){
                     <ion-label>{{ brand().country }}</ion-label>
                 }@else {
@@ -65,8 +65,8 @@
                     <ion-text class="text-xs pt-2" [color]="'dark'" slot="start">Phone No</ion-text>
                     <div class="phone-input-wrapper">
                         <!-- Country Code Selector -->
-                        @if(brand().countryCode){
-                            <ion-label (click)="countryModal.present()">{{ selectedCountry.flag }} {{ brand().countryCode }}</ion-label>
+                        @if(selectedCountry){
+                            <ion-label (click)="countryModal.present(); setElem('code')">{{ selectedCountry.flag }} {{ selectedCountry.code }}</ion-label>
                             <ion-icon name="chevron-expand-outline"></ion-icon>
                         }@else {
                             <ion-label (click)="modal.present()">Select Country</ion-label>
@@ -220,17 +220,7 @@
             <form id="bankDetailForm" #editClientForm="ngForm" (ngSubmit)="submitBankDetail()" class="">
             <ion-list>
                 <ion-item lines="full" class="py-2" button [detailIcon]="'chevron-expand'" (click)="bankModal.present()">
-                    <ion-label>{{ bankDetail.bank ? bankDetail.bank : 'Select bank' }}</ion-label>
-                    <!-- <ion-select 
-                    name="bank" 
-                    [(ngModel)]="bankDetail.bank" 
-                    label="Bank" 
-                    aria-label="Bank" 
-                    placeholder="Select Bank"
-                    (click)="$event.preventDefault(); $event.stopPropagation(); "
-                    label-placement="stacked">
-                        @for(bank of bank_list; track bank){<ion-select-option [value]="bank.code">{{ bank.name }}</ion-select-option>}
-                    </ion-select> -->
+                    <ion-label>{{ bankDetail.bankName ? bankDetail.bankName : 'Select bank' }}</ion-label>
                 </ion-item>
 
                 <ion-item lines="full">
@@ -252,30 +242,13 @@
                     [(ngModel)]="bankDetail.accountName"
                     ></ion-input>
                 </ion-item>
-
-                <!-- <ion-item lines="full">
-                    <ion-input 
-                    name="sortCode"
-                    label="Sort Code (Optional)"
-                    type="text" 
-                    labelPlacement="stacked" 
-                    [(ngModel)]="bankDetail.sortCode"
-                    [disabled]="true"
-                    ></ion-input>
-                </ion-item> -->
-
-                <!-- <ion-item lines="full" class="py-2">
-                    <ion-toggle [checked]="bankDetail.disabled">
-                    Disable
-                    </ion-toggle>
-                </ion-item> -->
             </ion-list>
 
             <div class="p-2">
             <app-primary-button
             [buttonText]="'Save'" 
             (click)="submitBankDetail()" 
-            [disabled]="!bankDetail.accountName || !bankDetail.accountNo || !bankDetail.bank"
+            [disabled]="!bankDetail.accountName || !bankDetail.accountNo || !bankDetail.bankName"
             icon="save-outline"
             ></app-primary-button>
             </div>
@@ -328,7 +301,7 @@
             @for(country of filteredCountries; track country){<ion-item
                 button
                 (click)="selectCountry(country); modal.dismiss()">
-                <ion-label>{{ country.flag }} {{ country.code }}</ion-label>
+                <ion-label>{{ country.flag }} {{ country.name }} ({{ country.code }})</ion-label>
                 </ion-item>
                 @if(countries.length === 0){
                 <ion-item>
@@ -338,4 +311,13 @@
         </ion-content>
         </ng-template>
     </ion-modal>
+
+    @if (isLoading) {
+    <div
+    class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-[1px]"
+    >
+        <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+        <span class="mt-2 text-sm text-gray-600">Loading...</span>
+    </div>
+    }
 <!-- </ion-content> -->

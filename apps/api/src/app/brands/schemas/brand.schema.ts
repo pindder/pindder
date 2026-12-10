@@ -10,6 +10,9 @@ export class Brand extends Document {
   @Prop({ type: String, required: true, unique: true })
   name!: string;
 
+  @Prop({ type: String })
+  slug!: string;
+
   @Prop({ type: String, maxLength: 1800, default: null})
   bio?: string;
 

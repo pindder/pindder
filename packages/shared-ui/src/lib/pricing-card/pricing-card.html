@@ -29,12 +29,12 @@
         </ul>
     </div>
 
-    @if(isAuthenticated && !isNative){
+    @if(isAuthenticated){
     <a (click)="initializeSubscription.emit(plan._id!)" class="w-full py-3.5 rounded-xl brand-button font-bold text-center block text-sm shadow-md">
         Get Started
     </a>
     }
-    @else if(!isAuthenticated && !isNative){
+    @else if(!isAuthenticated){
     <a routerLink="/auth/register?acctType=tailor" class="w-full py-3.5 rounded-xl brand-button font-bold text-center block text-sm shadow-md">
         Get Started
     </a>}

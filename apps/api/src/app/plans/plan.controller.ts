@@ -30,6 +30,12 @@ export class PlanController {
     return this.planService.findAll(req.user);
   }
 
+  @UseGuards(AuthGuard)
+  @Get('sync')
+  synchronize() {
+    return this.planService.synchronizePlans();
+  }
+
   @Get('list')
   listPlans() {
     return this.planService.listPlans();

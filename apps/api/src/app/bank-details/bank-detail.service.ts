@@ -43,8 +43,13 @@ export class BankDetailService {
       }
 
       newBank.bank = bank._id;
+      newBank.bankName = bank.name;
 
       await newBank.save();
+      
+      const updated = await this.tailorModel.findByIdAndUpdate(tailor._id, { $set: { bankDetail: newBank._id } });
+
+      this.eventEmitter.emit('stream.profile.update', updated);
       this.eventEmitter.emit('subaccount.create', {tailor: tailor, accountDetail: newBank, bank: bank});
 
       const res: IResponse<any> = {
@@ -62,7 +67,7 @@ export class BankDetailService {
 
   async findAll() {
     try {
-      const bankDetails = await this.bankModel.find();
+      const bankDetails = await this.bankModel.find().populate('bank').exec();
 
       if(!bankDetails) {
         throw new NotFoundException(`No bank detail has been created!`);
@@ -127,7 +132,7 @@ export class BankDetailService {
     }
   }
 
-  async update(id: string, updateBankDetailDto: UpdateBankDetailDto) {
+  async update(id: string, updateBankDetailDto: UpdateBankDetailDto, user: any) {
     try {
       const bankDetail = await this.bankModel.findByIdAndUpdate(
         id, {...updateBankDetailDto},
@@ -137,6 +142,10 @@ export class BankDetailService {
       if(!bankDetail) {
         throw new NotFoundException(`Account detail not found!`);
       }
+
+      const updated = await this.tailorModel.findByIdAndUpdate(user.sub, { $set: { bankDetail: bankDetail._id } });
+
+      this.eventEmitter.emit('stream.profile.update', updated);
 
       const res: IResponse<any> = {
         statusCode: 200,

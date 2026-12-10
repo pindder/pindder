@@ -1,15 +1,23 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="custom-header">
-    <ion-title class="px-5">Outfit Designs</ion-title>
+    @if(catalog){<ion-title class="px-5">{{ catalog.name.replace('-', ' ') | titlecase }}</ion-title>}
     <ion-buttons slot="end">
-      <ion-button fill="clear">
-        <ion-icon name="cart" slot="icon-only" size="medium"></ion-icon>
-      </ion-button>
+      
+        @if(!showUploadPage){
+        <ion-button (click)="openCart()" fill="clear">
+          <ion-icon name="cart" slot="icon-only" size="medium"></ion-icon>
+        </ion-button>}
+        @else {
+        <ion-button (click)="showUploadPage = !showUploadPage" fill="clear">
+          <ion-icon name="close-outline" color="primary" slot="icon-only" size="medium"></ion-icon>
+        </ion-button>
+        }
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="page-background">
+<ion-content class="page-background">  
+@if(!showUploadPage){
   <div class="container ion-padding">
     
     <!-- Section 1: Design Gallery -->
@@ -31,7 +39,7 @@
               <ion-card-header>
                 <ion-card-title>{{ design.name }}</ion-card-title>
                 @if(design.amount !== null){
-                  <ion-card-subtitle>${{ design.amount.toFixed(2) }}</ion-card-subtitle>
+                  <ion-card-subtitle>&#x20A6; {{ design.amount.toLocaleString() }}</ion-card-subtitle>
                 }
               </ion-card-header>
               <ion-card-content>
@@ -75,4 +83,33 @@
       </ion-card>
     </section>}
   </div>
+}@else {
+  <lib-style-upload
+  [design]="design"
+  [colors]="availableColors"
+  [user]="newUser"
+  [isUploading]="isUploading"
+  [uploadedImageUrls]="uploadedImageUrls"
+  (submitStyle)="submit()"
+  (launchMeasurementModal)="openAddMeasurementModal()"
+  (uploadImages)="selectAndUploadMultipleImages($event)"
+  ></lib-style-upload>
+}
+
+  <ion-modal 
+  #modal 
+  [initialBreakpoint]="0.75" 
+  [breakpoints]="[0.75, 1.0]"
+  [expandToScroll]="false"
+  (didDismiss)="modal.isOpen = false"
+  [isOpen]="false">
+    <ng-template>
+        <ion-content>
+          <lib-add-measurement
+          [measurement_list]="measurementList"
+          (saveMeasurement)="submitMeasurement($event)"
+          ></lib-add-measurement>
+        </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

@@ -30,7 +30,12 @@
                 <ion-item class="custom-input py-2" button (click)="selectClient(client)">
                     <ion-label>
                         <h2>{{ client.fullname || client.firstname + ' ' + client.lastname }}</h2>
-                        <p>{{ client.phoneNo || client.email }}</p>
+                        @if(client.tel){
+                            <p>{{ selectedClient.countryCode + ' ' + selectedClient.tel }}</p>
+                        }
+                        @else{
+                            <p>{{ client.email }}</p>
+                        }
                     </ion-label>
                     <!-- <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon> -->
                 </ion-item>

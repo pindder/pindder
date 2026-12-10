@@ -1,6 +1,9 @@
 export interface IDesign {
     _id?: string;
     name: string;
+    brand?: string;
+    tailor?: string;
+    client?: string;
     category: string;
     amount: number | null;
     description: string | null;
@@ -9,6 +12,8 @@ export interface IDesign {
     estimatedDeliveryDays?: number | null; 
     specifications: ISpecification[];
     selections?: ISpecification[];
+    unit?: number;
+    note?: string;
     colors: any;
     images: any[];
     catalogDisplay: boolean;

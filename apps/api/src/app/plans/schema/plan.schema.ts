@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import mongoose, { HydratedDocument, Model } from "mongoose";
+import { Document, HydratedDocument, Model } from "mongoose";
 
 export type PlanDocument = HydratedDocument<Plan>;
 
@@ -8,7 +8,7 @@ export type PlanDocument = HydratedDocument<Plan>;
     toJSON: { virtuals: true },
     toObject: { virtuals: true }
 })
-export class Plan {
+export class Plan extends Document {
     @Prop({ type: String, required: true })
     name!: string;
 
@@ -27,18 +27,18 @@ export class Plan {
     @Prop({ type: String })
     description?: string;
 
-    @Prop({ type: mongoose.Schema.Types.Mixed, default: null })
-    metadata?: any;
+    @Prop({ type: Object, default: null })
+    metadata?: Record<string, any> | null;
 
     @Prop({ type: Boolean, default: false })
     free!: boolean
 
     @Prop({ type: Boolean, default: false })
     recommended!: boolean;
-}
 
-@Schema({ timestamps: true })
-export class PlanSnapshot extends Plan { }
+    @Prop({ type: Boolean, default: true })
+    active!: boolean;
+}
 
 export const PlanSchema = SchemaFactory.createForClass(Plan);
 

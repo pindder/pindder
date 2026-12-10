@@ -19,6 +19,7 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Transaction } from './schemas/transaction';
 import { generateCode } from '../shared/helpers';
 import { Types } from 'mongoose';
+import { Plan } from '../plans/schema/plan.schema';
 // import axios from 'axios';
 
 @Injectable()
@@ -75,7 +76,7 @@ export class FlutterwaveService {
             const { status, transaction } = await this.hasPendingTransaction(order_id);
 
             if(status && transaction) {
-                return transaction.checkoutUrl;
+                return { data: { link: transaction.checkoutUrl }};
             }
 
             let client: User | Client | null;
@@ -137,7 +138,7 @@ export class FlutterwaveService {
                             "link_expiration": expiresAt.toISOString(),
                             "subaccounts": [
                                 {
-                                    "id": bank.meta.subaccount_id
+                                    "id": bank.meta?.subaccount_id
                                 }
                             ],
                             // "meta": {
@@ -156,9 +157,13 @@ export class FlutterwaveService {
             this.eventEmitter.emit('transaction.created', {
                 totalAmount: totalAmount,
                 checkoutUrl: data.data.link,
-                order: order,
-                link_expiration: expiresAt.toISOString(),
+                tailor: order.tailor._id,
+                client: order.client._id,
+                type: 'order',
+                service: order._id,
                 ref: ref,
+                provider: 'flutterwave',
+                link_expiration: expiresAt.toISOString(),
             });
 
             return data;
@@ -176,13 +181,13 @@ export class FlutterwaveService {
 
     async hasPendingTransaction(order: any) {
         try {
-            const transaction = await this.transactionModel.findOne({ order: order, status: 'pending' }).exec();
+            const transaction = await this.transactionModel.findOne({ service: order, status: 'pending' }).exec();
 
             if(!transaction) {
                 return { status: false }
             }
 
-            if(transaction && transaction.expiresAt <= new Date()) {
+            if(transaction && transaction.expiresAt && transaction.expiresAt <= new Date()) {
                 transaction.status = 'expired';
                 await transaction.save();
 
@@ -214,7 +219,7 @@ export class FlutterwaveService {
                 .find(filter)
                 .populate('tailor')
                 .populate('client')
-                .populate('order')
+                .populate('service')
                 .limit(limit)
                 .sort({ createdAt: -1 })
                 .exec()
@@ -228,9 +233,9 @@ export class FlutterwaveService {
                     limit: limit,
                     page: page,
                     total: totalTransactions,
-                    hasNextPage: page * limit <=  totalTransactions ? true : false,
+                    hasNextPage: totalTransactions > limit ? true : false,
                     hasPreviousPage: page > 1 ? true : false,
-                    totalPages: totalTransactions / limit
+                    totalPages: totalTransactions > limit ? Math.ceil(totalTransactions / limit) : 1
                 }
             };
 
@@ -262,8 +267,11 @@ export class FlutterwaveService {
 
             const banks = await this.fetchBanksList();
 
-            // cache banks list to redis if redis is initialized
-            await this.redisService.setCachedResponse('banks', banks);
+            if(banks.length > 0) {
+                // cache banks list to redis if redis is initialized
+                await this.redisService.setCachedResponse('banks', banks);
+            }
+            
 
             // return list of banks to client
             return banks;
@@ -277,25 +285,24 @@ export class FlutterwaveService {
         try {
             // First check if banks already exist in DB
             const banks = await this.bankModel.find().sort({
-                name: 'desc'
-            });
+                name: 'asc'
+            });                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-            // If banks have already been fetched before return it to client
-            if(banks) {
-                return banks;
+            if(!banks || banks.length == 0) {
+                // If not banks retrieve banks list from flutterwave
+                const response = await firstValueFrom(this.http.get(
+                    `${this.flw_url}/banks/NG`,
+                    { timeout: 20000, headers: this.header}
+                ));
+                
+                // Emit event to persist banks in DB
+                this.eventEmitter.emit('banks.persist', response.data.data);
+                
+                // Return retrieved banks list
+                return response.data.data;
             }
 
-            // If not banks retrieve banks list from flutterwave
-            const response = await firstValueFrom(this.http.get(
-                `${this.flw_url}/banks/NG`,
-                { timeout: 20000, headers: this.header}
-            ));
-            
-            // Emit event to persist banks in DB
-            this.eventEmitter.emit('banks.persist', response.data.data);
-            
-            // Return retrieved banks list
-            return response.data.data;
+            return banks; // If banks have already been fetched before return it to client
         } catch(error: any) {
             this.logger.error(error);
         }
@@ -312,35 +319,37 @@ export class FlutterwaveService {
         }
     }
 
-    async fetchTransactions() {
-        return;
-    }
-
-    async createVirtualAccount(user: Tailor | User) {
-        return;
-    }
-
     @OnEvent('transaction.created')
     async handleCreateTransaction(payload: {
         totalAmount: number,
         checkoutUrl: string,
-        order: Order,
-        link_expiration: string,
-        ref: string
+        tailor: string,
+        client: string,
+        type: string,
+        service: Order | Plan,
+        ref: string,
+        provider: string,
+        link_expiration?: Date,
     }) {
         try {
-            const new_transaction = await this.transactionModel.create({
-                txRef: payload.ref,
-                client: payload.order.client,
-                tailor: payload.order.tailor,
-                currency: 'NGN',
-                amount:  payload.totalAmount.toString(),
+            const isStripe = payload.provider === 'stripe';
+
+            const newTransaction = new this.transactionModel({
+                ...(isStripe ? { paymentIntent: payload.ref } : { txRef: payload.ref }),
+                client: new Types.ObjectId(payload.client),
+                tailor: new Types.ObjectId(payload.tailor),
+                currency: 'ngn',
+                amount: payload.totalAmount.toString(),
                 checkoutUrl: payload.checkoutUrl,
-                expiresAt: payload.link_expiration,
-                order: payload.order._id
+                service: new Types.ObjectId(payload.service._id),
+                provider: payload.provider,
+                expiresAt: payload.link_expiration ?? null,
             });
 
-            this.logger.log('Transaction initiated:', new_transaction);
+            const saved_transaction = await newTransaction.save();
+
+            this.logger.log('Transaction initiated:', saved_transaction);
+            return;
         } catch(error: any) {
             this.logger.error(error);
             return;
@@ -389,7 +398,7 @@ export class FlutterwaveService {
                             );
                         }),
                     ),
-                );
+            );
 
             this.logger.log(
             `Flutterwave subaccount created: ${JSON.stringify(response.data.data)}`,

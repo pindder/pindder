@@ -1,8 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import mongoose, { HydratedDocument, Types } from "mongoose";
-import { DesignTypes } from "@pindder/contracts";
-import { Tailor } from "../../tailors/schemas/tailor.schema";
-import { User } from "../../users/schemas/user.schema";
+import { Document, HydratedDocument } from "mongoose";
+import { AccountTypes, DesignTypes } from "@pindder/contracts";
 import { ColorSnapshot } from "../../colors/schema/color.schema";
 
 export type DesignDocument = HydratedDocument<Design>;
@@ -101,9 +99,18 @@ export class OrderStyleSnapshot {
 }
 
 @Schema({ timestamps: true })
-export class Design {
-    @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor || User })
-    owner!: Types.ObjectId;
+export class Design extends Document {
+    @Prop({ type: Object, default: null, allowNull: true })
+    brand!: Record<string, any> | null;
+
+    @Prop({ type: Object })
+    tailor!: Record<string, any>;
+
+    @Prop({ type: Object })
+    client!: Record<string, any>;
+    
+    @Prop({ type: String, enum: AccountTypes, allowNull: false, default: AccountTypes.TAILOR })
+    owner!: string;
 
     @Prop({ type: String, required: true })
     name!: string;
@@ -130,7 +137,7 @@ export class Design {
     estimatedDeliveryDays?: number | null; 
 
     @Prop({ type: Number })
-    units!: number; 
+    unit?: number; 
 
     @Prop({ type: Number })
     amount?: number;
@@ -143,6 +150,9 @@ export class Design {
 
     @Prop({ type: Boolean, default: false, required: true })
     catalogDisplay!: boolean;
+
+    @Prop({ type: String })
+    note?: string;
 }
 
 export const DesignSchema = SchemaFactory.createForClass(Design);

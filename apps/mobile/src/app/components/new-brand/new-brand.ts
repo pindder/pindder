@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, inject, signal, OnInit, ViewChild } from 
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonInput, IonItem, IonList,
   IonTextarea, IonIcon, ModalController,
-  ToastController, AlertController, IonModal, IonButton, IonTitle, IonToolbar, IonButtons, IonHeader, IonSearchbar } from "@ionic/angular";
+  ToastController, AlertController, IonModal, IonButton, IonTitle, IonToolbar, IonButtons, IonHeader, IonSearchbar, IonSpinner } from "@ionic/angular";
 import { PrimaryButton } from '../primary-button/primary-button';
 import { countries, IAddress, IBankDetail, IBrand, ICountry, IProfile, IResponse } from '@pindder/contracts';
 import { BrandService } from '../../services/brand.service';
@@ -20,7 +20,7 @@ import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-new-brand',
-  imports: [
+  imports: [IonSpinner, 
     IonSearchbar, 
     IonHeader, 
     IonButtons, 
@@ -59,6 +59,7 @@ export class NewBrand implements OnInit{
   private toastCtrl = inject(ToastController);
   private router = inject(Router);
 
+  isLoading = true;
   profile!: IProfile;
   brand = signal<IBrand>({
     name: '',
@@ -70,7 +71,7 @@ export class NewBrand implements OnInit{
     tel: '',  
   });
   bankDetail: IBankDetail = {
-    bank: '',
+    bankName: '',
     accountName: '',
     accountNo: '',
   };
@@ -81,6 +82,7 @@ export class NewBrand implements OnInit{
   bank_list: any[] = [];
   filteredBanks: any[] = [];
   selectedCountry = countries[38];
+  countrySelectionElement!: string;
 
   ngOnInit(): void {
     this.fetchBanks();
@@ -148,13 +150,17 @@ export class NewBrand implements OnInit{
     this.filteredCountries = [...this.countries];
   }
 
-  selectCountry(country: ICountry) {
-    this.brand().country = country.name;
-    this.brand().countryCode = country.code;
+  setElem(element: string) {
+    this.countrySelectionElement = element;
   }
 
-  selectCountryCode(country: ICountry) {
-    this.brand().countryCode = country.code;
+  selectCountry(country: ICountry) {
+    if(this.countrySelectionElement == 'country') {
+      this.brand().country = country.name;
+    } else{
+      this.brand().countryCode = country.code;
+      this.selectedCountry = country;
+    }
   }
 
   resetBanks() {
@@ -163,7 +169,7 @@ export class NewBrand implements OnInit{
 
   selectBank(bank: any) {
     // console.log(bank);
-    this.bankDetail.bank = bank.name;
+    this.bankDetail.bankName = bank.name;
     this.bankDetail.sortCode = bank.code;
   }
 
@@ -177,6 +183,7 @@ export class NewBrand implements OnInit{
 
   getBrand(profile: IProfile) {
     if(!profile._id) {
+      this.isLoading = false;
       return;
     }
 
@@ -184,12 +191,22 @@ export class NewBrand implements OnInit{
       next: (response: IResponse<IBrand>) => {
         if(response.data) {
           this.brand.set(response.data);
+
+          const country = this.countries.find(c => c.code === response.data?.countryCode);
+
+          if(country) {
+            this.selectedCountry = country;
+          }
+          
           this.getAddresses(this.brand());
+          this.isLoading = false;
           this.cdr.markForCheck();
         }
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);
+        this.isLoading = false;
+        this.cdr.markForCheck();
       }
     })
   }
@@ -198,7 +215,7 @@ export class NewBrand implements OnInit{
     this.appService.fetchPayoutDetail().subscribe({
       next: (response: IResponse<IBankDetail[]>) => {
         if(response.data) this.bankDetail = response.data[0];
-        this.bankDetail.bank = this.bankDetail.meta.bank_name;
+        // this.bankDetail.bank = this.bankDetail.meta.bank_name;
         // console.log(response.data);
       },
       error: (error: HttpErrorResponse) => {
@@ -265,28 +282,34 @@ export class NewBrand implements OnInit{
   }
 
   createBrand() {
+    this.isLoading = true;
     this.brandService.createBrand(this.brand()).subscribe({
       next: (response: IResponse<IBrand>) => {
         this.presentToast(response.msg, 'primary', 'top');
+        this.isLoading = false;
         this.cdr.markForCheck();
         this.router.navigate(['app/profile']);
       },
       error: (error: HttpErrorResponse) => {
         this.presentToast(error.error.msg, 'danger', 'top');
+        this.isLoading = false;
         this.cdr.markForCheck();
       }
     });
   }
 
   updateBrand() {
+    this.isLoading = true;
     this.brandService.updateBrand(this.brand()).subscribe({
       next: (response: IResponse<IBrand>) => {
         this.presentToast(response.msg, 'primary', 'top');
         this.cdr.markForCheck();
+        this.isLoading = false;
         this.router.navigate(['app/profile']);
       },
       error: (error: HttpErrorResponse) => {
         this.presentToast(error.error.msg, 'danger', 'top');
+        this.isLoading = false;
         this.cdr.markForCheck();
       }
     });

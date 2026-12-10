@@ -1,42 +1,45 @@
-<ion-header [translucent]="true">
+<!-- <ion-header [translucent]="true">
     <ion-toolbar>
         <ion-buttons slot="start">
             <ion-back-button default-href="/auth"></ion-back-button>
         </ion-buttons>
     </ion-toolbar>
-</ion-header>
+</ion-header> -->
 
 <ion-content [fullscreen]="true">
-    <ion-header collapse="condense">
-        <ion-toolbar>
-            <ion-title size=""></ion-title>
-        </ion-toolbar>
-    </ion-header>
+    <div class="headerless-page h-screen max-w-xl mx-auto flex flex-col justify-center p-5">
+        <form #otpForm="ngForm" class="px-3" (ngSubmit)="verifyOtp()">
+            <ion-label class="flex items-center justify-center flex-col gap-2">
+                <ion-text color="dark" class="text-xl lg:text-3xl font-extrabold">Enter the code sent to your email</ion-text>
+                <ion-text class="text-center text-gray-400">To verify it is you who are trying to access your account, kindly enter the verification code we sent to your email.</ion-text>
+            </ion-label>
 
-    <form #otpForm="ngForm" class="px-3" (ngSubmit)="verifyOtp()">
-        <ion-label class="flex flex-col gap-1">
-            <h1>Enter the code sent to your email</h1>
-            <p>To verify it is you who are trying to access your account, kindly enter the verification code we sent to your email.</p>
-        </ion-label>
+            <br/>
 
-        <br/>
+            <ion-input-otp 
+            type="text"
+            inputmode="numeric" 
+            name="code" 
+            [(ngModel)]="verificationData.code" 
+            (ngModelChange)="checkCodeCompleted()"
+            length="6"> 
+                Didn't get a code? <a (click)="resendOtp()">Resend the code</a> 
+            </ion-input-otp>
 
-        <ion-input-otp 
-        type="text"
-        inputmode="numeric" 
-        name="code" 
-        [(ngModel)]="verificationData.code" 
-        length="6"> 
-            Didn't get a code? <a (click)="resendOtp()">Resend the code</a> 
-        </ion-input-otp>
+            <br/>
 
-        <br/>
-
-        <ion-button expand="block" type="submit" class="submit-btn">
-            @if(isLoading){
-                <ion-spinner name="crescent" slot="start"></ion-spinner>
-            }
-            {{ isLoading ? 'Verifying...' : 'Verify Token' }}
-        </ion-button>
-    </form>
+            <ion-button 
+            expand="block" 
+            type="submit" 
+            [disabled]="isLoading || 
+            this.verificationData.code.length < 6" 
+            class="submit-btn"
+            >
+                @if(isLoading){
+                    <ion-spinner name="crescent" slot="start"></ion-spinner>
+                }
+                {{ isLoading ? 'Verifying...' : 'Verify Token' }}
+            </ion-button>
+        </form>
+    </div>
 </ion-content>

@@ -249,7 +249,7 @@
                 @for (client of tailor()?.clients; track client._id) {
                 <tr>
                     <td class="p-3.5 font-bold text-slate-800 dark:text-slate-200">{{ client.fullname }}</td>
-                    <td class="p-3.5 text-slate-500">{{ client.email }} • {{ client?.phoneNo }}</td>
+                    <td class="p-3.5 text-slate-500">{{ client.email }} • {{ client.countryCode + '' + client.tel }}</td>
                     <td class="p-3.5 font-semibold text-indigo-600 dark:text-indigo-400">{{ client.gender }}</td>
                     <td class="p-3.5 text-slate-400">{{ client.createdAt | date:'medium' }}</td>
                 </tr>

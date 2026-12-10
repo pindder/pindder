@@ -29,9 +29,10 @@
                     <ng-template>
                         <ion-content>
                         <ion-list>
+                            @if(profile().profileImg){
                             <ion-item [button]="true" [detail]="false" (click)="openImage()">
                                 <ion-icon slot="start" size="small" name="eye-outline"></ion-icon> View Image
-                            </ion-item>
+                            </ion-item>}
                             <ion-item [button]="true" [detail]="false" (click)="pickPhotoBlob()">
                                 <ion-icon slot="start" size="small" name="cloud-upload-outline"></ion-icon> Upload Image
                             </ion-item>

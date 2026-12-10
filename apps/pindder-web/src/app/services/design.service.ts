@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environment/environment.prod';
-import { Observable } from 'rxjs';
-import { IDesign, IResponse } from '@pindder/contracts';
+import { catchError, Observable, switchMap } from 'rxjs';
+import { IDesign, IMeasurement, IResponse, IUser } from '@pindder/contracts';
 
 @Injectable({
   providedIn: 'root',
@@ -26,6 +26,24 @@ export class DesignService {
 
   createDesign(design: IDesign): Observable<IResponse<IDesign>> {
     return this.http.post<IResponse<IDesign>>(`${environment.apiUrl}/designs`, design);
+  }
+
+  createUserStyle(user: IUser, design: IDesign, measurement?: IMeasurement | null) : Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/users`, user)
+    .pipe(
+      switchMap((res) =>
+        this.http.post<any>(
+          `${environment.apiUrl}/designs/user`, 
+          { user: res.data, 
+            style: design
+          }
+        ),
+      ),
+      catchError((err) => {
+        console.error('Request chain failed:', err);
+        return err;
+      }),
+    );
   }
 
   fetchDesigns(page:number, limit: number): Observable<IResponse<any>> {

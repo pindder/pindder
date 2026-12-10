@@ -46,7 +46,11 @@ export class AccountService {
 
   async findOne(id: string) {
     try {
-      let account = await this.tailorModel.findById(id);
+      let account = await this.tailorModel
+      .findById(id)
+      .populate('bankDetail')
+      .populate('subscription')
+      .populate('sub');
 
       if(!account) {
         account = await this.userModel.findById(id);

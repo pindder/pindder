@@ -5,23 +5,33 @@ import { Tailor } from '../../tailors/schemas/tailor.schema';
 import { Client } from '../../clients/schemas/client.schema';
 import { User } from '../../users/schemas/user.schema';
 import { Order } from '../../orders/schemas/order.schema';
+import { Plan } from '../../plans/schema/plan.schema';
 
 @Schema({ timestamps: true })
 export class Transaction extends Document {
-  @Prop({ type: String, required: true, unique: true })
-  txRef!: string; 
+  @Prop({ type: String })
+  txRef!: string | null; 
+
+  @Prop({ type: String })
+  paymentIntent!: string | null;
 
   @Prop({ type: String, required: true })
   currency!: string;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor })
-  tailor!: Types.ObjectId;
+  tailor!: Types.ObjectId | null;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Client || User })
-  client!: Types.ObjectId;
+  client!: Types.ObjectId | null;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Order })
-  order!: Types.ObjectId;
+  @Prop({ type: String })
+  provider!: string;
+
+  @Prop({ type: String })
+  type!: string;
+
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Order || Plan })
+  service!: Types.ObjectId;
 
   @Prop({ type: String, required: true })
   amount!: string;
@@ -32,8 +42,8 @@ export class Transaction extends Document {
   @Prop({ type: String, required: true })
   checkoutUrl!: string;
 
-  @Prop({ type: Date, required: true, index: true })
-  expiresAt!: Date;
+  @Prop({ type: Date })
+  expiresAt?: Date | null;
 
   @Prop({ type: Object })
   metadata?: Record<string, any>; // Store custom context passed to Stripe

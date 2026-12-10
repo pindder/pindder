@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger, NotAcceptableException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { CreateDesignDto } from './dto/create-design.dto';
 import { UpdateDesignDto } from './dto/update-design.dto';
 import { InjectModel } from '@nestjs/mongoose';
@@ -9,6 +9,10 @@ import { NotificationService } from '../notifications/notification.service';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { User } from '../users/schemas/user.schema';
 import { CloudinaryService } from '../shared/cloudinary-service.service';
+import { Brand } from '../brands/schemas/brand.schema';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { EmailService } from '../shared/email.service';
+import { Types } from 'mongoose';
 
 @Injectable()
 export class DesignService {
@@ -18,35 +22,51 @@ export class DesignService {
     @InjectModel(Design.name) private readonly designModel: Model<Design>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
+    @InjectModel(Brand.name) private readonly brandModel: Model<Brand>,
     private readonly notificationService: NotificationService,
-    private readonly cloudinaryService: CloudinaryService
+    private readonly emailService: EmailService,
+    private readonly cloudinaryService: CloudinaryService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   async create(createDesignDto: CreateDesignDto, user: any) {
     try {
       const newDesign = new this.designModel(createDesignDto);
 
-      if(user.acctType === AccountTypes.TAILOR) {
-        const tailor = await this.tailorModel.findById(user.sub);
+      if(user.acctType === AccountTypes.TAILOR || user.accountType === AccountTypes.TAILOR) {
+        const [brand, tailor] = await Promise.all([
+          this.brandModel.findOne({ admin: user.sub }).lean(),
+          this.tailorModel.findById(user.sub).select('fullname firstname lastname email countryCode tel accountType username').lean()
+        ]);
+
         if(!tailor) {
-          throw new UnauthorizedException();
+          throw new NotFoundException(`The designer account was not found!`);
         }
 
-        newDesign.owner = tailor._id;
+        if(!brand) {
+          throw new NotAcceptableException(`Create your brand on Pindder, to allow you create your styles!`);
+        }
 
-      } else if(user.acctType === AccountTypes.USER) {
-        const customer = await this.userModel.findById(user.sub);
+        newDesign.tailor = tailor;
+        newDesign.brand = brand;
+        newDesign.owner = AccountTypes.TAILOR;
+      } else if(user.accountType === AccountTypes.USER || user.acctType === AccountTypes.USER) {
+        const customer = await this.userModel.findById(user._id).select('fullname firstname lastname email countryCode tel accountType username').lean();
         if(!customer) {
           throw new UnauthorizedException();
         }
-
-        newDesign.owner = customer._id;
+        newDesign.owner = AccountTypes.USER;
+        newDesign.client = customer._id;
       }
 
       await newDesign.save();
 
+      if(user.accountType === AccountTypes.USER) {
+        this.eventEmitter.emit('design.created', newDesign._id);
+      }
+
       await this.notificationService.create({
-        initiator: newDesign.owner,
+        initiator: user.acctType === AccountTypes.TAILOR ? newDesign.tailor._id : newDesign.client!._id,
         dependent: null,
         type: DataTypes.DESIGN,
         action: NotificationActions.STYLE_CREATED,
@@ -66,21 +86,32 @@ export class DesignService {
 
       return res;
     } catch(error: any) {
+      this.logger.error(error);
       throw new InternalServerErrorException(`${error}`);
     }
   }
 
-  async findAll(user: any, page = 1, limit = 20) {
+  async findAll(user: any, page = 1, limit = 20, last_id?: string) {
     try {
-      const skip = (page - 1) * limit; 
+      const filter: Record<string, unknown> = {};
+            
+      if(last_id) {
+        filter._id = { lt: new Types.ObjectId(last_id)}
+      }
+      filter.$or = [
+        { 'tailor._id': new Types.ObjectId(user) },
+        { 'client._id': new Types.ObjectId(user) }
+      ];
 
       const [designs, totalDesigns] = await Promise.all([
         this.designModel
-          .find({ owner : user.sub })
-          .skip(skip)
+          .find(filter)
           .limit(limit)
-          .sort({ createdAt: -1 }),
-        this.designModel.countDocuments({ $or: [ {owner: user.sub }]})
+          .sort({ createdAt: -1 })
+          .exec(),
+        this.designModel
+          .countDocuments(filter)
+          .exec()
       ]);
 
       const res: IResponse<any[]> = {
@@ -104,24 +135,50 @@ export class DesignService {
     }
   }
 
-  async findCatalogs(id: string) {
+  async findCatalogs(id: string, limit = 25, page = 1) {
     try{
-      const tailor = await this.tailorModel.findOne({ username: id });
+      const brand = await this.brandModel
+      .findOne({ name: id })
+      .populate('admin', 'fullname firstname lastname username email profileImg catalogUrl countryCode tel')
+      .lean();
 
-      if(!tailor) {
-        throw new NotFoundException(`No designer found with username: ${id}`);
+      if(!brand) {
+        throw new NotFoundException(`No brand associated with this designer`);
       }
 
-      const catalogs = await this.designModel.find({ owner: tailor._id, catalogDisplay: true }).sort({ createdAt: -1 });
+      const filter: Record<string, unknown> = {};
 
-      if(!catalogs || catalogs.length === 0) {
+      filter.catalogDisplay = true;
+      filter.$or = [
+        { tailor: brand.admin._id },
+        { owner: AccountTypes.TAILOR },
+        { brand: brand._id }
+      ];
+
+      const [totalCatalogs, catalogs] = await Promise.all([
+        this.designModel.countDocuments(filter),       
+        this.designModel
+        .find(filter)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+      ]);
+
+      if(!catalogs || totalCatalogs === 0) {
         throw new NotFoundException(`No catalog found for this designer`);
       }
 
       const res: IResponse<any[]> = {
         statusCode: 200,
         msg: `List of ${id} catalogs`,
-        data: catalogs
+        data: catalogs,
+        brandInfo: brand,
+        meta: {
+          total: totalCatalogs,
+          hasNextPage: totalCatalogs > limit,
+          hasPreviousPage: page > 1,
+          totalPages: Math.ceil(totalCatalogs / limit),
+          page: page
+        }
       };
 
       return res;
@@ -142,7 +199,7 @@ export class DesignService {
         ],
         $and: [
           {
-            owner : user_id
+            'tailor._id' : new Types.ObjectId(user_id)
           }
         ]
       }).exec();
@@ -243,6 +300,32 @@ export class DesignService {
     } catch(error: any) {
       this.logger.error(error);
       return error;
+    }
+  }
+
+  @OnEvent('design.created')
+  async notifyTailor(id: string) {
+    try {
+      const design = await this.designModel
+      .findById(id)
+      .lean()
+      .exec();
+
+      if(!design) {
+        this.logger.warn('design not found after design created');
+        return;
+      }
+
+      await this.emailService.sendPersonalizedBatchMail(
+        [design.client, design.tailor], 
+        `New Style Upload 🎉`,
+        design
+      );
+
+      return;
+    } catch(error: any) {
+      this.logger.error(error);
+      return;
     }
   }
 }

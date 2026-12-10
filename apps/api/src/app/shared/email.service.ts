@@ -4,6 +4,8 @@ import { Tailor } from '../tailors/schemas/tailor.schema';
 import { User } from '../users/schemas/user.schema';
 import { ConfigService } from '@nestjs/config';
 import { StripeAccount } from '../payments/schemas/stripe-account';
+import { AccountTypes } from '@pindder/contracts';
+import { Design } from '../designs/schemas/design.schema';
 
 @Injectable()
 export class EmailService {
@@ -139,6 +141,58 @@ export class EmailService {
                 <p><em>Your craft. Your business. More opportunities.</em></p>
             `,
         });
+
+        if (error) {
+            this.logger.error('Resend error:', error)
+            //throw new InternalServerErrorException('Failed to send email');
+            return error;
+        }
+
+        return data;
+    }
+
+    async sendGenericMail(emails: string[], title: string, content: string) {
+        const { data, error } = await this.resend.emails.send({
+            from: this.sender_email,
+            to: emails,
+            subject: title,
+            html: content,
+        });
+
+        if (error) {
+            this.logger.error('Resend error:', error)
+            //throw new InternalServerErrorException('Failed to send email');
+            return error;
+        }
+
+        return data;
+    }
+
+    async sendPersonalizedBatchMail(recipients: any, title: string, design: Design) {
+        const emails = recipients.map((recipient: any) => {
+            return {
+                from: this.sender_email,
+                to: recipient.email,
+                subject: title,
+                html: `
+                <p>Hi ${recipient.firstname},</p>
+                ${recipient.accountType === AccountTypes.USER ? 
+                    `<p>Your style ${design.name} was uploaded successfully to pindder and we have notified the designer of this activity.</p>`:
+                    `<p>A new style ${design.name} was uploaded successfully to pindder and you are required to raise a quotation.</p>
+                    <a href="https://pindder-web.onrender.com/styles/${design._id}">Click here to view style.</a>
+                    `
+                }
+                <p>We're delighted to have you here on Pindder.</p>
+                
+                ${recipient.accountType === AccountTypes.USER && `<p>Thank you for being part of Pindder. We're excited to support your journey and help your business reach more customers.</p>`}
+                <p>Warm regards,</p>
+                <p><strong>The Pindder Team</strong></p>
+                <p><em>Your craft. Your business. More opportunities.</em></p>
+                `,
+            }
+        });
+
+        const { data, error } = await this.resend.batch.send(emails);
 
         if (error) {
             this.logger.error('Resend error:', error)

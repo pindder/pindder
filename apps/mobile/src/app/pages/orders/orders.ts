@@ -81,6 +81,7 @@ export class Orders implements ViewWillEnter, OnInit{
   orders$!: Observable<IOrderItem[]>;
   filteredOrders$!: Observable<IOrderItem[]>;
   orderMetadata!: IMeta | null;
+  status!: string;
 
   ionViewWillEnter(): void {
     this.presentingElement = document.querySelector('.ion-page');
@@ -96,8 +97,10 @@ export class Orders implements ViewWillEnter, OnInit{
       this.design_id.set(design_id);
       this.fetchDesign(design_id);
     } else if(status) {
-      this.activeSegment = status.toLocaleLowerCase();
-      this.fetchOrders({ status: status.toLocaleUpperCase() });
+      this.status = status.toLocaleUpperCase();
+      // this.activeSegment = status.toLocaleUpperCase();
+      // this.fetchOrders({ status: status.toLocaleUpperCase() });
+      this.fetchOrders();
     } else if(order) {
       this.fetchOrder(order);
     } else {
@@ -155,6 +158,7 @@ export class Orders implements ViewWillEnter, OnInit{
         shareReplay(1),
       );
       this.isLoading = false;
+      console.log(this.filteredOrders$);
     }
   }
 
@@ -222,6 +226,10 @@ export class Orders implements ViewWillEnter, OnInit{
 
     if(payload?.refersher) {
       payload.refersher.target.complete();
+    }
+
+    if(this.status) {
+      this.onFilter(this.status);
     }
 
     this.isLoading = false;

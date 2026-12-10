@@ -146,7 +146,7 @@
                 <div class="flex items-center space-x-2.5">
                     <div>
                         <div class="font-bold text-slate-800">{{ order.client?.firstname | titlecase }} {{ order.client?.lastname | titlecase}}</div>
-                        <div class="text-[10px] text-slate-400">{{ order.client?.phoneNo }}</div>
+                        <div class="text-[10px] text-slate-400">{{ order.client?.countryCode + '' + order.client?.tel }}</div>
                     </div>
                 </div>
                 </td>

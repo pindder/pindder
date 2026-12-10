@@ -1,6 +1,6 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, ViewChild } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, 
-  ViewWillEnter, AlertController, IonSpinner } from '@ionic/angular';
+  ViewWillEnter, AlertController, IonSpinner, IonModal } from '@ionic/angular';
 import { SubscriptionService } from '../../services/subscription.service';
 import { DataTypes, IPlan, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -9,17 +9,19 @@ import { Capacitor } from '@capacitor/core';
 import { AppService } from '../../services/app.service';
 import { TokenService } from '../../services/token.service';
 import { PricingCard } from '@pindder/shared-ui';
+import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 
 @Component({
   selector: 'app-premium',
-  imports: [IonSpinner, IonHeader, 
+  imports: [IonModal, IonSpinner, IonHeader,
     IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
-    IonContent, PricingCard
-  ],
+    IonContent, PricingCard, SuccessSheet],
   templateUrl: './premium.html',
   styleUrl: './premium.css',
 })
 export class Premium implements ViewWillEnter{
+  @ViewChild('modal') modal!: IonModal;
+
   private appService = inject(AppService);
   private tokenService = inject(TokenService);
   private subscriptionService = inject(SubscriptionService);
@@ -84,10 +86,14 @@ export class Premium implements ViewWillEnter{
   async initSub(plan_id: string) {
     // console.log("This is native platform:::", Capacitor.isNativePlatform());
     if(Capacitor.isNativePlatform()) {
-      return;
+      this.modal.present();
     } else {
       this.createCheckoutSession(plan_id);
     }
+  }
+
+  closeModal() {
+    this.modal.dismiss();
   }
 
   async createCheckoutSession(plan_id: string) {

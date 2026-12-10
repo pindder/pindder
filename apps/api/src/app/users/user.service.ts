@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectModel } from '@nestjs/mongoose';
@@ -19,11 +19,19 @@ export class UserService {
 
   async create(createUserDto: CreateUserDto) {
     try {
-      const exisiting_user = await this.userModel.findOne({ email: createUserDto.email });
+      const existing_user = await this.userModel
+      .findOne({ email: createUserDto.email })
+      .select('firstname lastname username email countryCode gender tel referralCode accountType fullname')
+      .lean();
 
-      if(exisiting_user) {
-        this.logger.log('CONFLICT:EMAIL_EXISTS', createUserDto);
-        throw new HttpException('The provided email is in use.', HttpStatus.CONFLICT);
+      if(existing_user) {
+        // this.logger.log('CONFLICT:EMAIL_EXISTS', createUserDto);
+        const res: IResponse<User> = {
+          statusCode: 200,
+          msg: "Your account was found in our record!",
+          data: existing_user
+        };
+        return res;
       }
 
       const createdUser = new this.userModel(createUserDto);

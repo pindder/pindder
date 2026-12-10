@@ -2,11 +2,9 @@
 <ion-header [translucent]="true"> 
     <ion-toolbar>
         <ion-buttons slot="start">
-            <ion-back-button>
-                <ion-back-button default-href="/app/orders"></ion-back-button>
-            </ion-back-button>
-            <ion-title>Order</ion-title>
+            <ion-back-button [defaultHref]="'/app/orders'"></ion-back-button>
         </ion-buttons>
+        <ion-title>Order</ion-title>
     </ion-toolbar>
 </ion-header>}
 
@@ -264,10 +262,6 @@
         </p>
     </div>
     <ion-list [inset]="true">
-        <!-- <ion-list-header>
-            <ion-label>Invoice</ion-label>
-        </ion-list-header> -->
-
         @if(!isPreview){
         <ion-item>
             <ion-icon class="mr-2" slot="start" name="attach-outline"></ion-icon>
@@ -306,6 +300,7 @@
                 <ion-label>
                     <h2 class="font-bold text-lg">Payment Link</h2>
                 </ion-label>
+                @if(isGeneratingPaymentLink){<ion-spinner name="lines-small"></ion-spinner>}
             </ion-item>
             <ion-item-options>
                 <ion-item-option color="secondary" (click)="copyPaymentLinkToClipboard()">
@@ -352,6 +347,25 @@
             ></app-primary-button>
         }
     </div>}
+
+    <!-- Modal Confirmation-->
+    <ion-modal #modalConfirmation 
+    [initialBreakpoint]="0.5" 
+    [breakpoints]="[0.5]" 
+    (didDismiss)="modalConfirmation.isOpen = false"
+    >
+        <ng-template>
+            <ion-content>
+                @if(paymentLink){<app-success-sheet
+                    [content]="'You can copy & share payment links with your clients.'"
+                    [link]="paymentLink"
+                    (exit)="modalConfirmation.isOpen = false"
+                    (action)="sharePaymentLink()"
+                    ></app-success-sheet>
+                }@else{<app-error-sheet></app-error-sheet>}
+            </ion-content>
+        </ng-template>
+    </ion-modal>
 </ion-content>
 }@else if(isLoading()){
 <ion-content color="light" [fullscreen]="true">

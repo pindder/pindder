@@ -1,39 +1,32 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import mongoose, { HydratedDocument } from "mongoose";
+import mongoose, { Document, HydratedDocument, Types } from "mongoose";
 import { Tailor } from "../../tailors/schemas/tailor.schema";
-import { SubscriptionProviders, SubscriptionStatus } from "@pindder/contracts";
-import { PlanSnapshot } from "../../plans/schema/plan.schema";
+import { SubscriptionStatus } from "@pindder/contracts";
+import { Brand } from "../../brands/schemas/brand.schema";
 
 export type SubscriptionDocument = HydratedDocument<Subscription>;
 
 @Schema({ 
     timestamps: true, 
-    toJSON: { virtuals: true },
-    toObject: { virtuals: true }
+    // toJSON: { virtuals: true },
+    // toObject: { virtuals: true }
+    virtuals: true
 })
-export class Subscription {
+export class Subscription extends Document {
+    @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Brand })
+    brand!: Types.ObjectId
+
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor })
-    tailor!: Tailor;
+    tailor!: Types.ObjectId;
 
-    @Prop({ type: () => PlanSnapshot, required: true })
-    plan!: PlanSnapshot;
-
-    @Prop({ type: String, enum: SubscriptionProviders, default: SubscriptionProviders.paystack, required: true })
-    provider!: string;
+    @Prop({ type: Object, required: true })
+    plan!: Record<string, any>;
 
     @Prop({ type: String, enum: SubscriptionStatus, default: SubscriptionStatus.none, required: true })
     status!: string;
 
-    @Prop({ type: String })
-    appleOriginalTransactionId?: string; // e.g. 1000000123456789
-
     @Prop({ type: Object })
-    appleSubscriptionMetadata?: Record<string, any>;
-
-    @Prop({ type: Object })
-    paystackSubscriptionMetadata?: Record<string, any>;
+    metadata?: Record<string, any>;
 }
-@Schema({ })
-export class SubscriptionSnapshot extends Subscription{ }
 
 export const SubscriptionSchema = SchemaFactory.createForClass(Subscription);

@@ -23,6 +23,15 @@ export class Quote {
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Order })
     order!: string;
 
+    @Prop({ type: Number, default: null })
+    estimatedProductionDays?: number | null; 
+
+    @Prop({ type: Number, default: null })
+    estimatedDeliveryDays?: number | null; 
+
+    @Prop({ type: mongoose.Schema.Types.Date, required: true })
+    dueDate!: Date;
+
     @Prop({ type: Number, required: true, default: 0 })
     satisfiedParties!: number;
 }
