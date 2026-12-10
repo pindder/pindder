@@ -1,17 +1,16 @@
-import { ChangeDetectorRef, Component, EventEmitter, inject, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, ViewWillEnter, IonIcon, ToastController, IonButtons, IonTitle, IonToolbar, IonHeader, ModalController } from "@ionic/angular";
+import { IonButton, ViewWillEnter, IonIcon, ToastController, IonButtons, IonTitle, IonToolbar, IonHeader, ModalController, IonContent } from "@ionic/angular";
 import { countries, DesignTypes, IColors, IDesign, IResponse, IUser, Sizes } from '@pindder/contracts';
 import { CloudinaryModule } from '@cloudinary/ng';
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { catchError, forkJoin, of } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { OverlayEventDetail } from '@ionic/core';
 import { AppService } from '../../services/app.service';
 import { StyleUpload } from '@pindder/shared-ui';
 import { Clients } from '../clients/clients';
 import { TokenService } from '../../services/token.service';
-import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-new-style',
@@ -25,17 +24,18 @@ import { AuthService } from '../../services/auth.service';
     IonTitle,
     IonButtons,
     StyleUpload,
+    IonContent
 ],
   templateUrl: './new-style.html',
   styleUrl: './new-style.css',
 })
 export class NewStyle implements OnInit, ViewWillEnter{
+  @Input() brandInfo?: any;
   @Output() closeModal = new EventEmitter();
 
   private designService = inject(DesignService);
   private appService = inject(AppService);
   private tokenService = inject(TokenService);
-  private authService = inject(AuthService);
   private toastController = inject(ToastController);
   private modalCtrl = inject(ModalController);
   private cdr = inject(ChangeDetectorRef);
@@ -92,7 +92,7 @@ export class NewStyle implements OnInit, ViewWillEnter{
     }
 
     this.isAuthenticated = await this.tokenService.isAuthenticated();
-    console.log(this.isAuthenticated);
+    // console.log(this.isAuthenticated);
 
     if(!this.isAuthenticated){
       this.newUser = {
@@ -102,6 +102,12 @@ export class NewStyle implements OnInit, ViewWillEnter{
         tel: '',
         gender: ''
       };
+    }
+
+    if(this.brandInfo) {
+      console.log(this.brandInfo);
+      this.design.tailor = this.brandInfo.admin._id;
+      this.design.brand = this.brandInfo._id;
     }
   }
 
@@ -199,42 +205,41 @@ export class NewStyle implements OnInit, ViewWillEnter{
     }
 
     console.log(this.design);
-    console.log(this.newUser);
 
-    // this.designService.createDesign(this.design).subscribe({
-    //   next: (res: IResponse<IDesign>) => {
-    //     this.presentToast(res.msg, 'primary', 'top'); 
-    //     this.closeModal.emit(res.data);
-    //     this.dismissModal(res.data);
-    //   }, 
-    //   error: (error: HttpErrorResponse) => {
-    //     console.log(error);
-    //     this.presentToast(error.message, 'danger', 'top');
-    //   }
-    // });
-
-    forkJoin({
-      user: this.authService.registerUser(this.newUser).pipe(
-        catchError(error => {
-          console.error('New User API failed:', error);
-          return of(error.error); 
-        })
-      ),
-      design: this.designService.createDesign(this.design).pipe(
-        catchError(error => {
-          console.error('New Design API failed:', error);
-          return of(error.error);
-        })
-      )
-    }).subscribe({
-      next: (results) => {
-        console.log('User:', results.user);
-        console.log('Design:', results.design);
-      },
-      error: (err) => {
-        // If ANY of the requests fail, the whole thing errors out
+    this.designService.createDesign(this.design).subscribe({
+      next: (res: IResponse<IDesign>) => {
+        this.presentToast(res.msg, 'primary', 'top'); 
+        this.closeModal.emit(res.data);
+        this.dismissModal(res.data);
+      }, 
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+        this.presentToast(error.message, 'danger', 'top');
       }
     });
+
+    // forkJoin({
+    //   user: this.authService.registerUser(this.newUser).pipe(
+    //     catchError(error => {
+    //       console.error('New User API failed:', error);
+    //       return of(error.error); 
+    //     })
+    //   ),
+    //   design: this.designService.createDesign(this.design).pipe(
+    //     catchError(error => {
+    //       console.error('New Design API failed:', error);
+    //       return of(error.error);
+    //     })
+    //   )
+    // }).subscribe({
+    //   next: (results) => {
+    //     console.log('User:', results.user);
+    //     console.log('Design:', results.design);
+    //   },
+    //   error: (err) => {
+    //     // If ANY of the requests fail, the whole thing errors out
+    //   }
+    // });
   }
 
   isColorSelected(code: string): boolean {

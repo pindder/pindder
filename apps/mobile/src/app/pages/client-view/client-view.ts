@@ -1,8 +1,8 @@
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { IonHeader, IonToolbar, IonContent, IonList, IonItem, IonInput, ViewWillEnter, IonSelect, IonSelectOption, IonButtons, IonTitle, IonBackButton, IonSpinner, IonActionSheet, IonLabel, ModalController, IonNote } from '@ionic/angular';
-import { Gender, IClient, IResponse } from '@pindder/contracts';
+import { IonHeader, IonToolbar, IonContent, IonList, IonItem, IonInput, ViewWillEnter, IonSelect, IonSelectOption, IonButtons, IonTitle, IonBackButton, IonSpinner, IonActionSheet, IonLabel, ModalController, IonNote, IonIcon, IonText, IonSearchbar, IonModal } from '@ionic/angular';
+import { countries, Gender, IClient, ICountry, IResponse } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Measurement } from '../../components/measurement/measurement';
@@ -19,7 +19,7 @@ addIcons({
 });
 
 @Component({
-  imports: [
+  imports: [IonModal, IonSearchbar, IonText, IonIcon, 
     IonActionSheet, IonSpinner, IonButtons,
     IonBackButton, IonTitle,
     IonContent, IonHeader, IonToolbar,
@@ -38,6 +38,10 @@ export class ClientView implements ViewWillEnter{
   private clientService = inject(ClientService);
   private router = inject(Router);
   private modalCtrl = inject(ModalController);
+
+  countries = countries;
+  filteredCountries = [...this.countries];
+  selectedCountry = countries[38];
 
   client!: IClient;
   client_id!: string;
@@ -82,11 +86,42 @@ export class ClientView implements ViewWillEnter{
     this.fetchClient();
   }
 
+  onSearch($event: CustomEvent) {
+    const query = ($event.detail.value ?? '').trim().toLowerCase();
+
+    if (!query) {
+      this.filteredCountries = [...this.countries];
+      return;
+    }
+
+    this.filteredCountries = this.countries.filter(
+      (country) =>
+        country.name.toLowerCase().includes(query) ||
+        country.code.toLowerCase().includes(query)
+    );
+  }
+
+  resetCountries() {
+    this.filteredCountries = [...this.countries];
+  }
+  
+  selectCountry(country: ICountry) {
+    this.client.countryCode = country.code;
+    this.selectedCountry = country;
+  }
+
   fetchClient() {
     this.clientService.fetchClient(this.client_id).subscribe({
       next: (res: IResponse<any>) => {
         this.client = res.data;
         this.measurements = res.data.measurements;
+        
+        const country = this.countries.find(c => c.code === res.data?.countryCode);
+
+        if(country) {
+          this.selectedCountry = country;
+        }
+        
         //console.log(res.data);
         this.cdr.markForCheck();
       },

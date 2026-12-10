@@ -25,6 +25,11 @@ export class DesignController {
     return this.designService.create(createDesignDto, req.user);
   }
 
+  @Post('user')
+  createUserStyle(@Body() body: { user: any, style: CreateDesignDto }) {
+    return this.designService.create(body.style, body.user);
+  }
+
   @Post()
   user(@Body() createDesignDto: CreateDesignDto, @Req() req: any) {
     return this.designService.create(createDesignDto, req.user);
@@ -35,9 +40,10 @@ export class DesignController {
   async findAll(
     @Query('page') page: number,
     @Query('limit') limit: number,
+    @Query('last_id') last_id: string,
     @Req() req: any
   ) {
-    return await this.designService.findAll(req.user, page, limit);
+    return await this.designService.findAll(req.user.sub, page, limit, last_id);
   }
 
   @Get('catalogs/:id')

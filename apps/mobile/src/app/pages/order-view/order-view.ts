@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
 import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel, 
   IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonTitle, 
   IonToolbar, IonContent, IonItemOption, ModalController, IonBackButton, IonNote, 
@@ -17,6 +17,8 @@ import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { addIcons } from 'ionicons';
 import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline, calendarNumberOutline, checkmarkCircleOutline, closeCircleOutline, shareSocialOutline, copyOutline, arrowBackOutline, closeOutline } from 'ionicons/icons';
+import { SuccessSheet } from '../../components/success-sheet/success-sheet';
+import { ErrorSheet } from '../../components/error-sheet/error-sheet';
 
 addIcons({
   'ellipse': ellipse,
@@ -36,19 +38,20 @@ addIcons({
 
 @Component({
   selector: 'app-order-view',
-  imports: [IonText, IonSpinner, 
+  imports: [IonText, IonSpinner,
     IonHeader, IonItemOptions, IonLabel, IonItemSliding,
     IonIcon, IonItem, IonList, IonButtons,
     IonTitle, IonToolbar, IonContent, IonItemOption, IonBackButton,
     IonToolbar, IonContent, IonItemOption, IonBackButton, DatePipe,
     IonNote, PrimaryButton, IonModal, IonNote,
     IonItemGroup, TitleCasePipe, FormsModule,
-    IonItemDivider, IonSelect, IonSelectOption
-],
+    IonItemDivider, IonSelect, IonSelectOption, SuccessSheet, ErrorSheet],
   templateUrl: './order-view.html',
   styleUrl: './order-view.css',
 })
 export class OrderView implements ViewWillEnter, OnInit{
+  @ViewChild('modalConfirmation') modal!: IonModal;
+
   @Input() order!: IOrderItem | any;
   @Input() isPreview = false;
   @Output() action = new EventEmitter();
@@ -68,6 +71,7 @@ export class OrderView implements ViewWillEnter, OnInit{
   orderStatus = Object.keys(OrderStatus);
   isModalOpen = false;
   isLoading = signal<boolean>(false);
+  isGeneratingPaymentLink = false;
 
   payment!: IPayment[];
   selectedStyleIndex!: number;
@@ -78,6 +82,7 @@ export class OrderView implements ViewWillEnter, OnInit{
 
   isSharingSupported = signal<boolean>(false);
   isNative = Capacitor.isNativePlatform();
+  paymentLink!: string;
 
   ionViewWillEnter(): void {
     const client = this.ar.snapshot.paramMap.get('id');
@@ -118,14 +123,15 @@ export class OrderView implements ViewWillEnter, OnInit{
     })
   }
 
-  async sharePaymentLink(payment_link?: string) {
+  async sharePaymentLink() {
     if (!this.isSharingSupported()) return;
+    if(!this.paymentLink) return;
 
     try {
       await Share.share({
         title: 'Pindder: Order Payment!',
         text: 'Hey, kindly complete your payment through the link.',
-        url: `${payment_link ?? this.payment[0].responsePayload.authorization_url}`, // The link you want to share
+        url: this.paymentLink, 
         dialogTitle: 'Pindder payment', // Android only title for the popup
       });
     } catch (error) {
@@ -142,21 +148,21 @@ export class OrderView implements ViewWillEnter, OnInit{
   }
 
   async flwCheckout() {
+    this.isGeneratingPaymentLink = true;
     const res: any = await this.appService.flwCheckout(this.order._id);
 
     // console.log(res);
     if (res && res.data.link) {
-      this.sharePaymentLink(res.data.link);
-      this.payment = [
-        
-      ]
+      this.isGeneratingPaymentLink = false;
+      this.paymentLink = res.data.link;
+      this.modal.present();
     } else {
-      this.sharePaymentLink(res);
+      this.isGeneratingPaymentLink = false;
     }
   }
 
-  viewPaymentLink(payment_url: string) {
-    this.sharePaymentLink(payment_url)
+  viewPaymentLink() {
+    this.sharePaymentLink()
     // if(this.payment.length > 0) {
     //   console.log(this.payment);
     // } else if(this.payment.length == 0) {

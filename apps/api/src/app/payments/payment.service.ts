@@ -42,7 +42,7 @@ export class PaymentService {
     }
 
     if(transaction.status === 'successful') {
-      await this.orderModel.findByIdAndUpdate(transaction.order, { paid: true }, { new: true }).exec();
+      await this.orderModel.findByIdAndUpdate(transaction.service, { paid: true }, { new: true }).exec();
     }
 
     return;

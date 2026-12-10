@@ -47,8 +47,9 @@ export class BankDetailController {
   update(
     @Param('id') id: string,
     @Body() updateBankDetailDto: UpdateBankDetailDto,
+    @Req() req: any
   ) {
-    return this.bankDetailService.update(id, updateBankDetailDto);
+    return this.bankDetailService.update(id, updateBankDetailDto, req.user);
   }
 
   @UseGuards(AuthGuard)

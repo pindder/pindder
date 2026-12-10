@@ -1,9 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonContent, IonHeader, IonInputOtp, 
-  IonBackButton, IonToolbar, IonButtons, IonTitle, 
-  IonLabel,
-  ToastController, IonSpinner } from '@ionic/angular';
+import { IonButton, IonContent, IonInputOtp, IonLabel, ToastController, IonSpinner, IonText } from '@ionic/angular';
 import { AccountTypes, IVerification } from '@pindder/contracts';
 import { AuthService } from '../auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -12,20 +9,12 @@ import { TokenService } from '../../services/token.service';
 import { SseService } from '../../services/sse.service';
 
 @Component({
-  imports: [IonSpinner, 
-    IonButton, 
-    IonTitle, 
-    IonContent, 
-    IonHeader, 
-    IonInputOtp, 
-    IonButtons, 
-    IonBackButton, 
-    IonToolbar, 
-    IonButtons, 
-    IonTitle, 
+  imports: [IonSpinner,
+    IonButton,
+    IonContent,
+    IonInputOtp,
     IonLabel,
-    FormsModule
-  ],
+    FormsModule, IonText],
   templateUrl: './otp.html',
   styleUrl: './otp.css',
 })
@@ -79,6 +68,14 @@ export class Otp implements OnInit{
     });
 
     await toast.present();
+  }
+
+  checkCodeCompleted() {
+    if(this.verificationData.code.length !== 6) {
+      return;
+    }
+
+    this.verifyOtp();
   }
 
   async resendOtp() {

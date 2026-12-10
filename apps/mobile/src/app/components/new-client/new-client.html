@@ -8,8 +8,8 @@
         </ion-buttons>
     </ion-toolbar>
 </ion-header>
-<ion-content>
-  <form #newClientForm="ngForm" (ngSubmit)="submit()" class="my-2">
+<ion-content class="relative">
+  <form #newClientForm="ngForm" class="my-2">
     <ion-list lines="full">
       <ion-item>
         <ion-input 
@@ -41,14 +41,29 @@
         ></ion-input>
       </ion-item>
 
-      <ion-item>
-        <ion-input 
-          name="phoneNo"
-          label="Phone No"
-          type="tel" 
-          labelPlacement="stacked" 
-          [(ngModel)]="client.phoneNo"
-        ></ion-input>
+      <ion-item fill="outline" class="custom-input phone-container-item">
+        <div class="flex flex-col">
+            <ion-text class="text-xs pt-2" [color]="'dark'" slot="start">Phone No</ion-text>
+            <div class="phone-input-wrapper">
+                <!-- Country Code Selector -->
+                @if(client.countryCode){
+                    <ion-label (click)="modal.present()">{{ selectedCountry.flag }} {{ client.countryCode }}</ion-label>
+                    <ion-icon name="chevron-expand-outline"></ion-icon>
+                }@else {
+                    <ion-label (click)="modal.present()">Select Country</ion-label>
+                }
+                
+                <ion-input 
+                label-placement="stacked" 
+                type="tel" 
+                [(ngModel)]="client.tel" 
+                name="tel"
+                placeholder="800 000 0000" 
+                class="phone-digits-input"
+                required>
+                </ion-input>
+            </div>
+        </div>
       </ion-item>
 
       <ion-item>
@@ -81,8 +96,46 @@
         [buttonText]="'Save Client'"
         [icon]="'save-outline'"
         (action)="submit()"
-        [disabled]="!client.gender && !client.firstname && !client.lastname && !client.phoneNo"
+        [disabled]="!client.gender || !client.firstname || !client.lastname || !client.tel || !client.countryCode"
       ></app-primary-button>
     </div>
   </form>
+
+  <!-- Spinner overlay -->
+  @if (isLoading) {
+    <div
+      class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
+    >
+      <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+      <span class="mt-2 text-sm text-[#F1641D]">Loading...</span>
+    </div>
+  }
+
+  <!-- Country Selection Modal-->
+  <ion-modal #modal [initialBreakpoint]="0.5" [breakpoints]="[0.5, 0.75]" [expandToScroll]="false">
+      <ng-template>
+          <ion-header>
+              <ion-searchbar 
+              placeholder="Search..."
+              [debounce]="250"
+              (ionInput)="onSearch($event)"
+              (ionClear)="resetCountries()"
+              (click)="modal.setCurrentBreakpoint(0.75)"
+              ></ion-searchbar>
+          </ion-header>
+          <ion-content>
+              <ion-list>
+              @for(country of filteredCountries; track country){<ion-item
+                  button
+                  (click)="selectCountry(country); modal.dismiss()">
+                  <ion-label>{{ country.flag }} {{ country.name }} ({{ country.code }})</ion-label>
+                  </ion-item>
+                  @if(countries.length === 0){
+                  <ion-item>
+                  <ion-label color="medium">No matches found</ion-label>
+                  </ion-item>}}
+              </ion-list>
+          </ion-content>
+      </ng-template>
+  </ion-modal>
 </ion-content>

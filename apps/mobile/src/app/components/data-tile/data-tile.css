@@ -25,7 +25,7 @@ ion-card-content {
 ion-card {
   background-color: inherit;
   border-radius: 8px;
-  border: 1px solid var(--ion-color-primary-fade) !important;
+  border: 2px solid var(--ion-color-primary-fade) !important;
 }
 
 ion-card.shadow-none {

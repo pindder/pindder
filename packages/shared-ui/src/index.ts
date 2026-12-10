@@ -10,3 +10,4 @@ export * from './lib/tel-input/tel-input';
 export * from './lib/preview/preview';
 export * from './lib/create-order/create-order';
 export * from './lib/pricing-card/pricing-card';
+export * from './lib/add-measurement/add-measurement';

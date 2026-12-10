@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 import { AuthService } from '../../services/auth.service';
 import { Registration } from '@pindder/shared-ui';
-import { countries } from '@pindder/contracts';
+import { countries, TailorReg } from '@pindder/contracts';
 
 @Component({
   selector: 'app-sign-up',
@@ -51,7 +51,10 @@ export class SignUp {
     this.router.navigate(['auth/login']);
   }
 
-  register() {
+  register($event: TailorReg) {
+    console.log($event);
+    
+    this.isLoading = true;
     this.authService.registerTailor(this.registrationData).subscribe({
       next: (val) => {
         if(val) {

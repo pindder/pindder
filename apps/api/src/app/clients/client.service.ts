@@ -36,6 +36,8 @@ export class ClientService {
       const client = new this.clientModel(createClientDto);
       client.fullname = client.firstname + ' ' + client.lastname;
       client.referee = tailor._id;
+      if(createClientDto.email) client.username = createClientDto.email.split('@')[0];
+      if(createClientDto.tel && createClientDto.countryCode) client.phoneNo = `${createClientDto.countryCode, createClientDto.tel}`;
 
       await client.save();
       
@@ -145,9 +147,9 @@ export class ClientService {
       ]);
       
       // 1. Throw directly instead of returning
-      if (!clients || clients.length === 0) {
-        throw new NotFoundException(`No clients found`);
-      }
+      // if (!clients || clients.length === 0) {
+      //   throw new NotFoundException(`No clients found`);
+      // }
 
       const res: IResponse<any> = {
         statusCode: 200,

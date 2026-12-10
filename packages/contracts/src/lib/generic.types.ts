@@ -2,6 +2,7 @@ export interface IResponse<T> {
   statusCode: number;
   msg: string;
   data?: T;
+  brandInfo?: any;
   total?: number;
   meta?: IMeta;
 }
@@ -37,7 +38,8 @@ export interface IPlan {
 
 export interface IBankDetail {
   _id?: string;
-  bank: object | string;
+  bankName?: string;
+  bank?: object | string;
   accountNo: string;
   accountName: string;
   meta?: any

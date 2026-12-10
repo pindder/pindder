@@ -29,4 +29,22 @@
         ></lib-pricing-card>
       }
     </div>}
+
+    <!-- Modal information-->
+    <ion-modal #modal 
+    [initialBreakpoint]="0.35" 
+    [breakpoints]="[0.35]" 
+    (didDismiss)="modal.isOpen = false"
+    >
+        <ng-template>
+            <ion-content>
+                <app-success-sheet
+                [title]="'Information'"
+                [icon]="'information-circle-outline'"
+                [content]="'All subscription changes are handled outside the app, through your pindder account.'"
+                (exit)="closeModal()"
+                ></app-success-sheet>
+            </ion-content>
+        </ng-template>
+    </ion-modal>
 </ion-content>

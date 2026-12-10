@@ -1,1 +1,36 @@
-<p>success-sheet works!</p>
+<div class="flex flex-col gap-5">
+    <div class="flex justify-center items-center mt-10">
+        @if(image){
+            <img [src]="image" alt="" class="w-32" />
+        }
+        
+        @if(icon){
+            <ion-icon slot="icon-only" size="large" [name]="icon" color="primary"></ion-icon>
+        }
+        
+        @if(!image && !icon){
+            <img src="images/success.png" alt="" class="w-32" />
+        }
+    </div>
+    <div class="flex flex-col gap-2 items-center justify-center">
+        <ion-text class="text-2xl font-semibold text-center">{{ title }}!</ion-text>
+        <ion-text color="dark" class="text-md text-center">{{ content }}</ion-text>
+    </div>
+    <!-- Action components-->
+    @if(link){
+    <div class="w-full flex gap-2 px-2">
+        <div class="px-3 rounded-rectangle">
+            <p>{{ link.substring(0, 40) }}{{ link.length > 40 ? '...' : '' }}</p>
+        </div>
+        <ion-button (click)="action.emit()" class="ml" size="default" fill="outline">
+            <ion-icon name="arrow-redo-outline" size="small" slot="icon-only"></ion-icon>
+        </ion-button>
+    </div>
+    }
+    <div class="px-3">
+        <app-primary-button
+        [buttonText]="exitText"
+        (action)="exit.emit()"
+        ></app-primary-button>    
+    </div>
+</div>

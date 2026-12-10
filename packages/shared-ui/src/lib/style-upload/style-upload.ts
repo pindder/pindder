@@ -1,6 +1,6 @@
 import { Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonTextarea, IonButton, IonInput, 
+import { IonTextarea, IonButton, IonInput, 
   IonSelectOption, IonSelect, IonSpinner, 
   IonIcon, IonAlert, IonItem, IonLabel,
   ToastController,
@@ -23,7 +23,6 @@ import { TelInput } from '../tel-input/tel-input';
     IonSpinner,
     IonTextarea,
     IonButton,
-    IonContent,
     IonInput,
     FormsModule,
     IonSelect,
@@ -39,10 +38,12 @@ export class StyleUpload implements OnInit{
   @Output() submitStyle = new EventEmitter();
   @Output() uploadImages = new EventEmitter<Blob[]>();
   @Output() launchSpecification = new EventEmitter();
+  @Output() launchMeasurementModal = new EventEmitter();
   
   @Input() design!: IDesign;  
   @Input() user!: IUser;
   @Input() colors!: IColors[];
+  // @Input() measurements!: IMeasurement[];
   @Input() uploadedImageUrls: string[] = [];
   @Input() isUploading = false;
 

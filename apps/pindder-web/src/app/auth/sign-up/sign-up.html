@@ -1,1 +1,5 @@
-<lib-registration [registrationData]="registrationData" (goToLogin)="toLogin()"></lib-registration>
+<lib-registration 
+[registrationData]="registrationData" 
+(register)="register($event)" 
+(goToLogin)="toLogin()"
+></lib-registration>

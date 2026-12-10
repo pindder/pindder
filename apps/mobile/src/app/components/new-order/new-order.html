@@ -51,8 +51,8 @@
             @if (selectedClient.email) {
                 <p>{{ selectedClient.email }}</p>
             }
-            @if (selectedClient.phoneNo) {
-                <p>{{ selectedClient.phoneNo }}</p>
+            @if (selectedClient.tel) {
+                <p>{{ selectedClient.countryCode + ' ' + selectedClient.tel }}</p>
             }
             </ion-label>
             

@@ -7,9 +7,10 @@ export interface IClient {
     fullname?: string;
     firstname: string;
     lastname: string;
-    address: string;
+    address?: string;
     email: string;
-    phoneNo: string;
+    countryCode?: string;
+    tel?: string;
     gender: string;
     referee?: string;
     createdAt?: string;

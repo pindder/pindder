@@ -13,6 +13,8 @@ import { AccountTypes, DataTypes } from '@pindder/contracts';
 import { StripeAccount } from './schemas/stripe-account';
 import { EmailService } from '../shared/email.service';
 import { Brand } from '../brands/schemas/brand.schema';
+import { UpdatePlanDto } from '../plans/dto/update-plan.dto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class StripeService {
@@ -28,7 +30,8 @@ export class StripeService {
         @InjectModel(Brand.name) private readonly brandModel: Model<Brand>,
         @InjectModel(StripeAccount.name) private readonly stripeAccountModel: Model<StripeAccount>,
         private configService: ConfigService,
-        private emailService: EmailService
+        private emailService: EmailService,
+        private eventEmitter: EventEmitter2
     ) {
         const secretKey = this.configService.getOrThrow<string>('STRIPE_SECRET_KEY');
 
@@ -83,6 +86,8 @@ export class StripeService {
             let item: any;
             let stripe_customer_id = '';
             let client_ref_id: string;
+            let tailor_id: string | null = null;
+            let client_id: string | null = null;
 
             if(transaction_type === DataTypes.SUBSCRIPTION) {
                 const [plan, tailor] = await Promise.all([
@@ -93,6 +98,8 @@ export class StripeService {
                 if(!plan || !tailor) {
                     return new NotFoundException();
                 }
+
+                tailor_id = tailor._id.toString();
 
                 if (!tailor.stripeCustomerId) {
                     const { customer, error } = await this.createStripeCustomer(tailor);
@@ -107,7 +114,7 @@ export class StripeService {
                 }
 
                 const line_item = {
-                    price: plan.metadata.price.id,
+                    price: plan.metadata?.price.id,
                     quantity: 1,
                 }
 
@@ -135,6 +142,8 @@ export class StripeService {
                     return new NotFoundException();
                 }
                 
+                client_id = client._id.toString();
+
                 if (client instanceof User && !client.stripeCustomerId) {
                     const { customer, error } = await this.createStripeCustomer(client);
 
@@ -173,10 +182,21 @@ export class StripeService {
                 mode: item instanceof Order ? 'payment' : 'subscription',
                 success_url: 'http://localhost:4800/success?session_id={CHECKOUT_SESSION_ID}',
                 cancel_url: 'http://localhost:4800/cancel',
-                customer: stripe_customer_id
+                customer: stripe_customer_id,
             });
 
             this.logger.log('STRIPE_CHECKOUT_SESSION:', session);
+
+            this.eventEmitter.emit('transaction.created', {
+                totalAmount: item instanceof Order ? item.totalAmount : item.amount,
+                checkoutUrl: session.url,
+                tailor: tailor_id,
+                client: client_id,
+                type: item instanceof Order ? 'order' : 'subscription',
+                service: item._id,
+                ref: session.id,
+                provider: 'stripe'
+            });
 
             return { url: session.url };
         } catch(error: any) {
@@ -226,6 +246,37 @@ export class StripeService {
         }
     }
 
+    async updateSubscriptionProduct(updatePlanDto: UpdatePlanDto, plan: Plan) {
+        try {
+            // 1. Create the Product
+            const product = await this.stripe.products.update(plan.metadata?.product.id.toString(), {
+                name: plan.name,
+                default_price: updatePlanDto.amount?.toString(),
+                description: updatePlanDto.description,
+                metadata: {
+                    features: updatePlanDto.features!.join(','),
+                }
+            });
+        
+            // 2. Create a recurring Price attached to that Product
+            const price = await this.stripe.prices.update(
+                plan.metadata?.price?.id,
+                {
+                    active: plan.active,
+                }
+            );
+    
+            this.logger.log('UPDATED_STRIPE_PRODUCT::', product)
+            this.logger.log('UPDATED_STRIPE_PRICE::', price);
+            this.logger.log(`Updated Product: ${product.id} and Price: ${price.id}`);
+            
+            return
+        } catch (error) {
+            this.logger.error('Failed to create Stripe product/price:', error);
+            throw error;
+        }
+    }
+
     async createSubscription(product_id: string, user: any): Promise<any> {
         try {
             const [plan, tailor] = await Promise.all([
@@ -257,9 +308,8 @@ export class StripeService {
                 description: `You inititated a subscription to pindder's ${plan.name} package`,
                 items: [
                     {
-                        price: plan.metadata.price.id,
+                        price: plan.metadata?.price.id,
                         quantity: 1,
-
                     }
                 ]
             });
@@ -282,8 +332,7 @@ export class StripeService {
                 metadata: {
                     userId: user._id.toString(), // Keep metadata flat and string-based
                     role: user.accountType
-                },
-                payment_method: 'card'
+                }
             });
 
             this.logger.log(`NEW_STRIPE_CUSTOMER:: ${customer.id}`);

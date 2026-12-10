@@ -2,8 +2,9 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { IonTitle, IonHeader, IonToolbar, IonButtons, IonBackButton, IonList, IonContent,
   IonSearchbar, ModalController, IonInfiniteScroll,
   IonInfiniteScrollContent,
-  InfiniteScrollCustomEvent, IonSpinner } from "@ionic/angular";
-import { DataTypes, IClient, IResponse } from '@pindder/contracts';
+  InfiniteScrollCustomEvent, IonSpinner, 
+  ToastController} from "@ionic/angular";
+import { DataTypes, IClient, IProfile, IResponse } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ViewWillEnter } from '@ionic/angular';
@@ -16,6 +17,7 @@ import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { EmptyState } from '../../components/empty-state/empty-state';
 import { addIcons } from 'ionicons';
 import { addOutline, chevronBackOutline, ellipse, trashOutline } from 'ionicons/icons';
+import { TokenService } from '../../services/token.service';
 
 addIcons({
   'chevron-back-outline': chevronBackOutline,
@@ -49,8 +51,10 @@ addIcons({
 export class Clients implements ViewWillEnter, OnInit{
   private clientService = inject(ClientService);
   private appService = inject(AppService);
+  private tokenService = inject(TokenService);
   private cdr = inject(ChangeDetectorRef);
   private modalCtrl = inject(ModalController);
+  private toastCtrl = inject(ToastController);
   private searchSubject = new Subject<string>();
 
   //clients: IClient[] =  [];
@@ -60,12 +64,20 @@ export class Clients implements ViewWillEnter, OnInit{
   page = 1;
   limit = 20;
   hasMoreData = false;
+  profile!: IProfile;
 
   ionViewWillEnter() {
     this.fetchClients();
   }
 
-  ngOnInit(): void {
+  async ngOnInit() {
+    const profile = await this.tokenService.getProfile();
+
+    if(profile) {
+      this.profile = JSON.parse(profile);
+      // console.log(this.profile);
+    }
+
     this.clients$ = this.appService.createSearchStream<IClient>(
       this.searchSubject,
       (query) => this.clientService.searchClient(query).pipe(
@@ -97,6 +109,22 @@ export class Clients implements ViewWillEnter, OnInit{
     );
   }
 
+  async presentToast(
+    msg: string,
+    color: 'danger' | 'light' | 'dark' | 'success' | 'primary' | 'secondary', 
+    position: 'top' | 'middle' | 'bottom'
+  ) {
+    const toast = await this.toastCtrl.create({
+      message: msg,
+      duration: 5000,
+      position: position,
+      color: color,
+      animated: true,
+    });
+
+    await toast.present();
+  }
+
   fetchClients() {
     this.isLoading = true;
     this.clients$ = of([]);
@@ -111,13 +139,14 @@ export class Clients implements ViewWillEnter, OnInit{
         return res.data || []
       }),
       catchError((error: HttpErrorResponse) => {
-        console.error('Fetch Orders Error:', error);
+        // console.error('Fetch Orders Error:', error);
         this.isLoading = false;
+        this.presentToast(error.error.message, 'danger', 'bottom');
         return of([]); // Return empty array on error to keep stream alive
       }),
       tap((clients) => {
         this.isLoading = false;
-        console.log(clients);
+        // console.log(clients);     
       })
     );
     this.cdr.markForCheck();
@@ -135,7 +164,8 @@ export class Clients implements ViewWillEnter, OnInit{
     const modal = await this.modalCtrl.create({
       component: NewClient, // Standalone modal component for searching clients
       componentProps: {
-        origin: DataTypes.CLIENT
+        origin: DataTypes.CLIENT,
+        tailorId: this.profile._id
       }
     });
 

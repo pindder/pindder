@@ -25,12 +25,15 @@ export class Client extends Document {
     email!: string;
 
     @Prop({ type: String })
+    username?: string;
+    
+    @Prop({ type: String })
     countryCode!: string;
 
     @Prop({ type: String })
     tel!: string;
 
-    @Prop({ type: String, required: true })
+    @Prop({ type: String })
     phoneNo!: string;
 
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor })

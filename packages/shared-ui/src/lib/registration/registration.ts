@@ -2,13 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonInput, IonItem, IonIcon, IonButton, IonContent, 
-  IonSelect, IonSelectOption, IonText, 
-} from "@ionic/angular";
+  IonSelect, IonSelectOption, IonText, IonSpinner } from "@ionic/angular";
 import { countries, TailorReg } from '@pindder/contracts';
 
 @Component({
   selector: 'lib-registration',
-  imports: [
+  imports: [IonSpinner, 
     IonSelect, IonSelectOption,
     IonContent,
     IonButton,
@@ -24,11 +23,11 @@ import { countries, TailorReg } from '@pindder/contracts';
 })
 export class Registration implements OnInit{
   @Input() registrationData!: TailorReg;
-  @Output() register = new EventEmitter<void>();
+  @Input() isLoading!: boolean;
+  @Output() register = new EventEmitter<TailorReg>();
   @Output() goToLogin = new EventEmitter<void>();
 
   countries = countries;
-  isLoading = false;
 
   customModalOptions = {
     header: 'Select Country Code',
@@ -41,9 +40,9 @@ export class Registration implements OnInit{
   }
 
   onSignUp() {
-    this.isLoading = !this.isLoading;
+    // this.isLoading = !this.isLoading;
+    //console.log('Registering user:', this.registrationData);
 
-    console.log('Registering user:', this.registrationData);
-    //this.register();
+    this.register.emit(this.registrationData);
   }
 }

@@ -90,7 +90,10 @@
             </ion-item>
 
             <ion-button expand="block" type="submit" class="submit-btn">
-                Create Account
+                @if(isLoading){
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+                }
+                {{ isLoading ? 'Processing...' : 'Create Account' }}
             </ion-button>
         </form>
 

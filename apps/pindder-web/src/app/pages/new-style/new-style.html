@@ -9,13 +9,15 @@
     </ion-toolbar>
 </ion-header>
 
-<lib-style-upload
-[design]="design"
-[colors]="availableColors"
-[user]="newUser"
-[isUploading]="isUploading"
-[uploadedImageUrls]="uploadedImageUrls"
-(launchSpecification)="openSpecificationModal()"
-(submitStyle)="submit()"
-(uploadImages)="selectAndUploadMultipleImages($event)"
-></lib-style-upload>
+<ion-content color="light" [fullscreen]="true">
+    
+    <lib-style-upload
+    [design]="design"
+    [colors]="availableColors"
+    [isUploading]="isUploading"
+    [uploadedImageUrls]="uploadedImageUrls"
+    (launchSpecification)="openSpecificationModal()"
+    (submitStyle)="submit()"
+    (uploadImages)="selectAndUploadMultipleImages($event)"
+    ></lib-style-upload>
+</ion-content>
