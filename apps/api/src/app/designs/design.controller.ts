@@ -67,9 +67,10 @@ export class DesignController {
   @Patch(':id')
   update(
     @Param('id') id: string, 
-    @Body() updateDesignDto: UpdateDesignDto
+    @Body() updateDesignDto: UpdateDesignDto,
+    @Req() req: any
   ) {
-    return this.designService.update(id, updateDesignDto);
+    return this.designService.update(id, updateDesignDto, req.user);
   }
 
   @UseGuards(AuthGuard)

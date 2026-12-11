@@ -8,6 +8,7 @@ import { Brand } from '../brands/schemas/brand.schema';
 import { CreateTailorDto } from '../tailors/dto/create-tailor.dto';
 import { filter, map, Subject } from 'rxjs';
 import { OnEvent } from '@nestjs/event-emitter';
+import { AccountStatus } from '@pindder/contracts';
 
 @Injectable()
 export class AccountService {
@@ -88,7 +89,13 @@ export class AccountService {
 
   async remove(id: string) {
     try {
-      const account = await this.tailorModel.findByIdAndUpdate(id, { deletedAt: new Date() }, { new: true }).exec();
+      const account = await this.tailorModel.findByIdAndUpdate(
+        id, 
+        { $set: { 
+          deletedAt: new Date(), 
+          status: AccountStatus.DELETED 
+        }}, 
+        { new: true }).exec();
 
       return account;
     } catch(error: any) {

@@ -7,6 +7,7 @@ export enum AccountStatus {
     ACTIVE = 'ACTIVE',
     SUSPENDED = 'SUSPENDED',
     PENDING = 'PENDING',
+    DELETED = 'DELETED'
 }
 
 export enum AdminRoles {

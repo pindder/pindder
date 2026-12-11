@@ -14,10 +14,12 @@ import { FormsModule } from '@angular/forms';
 import { AppService } from '../../services/app.service';
 import { AsyncPipe, TitleCasePipe } from '@angular/common';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
+import { TokenService } from '../../services/token.service';
+import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 
 @Component({
   selector: 'app-orders',
-  imports: [IonRefresherContent, IonRefresher, 
+  imports: [IonRefresherContent, IonRefresher,
     IonSpinner,
     FormsModule,
     IonModal,
@@ -34,19 +36,20 @@ import { PrimaryButton } from '../../components/primary-button/primary-button';
     IonActionSheet,
     IonSearchbar,
     AsyncPipe,
-    PrimaryButton, 
+    PrimaryButton,
     IonButton,
-    TitleCasePipe
-  ],
+    TitleCasePipe, SuccessSheet],
   templateUrl: './orders.html',
   styleUrl: './orders.css',
 })
 export class Orders implements ViewWillEnter, OnInit{
   @ViewChild('modal') modal!: IonModal;
+  @ViewChild('infoModal') infoModal!: IonModal;
 
   private orderService = inject(OrderService);
   private clientService = inject(ClientService);
   private designService = inject(DesignService);
+  private tokenService = inject(TokenService);
   private modalCtrl = inject(ModalController);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
@@ -56,6 +59,7 @@ export class Orders implements ViewWillEnter, OnInit{
   // Set default segment
   activeSegment = 'ALL';
   
+  profile!: IProfile;
   segmentData!: Observable<IOrderItem[]>;
   isLoading = true;
 
@@ -108,7 +112,7 @@ export class Orders implements ViewWillEnter, OnInit{
     }
   }
 
-  ngOnInit(): void {
+  async ngOnInit() {
     this.orderStatuses.unshift('ALL');
     this.filteredOrders$ = this.appService.createSearchStream<IOrderItem>(
       this.searchSubject,
@@ -139,6 +143,12 @@ export class Orders implements ViewWillEnter, OnInit{
       shareReplay(1), // 👈 Share execution across multiple async pipe subscriptions
       tap(() => this.cdr.markForCheck()) // Force change detection on data emit
     );
+
+    const profile = await this.tokenService.getProfile();
+
+    if(profile) {
+      this.profile = JSON.parse(profile);
+    }
   }
 
   handleRefresh(event: RefresherCustomEvent) {
@@ -281,6 +291,11 @@ export class Orders implements ViewWillEnter, OnInit{
   }
 
   async openNewOrderModal(order?: any) {
+    if(!this.profile.bankDetail) {
+      this.infoModal.present()
+      return;
+    }
+
     const modal = await this.modalCtrl.create({
       component: NewOrder,
       componentProps: {

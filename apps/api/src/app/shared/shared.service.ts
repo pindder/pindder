@@ -163,6 +163,17 @@ export class SharedService {
         }
     }
 
+    async invalidateToken(acct: string) {
+        try {
+            const token = await this.tokenModel.findOneAndDelete({ account: acct });
+
+            return token;
+        } catch(error: any) {
+            this.logger.error(error);
+            return error;
+        }
+    }
+
     /** Scheduled jobs */
     // @Cron(CronExpression.EVERY_DAY_AT_1AM, {
     //     name: 'refresh-countries-list',

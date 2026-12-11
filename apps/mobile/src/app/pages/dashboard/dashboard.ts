@@ -77,6 +77,10 @@ export class Dashboard implements ViewWillEnter{
       text: 'New Client',
       icon: 'person-add-outline',
       handler: async () => {
+        if(!this.profile.catalogUrl) {
+          return;
+        }
+        
         const modal = await this.modalCtrl.create({
           component: NewClient,
         });
@@ -92,6 +96,10 @@ export class Dashboard implements ViewWillEnter{
       text: 'New Style',
       icon: 'color-palette-outline',
       handler: async () => {
+        if(!this.profile.catalogUrl) {
+          return;
+        }
+
         const modal = await this.modalCtrl.create({
           component: NewDesign,
         });
@@ -103,6 +111,10 @@ export class Dashboard implements ViewWillEnter{
       text: 'New Order',
       icon: 'bag-add-outline',
       handler: async () => {
+        if(!this.profile.bankDetail) {
+          return;
+        }
+
         const modal = await this.modalCtrl.create({
           component: NewOrder,
         });

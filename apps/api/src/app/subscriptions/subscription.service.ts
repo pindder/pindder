@@ -283,7 +283,11 @@ export class SubscriptionService {
 
   @OnEvent('account.subscription.assigned')
   async handleSubscriptionAssigned(payload: { user: Tailor, sub: Subscription }) {
-    const updated = await this.tailorModel.findByIdAndUpdate(payload.user._id, { $set: { sub: payload.sub._id } });
+    const updated = await this.tailorModel.findByIdAndUpdate(
+      payload.user._id, 
+      { $set: { sub: payload.sub._id } },
+      { upsert: true, returnDocument: 'after'}
+    );
     this.eventEmitter.emit('stream.profile.update', updated);
   }
 

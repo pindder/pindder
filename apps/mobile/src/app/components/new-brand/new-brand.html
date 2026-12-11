@@ -9,6 +9,7 @@
     </ion-toolbar>
 </ion-header> -->
 <!-- <ion-content [fullscreen]="true" color="light"> -->
+    @if(profile){
     <form #brandForm="ngForm" (ngSubmit)="submit()" class="my-2">
         <ion-list [inset]="true" lines="full">
             <ion-item>
@@ -125,16 +126,24 @@
             </ion-item>
         </ion-list>
 
+        @if(!profile.bankDetail){
         <div class="px-5">
             <p class="text-sm font-semibold text-gray-500 m-0">
                 Provide your account details on pindder to enable you recieve payments through pindder.
             </p>
-        </div>
+        </div>}
+        @else {
+        <div class="px-5">
+            <p class="text-sm font-semibold text-gray-500 m-0">
+                Account Information
+            </p>
+        </div>}
         <ion-list inset="true">
             <ion-item button lines="none" (click)="openNewAccountModal()">
                 <ion-label>
-                    <p>Setup Account</p>
+                    <p>{{ profile.bankDetail ? 'View' : 'Setup' }} Account</p>
                 </ion-label>
+                @if(profile.bankDetail){<ion-icon color="primary" name="checkmark-circle"></ion-icon>}
             </ion-item>
         </ion-list>
         <!-- } -->
@@ -147,7 +156,7 @@
             (action)="submit()"
         ></lib-button>
         </div>
-    </form>
+    </form>}
 
     <!-- Addresses Modal -->
     <ion-modal #modal 

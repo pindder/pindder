@@ -14,7 +14,7 @@ import { User, UserSchema } from '../users/schemas/user.schema';
       { name: Measurement.name, schema: MeasurementSchema },
       { name: Design.name, schema: DesignSchema },
       { name: Client.name, schema: ClientSchema },
-      { name: User.name, schema: UserSchema }
+      { name: User.name, schema: UserSchema },
     ])
   ],
   controllers: [MeasurementController],

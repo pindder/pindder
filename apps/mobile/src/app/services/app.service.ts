@@ -206,4 +206,8 @@ export class AppService {
   deleteAccount(): Observable<IResponse<any>> {
     return this.http.get<IResponse<any>>(`${environment.apiUrl}/`);
   }
+
+  logout(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/auth/logout`);
+  }
 }

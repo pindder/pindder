@@ -245,8 +245,10 @@ export class OrderService {
         const userId = new Types.ObjectId(user.sub);
         conditions.push({
           $or: [
-            { 'clientRecord._id': userId },
-            { 'tailorRecord._id': userId },
+            { 'clientRecord._id': new Types.ObjectId(userId) },
+            { 'tailorRecord._id': new Types.ObjectId(userId) },
+            { client: new Types.ObjectId(userId) },
+            { tailor: new Types.ObjectId(userId) }
           ],
         });
       }

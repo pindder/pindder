@@ -6,7 +6,9 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: User.name, schema: UserSchema }])],
+  imports: [MongooseModule.forFeature([
+    { name: User.name, schema: UserSchema },
+  ])],
   controllers: [UserController],
   providers: [UserService, JwtService],
   exports: [MongooseModule],

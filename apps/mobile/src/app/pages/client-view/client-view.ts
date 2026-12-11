@@ -45,6 +45,7 @@ export class ClientView implements ViewWillEnter{
 
   client!: IClient;
   client_id!: string;
+  isLoading = false;
   genders: string[] = Object.keys(Gender);
   canDismiss = signal<boolean>(false);
   presentingElement!: HTMLElement | null;
@@ -171,12 +172,17 @@ export class ClientView implements ViewWillEnter{
   }
 
   submit() {
+    this.isLoading = true;
     this.clientService.updateClient(this.client._id!, this.client).subscribe({
       next: (res: IResponse<any>) => {
         this.client = res.data;
+        this.isLoading = false;
+        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);
+        this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
   }
