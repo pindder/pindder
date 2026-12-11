@@ -17,7 +17,6 @@ import { Admin } from '../admins/schemas/admin.schema';
 import { ReferralsService } from '../referrals/referrals.service';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { StripeService } from '../payments/stripe.service';
-import { de } from 'zod/v4/locales';
 // import { ConfigService } from '@nestjs/config';
 
 @Injectable()
