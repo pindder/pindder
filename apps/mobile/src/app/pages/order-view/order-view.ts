@@ -17,7 +17,17 @@ import { FormsModule } from '@angular/forms';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { addIcons } from 'ionicons';
-import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline, calendarNumberOutline, checkmarkCircleOutline, closeCircleOutline, shareSocialOutline, copyOutline, arrowBackOutline, closeOutline } from 'ionicons/icons';
+import { ellipse, gridOutline, bagHandleOutline, peopleOutline, 
+  colorPaletteOutline, personOutline, calendarNumberOutline, 
+  checkmarkCircleOutline, closeCircleOutline, shareSocialOutline, 
+  copyOutline, arrowBackOutline, closeOutline, walletOutline, pricetagsOutline, 
+  attachOutline,
+  cashOutline,
+  cardOutline,
+  storefrontOutline,
+  chevronDownOutline,
+  chevronForwardOutline,
+  chevronBackOutline} from 'ionicons/icons';
 import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 import { ErrorSheet } from '../../components/error-sheet/error-sheet';
 
@@ -34,7 +44,16 @@ addIcons({
   'close-circle-outline': closeCircleOutline,
   'share-social-outline': shareSocialOutline,
   'copy-outline': copyOutline,
-  'arrow-back-outline': arrowBackOutline
+  'arrow-back-outline': arrowBackOutline,
+  'wallet-outline': walletOutline,
+  'pricetags-outline': pricetagsOutline,
+  'attach-outline': attachOutline,
+  'cash-outline': cashOutline,
+  'card-outline': cardOutline,
+  'storefront-outline': storefrontOutline,
+  'chevron-down-outline': chevronDownOutline,
+  'chevron-forward-outline': chevronForwardOutline,
+  'chevron-back-outline': chevronBackOutline
 });
 
 @Component({
