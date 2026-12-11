@@ -1,12 +1,13 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { IonTitle, IonHeader, IonToolbar, IonButtons, 
   IonBackButton, IonContent, ViewWillEnter, IonGrid, 
   IonRow, IonCol, ModalController,
   IonSearchbar, IonInfiniteScrollContent, IonInfiniteScroll, 
-  InfiniteScrollCustomEvent, IonSpinner } from "@ionic/angular";
+  InfiniteScrollCustomEvent, IonSpinner, 
+  IonModal} from "@ionic/angular";
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DataTypes, IDesign, IResponse } from '@pindder/contracts';
+import { DataTypes, IDesign, IProfile, IResponse } from '@pindder/contracts';
 import { EmptyState } from '../../components/empty-state/empty-state';
 import { ListCard } from '../../components/list-card/list-card';
 import { Router } from '@angular/router';
@@ -17,6 +18,8 @@ import { AppService } from '../../services/app.service';
 import { AsyncPipe } from '@angular/common';
 import { addIcons } from 'ionicons';
 import { addOutline, callOutline, checkmarkOutline, chevronBackOutline, chevronExpandOutline, chevronForwardOutline, closeOutline, createOutline, ellipse, globeOutline, logoInstagram, logoLinkedin, logoWhatsapp, logoX, mailOutline, trashOutline } from 'ionicons/icons';
+import { TokenService } from '../../services/token.service';
+import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 
 addIcons({
   'checkmark-outline': checkmarkOutline,
@@ -41,14 +44,16 @@ addIcons({
   selector: 'app-designs',
   imports: [IonSpinner, IonInfiniteScroll, IonInfiniteScrollContent, IonCol, IonRow, IonContent, IonBackButton, IonButtons,
     IonToolbar, IonHeader, IonTitle, EmptyState, ListCard,
-    IonGrid, IonRow, PrimaryButton, IonSearchbar, AsyncPipe
-  ],
+    IonGrid, IonRow, PrimaryButton, IonSearchbar, AsyncPipe, SuccessSheet, IonModal],
   templateUrl: './designs.html',
   styleUrl: './designs.css',
 })
 export class Designs implements ViewWillEnter, OnInit{
+  @ViewChild('infoModal') infoModal!: IonModal;
+
   private designService = inject(DesignService);
   private appService = inject(AppService);
+  private tokenService = inject(TokenService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
   private modalCtrl = inject(ModalController);
@@ -60,12 +65,13 @@ export class Designs implements ViewWillEnter, OnInit{
   page = 1;
   limit = 20;
   hasMoreData = false;
+  profile!: IProfile;
 
   ionViewWillEnter(): void {
     this.fetchDesigns();
   }
 
-  ngOnInit(): void {
+  async ngOnInit() {
     this.designs$ = this.appService.createSearchStream<IDesign>(
       this.searchSubject,
       (query) => this.designService.searchDesign(query).pipe(
@@ -95,6 +101,12 @@ export class Designs implements ViewWillEnter, OnInit{
       shareReplay(1), // 👈 Share execution across multiple async pipe subscriptions
       tap(() => this.cdr.markForCheck()) // Force change detection on data emit
     );
+
+    const profile = await this.tokenService.getProfile();
+
+    if(profile) {
+      this.profile = JSON.parse(profile);
+    }
   }
 
   gotoStyle(style_id: string) {
@@ -132,6 +144,11 @@ export class Designs implements ViewWillEnter, OnInit{
   }
 
   async openNewDesignModal() {
+    if(!this.profile.catalogUrl) {
+      this.infoModal.present();
+      return;
+    }
+
     const modal = await this.modalCtrl.create({
       component: NewDesign
     });

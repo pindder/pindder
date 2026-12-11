@@ -158,7 +158,15 @@ export class Settings implements ViewWillEnter, OnInit {
     this.tokenService.clearToken();
     // START THE REAL-TIME STREAM IMMEDIATELY
     this.sseService.disconnectAllEventSources();
-    this.router.navigate(['/auth'], { replaceUrl: true });
+    this.appService.logout().subscribe({
+      next: (res: any) => {
+        // console.log(res);
+        this.router.navigate(['/auth'], { replaceUrl: true });
+      },
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+      }
+    });
   }
 
   deleteAccount() {
@@ -167,7 +175,15 @@ export class Settings implements ViewWillEnter, OnInit {
         console.log(response.data);
         this.tokenService.clearToken()
         this.sseService.disconnectAllEventSources();
-        this.router.navigate(['/auth'], { replaceUrl: true });
+        this.appService.logout().subscribe({
+          next: (res: any) => {
+            console.log(res);
+            this.router.navigate(['/auth'], { replaceUrl: true });
+          },
+          error: (error: HttpErrorResponse) => {
+            console.log(error);
+          }
+        });
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);

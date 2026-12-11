@@ -68,4 +68,22 @@
     loadingSpinner="bubbles"
     loadingText="processing..."></ion-infinite-scroll-content>
   </ion-infinite-scroll>}
+
+  <!-- Modal information-->
+  <ion-modal #infoModal 
+  [initialBreakpoint]="0.35" 
+  [breakpoints]="[0.35]" 
+  (didDismiss)="infoModal.isOpen = false"
+  >
+      <ng-template>
+          <ion-content>
+              <app-success-sheet
+              [title]="'Information'"
+              [icon]="'information-circle-outline'"
+              [content]="'Kindly complete your brand profile setup, to create clients.'"
+              (exit)="infoModal.isOpen = false"
+              ></app-success-sheet>
+          </ion-content>
+      </ng-template>
+  </ion-modal>
 </ion-content>

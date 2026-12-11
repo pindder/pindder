@@ -1,4 +1,4 @@
-@if(profile && profile.catalogUrl){
+@if(profile && profile.catalogUrl && profile.bankDetail!){
 <ion-card class="flex mx-3">
     <ion-card-content>
         <div class="flex flex-row items-center gap-2" lines="none">
@@ -29,8 +29,18 @@
             </ion-button>
             <ion-label>
                 <ion-text color="dark" class="text-lg font-semibold">Complete your profile</ion-text>
-                <ion-text class="text-sm block">Click on the icon to complete your profile</ion-text>
+                <ion-text class="text-sm block">Click the icon to proceed to account setup</ion-text>
             </ion-label>
+        </div>
+        <div class="p-2">
+            @if(!profile.catalogUrl){<ion-text class="text-sm text-gray-400 block">
+                <ion-icon [style]="{fontSize: '5px'}" color="dark" name="ellipse"></ion-icon> 
+                Setup your brand on pindder.
+            </ion-text>}
+            @if(!profile.bankDetail){<ion-text class="text-sm text-gray-400 block">
+                <ion-icon [style]="{fontSize: '5px'}" color="dark" name="ellipse"></ion-icon> 
+                Setup your account details.
+            </ion-text>}
         </div>
     </ion-card-content>
 </ion-card>

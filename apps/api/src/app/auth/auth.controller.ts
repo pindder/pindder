@@ -4,12 +4,15 @@ import {
   Controller,
   Post,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { CreateTailorDto } from '../tailors/dto/create-tailor.dto';
 import { IResponse, IVerification } from '@pindder/contracts';
+import { AuthGuard } from './auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -59,5 +62,11 @@ export class AuthController {
       res.msg = '';
       return 
     }
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('logout')
+  async logout(@Req() req: any) {
+    return this.authService.logout(req.user);
   }
 }

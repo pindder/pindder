@@ -233,17 +233,47 @@ export class DesignService {
     }
   }
 
-  async update(id: string, updateDesignDto: UpdateDesignDto) {
+  async update(id: string, updateDesignDto: UpdateDesignDto, user: any) {
     try {
+      let acct: Tailor | User | null;
+      let brnd: any;
+
+      if(user.acctType === AccountTypes.TAILOR || user.accountType === AccountTypes.TAILOR) {
+        const [brand, tailor] = await Promise.all([
+          this.brandModel.findOne({ admin: user.sub }).lean(),
+          this.tailorModel.findById(user.sub).select('fullname firstname lastname email countryCode tel accountType username').lean()
+        ]);
+
+        if(!tailor) {
+          throw new NotFoundException(`The designer account was not found!`);
+        }
+
+        if(!brand) {
+          throw new NotAcceptableException(`Create your brand on Pindder, to allow you create your styles!`);
+        }
+
+        acct = tailor;
+        brnd = brand;
+
+      } else if(user.accountType === AccountTypes.USER || user.acctType === AccountTypes.USER) {
+        acct = await this.userModel.findById(user._id).select('fullname firstname lastname email countryCode tel accountType username').lean();
+        if(!acct) {
+          throw new UnauthorizedException();
+        }
+      }
+
       const design = await this.designModel
       .findByIdAndUpdate(
         id,
-        updateDesignDto, 
+        { 
+          ...(user.acctType === AccountTypes.USER ? { client: acct! } : { tailor: acct! }),
+          brand: brnd, 
+          ...updateDesignDto 
+        }, 
         { upsert: true, returnDocument: 'after'}
       );
 
-      console.log('design', updateDesignDto);
-      const res: IResponse<any> = {
+      const res: IResponse<Design> = {
         statusCode: 200,
         msg: 'Style updated successfully',
         data: design
@@ -251,6 +281,7 @@ export class DesignService {
 
       return res;
     } catch(error: any) {
+      this.logger.error(error);
       throw new InternalServerErrorException(`${error}`);
     }
   }

@@ -2,12 +2,13 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { IonIcon, IonButton, IonLabel, IonCard, IonCardContent, IonText } from "@ionic/angular";
 import { IProfile } from '@pindder/contracts';
 import { addIcons } from 'ionicons';
-import { arrowRedoOutline, copyOutline, linkOutline } from 'ionicons/icons';
+import { arrowRedoOutline, copyOutline, ellipse, linkOutline } from 'ionicons/icons';
 
 addIcons({
   'arrow-redo-outline': arrowRedoOutline,
   'copy-outline': copyOutline,
-  'link-outline': linkOutline
+  'link-outline': linkOutline,
+  'ellipse': ellipse
 })
 
 @Component({

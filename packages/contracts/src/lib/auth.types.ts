@@ -43,6 +43,8 @@ export interface IProfile {
   status?: string;
   currentBalance?: number;
   referralCode?: string;
+  bankDetail?: any;
+  sub?: any;  
   subscription?: any;
   profileImg?: string;
   roles?: string[];

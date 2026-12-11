@@ -88,6 +88,7 @@ export class Premium implements ViewWillEnter{
     if(Capacitor.isNativePlatform()) {
       this.modal.present();
     } else {
+      // this.modal.present();
       this.createCheckoutSession(plan_id);
     }
   }

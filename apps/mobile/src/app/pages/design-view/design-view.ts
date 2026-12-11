@@ -201,6 +201,7 @@ export class DesignView implements ViewWillEnter, OnInit{
   }
 
   submit() {
+    this.isLoading = true;
     this.design.colors = [];
 
     this.selectedColors.forEach((color: IColors) => {
@@ -215,11 +216,14 @@ export class DesignView implements ViewWillEnter, OnInit{
     this.designService.updateDesign(this.design._id!, this.design).subscribe({
       next: (res: IResponse<any>) => {
         this.design = res.data;
+        this.isLoading = false;
+        this.cdr.markForCheck();
         this.presentToast(res.msg, 'primary', 'top');
       },
       error: (error: HttpErrorResponse) => {
-        console.log(error);
-        this.presentToast(error.error.msg, 'danger', 'bottom');
+        this.isLoading = false;
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.cdr.markForCheck();
       }
     });
   }

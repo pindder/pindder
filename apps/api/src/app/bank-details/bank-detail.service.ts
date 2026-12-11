@@ -47,7 +47,13 @@ export class BankDetailService {
 
       await newBank.save();
       
-      const updated = await this.tailorModel.findByIdAndUpdate(tailor._id, { $set: { bankDetail: newBank._id } });
+      const updated = await this.tailorModel.findByIdAndUpdate(
+        tailor._id, 
+        { $set: 
+          { bankDetail: newBank._id } 
+        }, 
+        { returnDocument: 'after', upsert: true}
+      );
 
       this.eventEmitter.emit('stream.profile.update', updated);
       this.eventEmitter.emit('subaccount.create', {tailor: tailor, accountDetail: newBank, bank: bank});

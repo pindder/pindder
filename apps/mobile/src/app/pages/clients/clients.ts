@@ -1,9 +1,9 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { IonTitle, IonHeader, IonToolbar, IonButtons, IonBackButton, IonList, IonContent,
   IonSearchbar, ModalController, IonInfiniteScroll,
   IonInfiniteScrollContent,
   InfiniteScrollCustomEvent, IonSpinner, 
-  ToastController} from "@ionic/angular";
+  ToastController, IonModal } from "@ionic/angular";
 import { DataTypes, IClient, IProfile, IResponse } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -18,6 +18,7 @@ import { EmptyState } from '../../components/empty-state/empty-state';
 import { addIcons } from 'ionicons';
 import { addOutline, chevronBackOutline, ellipse, trashOutline } from 'ionicons/icons';
 import { TokenService } from '../../services/token.service';
+import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 
 addIcons({
   'chevron-back-outline': chevronBackOutline,
@@ -28,7 +29,7 @@ addIcons({
 
 @Component({
   selector: 'app-clients',
-  imports: [IonSpinner, 
+  imports: [IonModal, IonSpinner,
     IonSearchbar,
     IonList,
     IonContent,
@@ -43,12 +44,13 @@ addIcons({
     PrimaryButton,
     EmptyState,
     IonInfiniteScroll,
-    IonInfiniteScrollContent
-  ],
+    IonInfiniteScrollContent, SuccessSheet],
   templateUrl: './clients.html',
   styleUrl: './clients.css',
 })
 export class Clients implements ViewWillEnter, OnInit{
+  @ViewChild('infoModal') infoModal!: IonModal;
+
   private clientService = inject(ClientService);
   private appService = inject(AppService);
   private tokenService = inject(TokenService);
@@ -144,7 +146,7 @@ export class Clients implements ViewWillEnter, OnInit{
         this.presentToast(error.error.message, 'danger', 'bottom');
         return of([]); // Return empty array on error to keep stream alive
       }),
-      tap((clients) => {
+      tap(() => {
         this.isLoading = false;
         // console.log(clients);     
       })
@@ -161,6 +163,11 @@ export class Clients implements ViewWillEnter, OnInit{
   }
 
   async openNewClientModal() {
+    if(!this.profile.catalogUrl) {
+      this.infoModal.present();
+      return;
+    }
+
     const modal = await this.modalCtrl.create({
       component: NewClient, // Standalone modal component for searching clients
       componentProps: {
