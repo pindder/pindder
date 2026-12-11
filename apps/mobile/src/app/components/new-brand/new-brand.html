@@ -149,12 +149,12 @@
         <!-- } -->
 
         <div class="p-3">
-        <lib-button
-            [buttonText]="'Save'"
-            [icon]="'save-outline'"
-            [disabled]="!brand().name || !brand().country || !brand().tel || !brand().countryCode"
-            (action)="submit()"
-        ></lib-button>
+            <lib-button
+                [buttonText]="'Save'"
+                [icon]="'save-outline'"
+                [disabled]="!brand().name || !brand().country || !brand().tel || !brand().countryCode"
+                (action)="submit()"
+            ></lib-button>
         </div>
     </form>}
 
@@ -253,13 +253,21 @@
                 </ion-item>
             </ion-list>
 
-            <div class="p-2">
-            <app-primary-button
-            [buttonText]="'Save'" 
-            (click)="submitBankDetail()" 
-            [disabled]="!bankDetail.accountName || !bankDetail.accountNo || !bankDetail.bankName"
-            icon="save-outline"
-            ></app-primary-button>
+            <div class="flex flex-col gap-2 p-2">
+                @if(bankDetail._id){
+                <lib-button
+                [buttonText]="'Delete'"
+                [icon]="'trash-outline'"
+                [fill]="'outline'"
+                [color]="'danger'"
+                (action)="presentDeleteAccountAlert()"
+                ></lib-button>}
+                <app-primary-button
+                [buttonText]="'Save'" 
+                (click)="submitBankDetail()" 
+                [disabled]="!bankDetail.accountName || !bankDetail.accountNo || !bankDetail.bankName"
+                icon="save-outline"
+                ></app-primary-button>
             </div>
             </form>
         </ion-content>
@@ -323,10 +331,10 @@
 
     @if (isLoading) {
     <div
-    class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 backdrop-blur-[1px]"
+    class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
     >
         <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
-        <span class="mt-2 text-sm text-gray-600">Loading...</span>
+        <span class="mt-2 text-sm text-gray-[#F1641D]">Loading...</span>
     </div>
     }
 <!-- </ion-content> -->

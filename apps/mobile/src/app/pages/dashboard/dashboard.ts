@@ -1,7 +1,7 @@
 import { DragDropModule } from '@angular/cdk/drag-drop';
-import { ChangeDetectorRef, Component, EnvironmentInjector, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, EnvironmentInjector, inject, signal, ViewChild } from '@angular/core';
 import { IonContent, IonFabButton, IonFab, IonIcon, IonList, IonActionSheet,
-  ViewWillEnter, ModalController, ToastController, IonSpinner } from "@ionic/angular";
+  ViewWillEnter, ModalController, ToastController, IonSpinner, IonModal } from "@ionic/angular";
 import { ReferralBlock } from "../../components/referral-block/referral-block";
 import { DataTile } from "../../components/data-tile/data-tile";
 import { NotificationTile } from "../../components/notification-tile/notification-tile";
@@ -19,6 +19,7 @@ import { EarningsCard } from '../../components/earnings-card/earnings-card';
 import { Share } from '@capacitor/share';
 import { addIcons } from 'ionicons';
 import { addOutline, alarmOutline, bagAddOutline, bagCheckOutline, bagRemoveOutline, colorPaletteOutline, hourglassOutline, notificationsOffOutline, personAddOutline, timeOutline } from 'ionicons/icons';
+import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 
 addIcons({
   'hourglass-outline': hourglassOutline,
@@ -35,7 +36,7 @@ addIcons({
 
 @Component({
   selector: 'app-dashboard',
-  imports: [
+  imports: [IonModal,
     IonSpinner,
     IonActionSheet,
     IonList,
@@ -48,13 +49,14 @@ addIcons({
     DataTile,
     NotificationTile,
     ProfileCard,
-    EmptyState, 
-    EarningsCard
-  ],
+    EmptyState,
+    EarningsCard, SuccessSheet],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
 export class Dashboard implements ViewWillEnter{
+  @ViewChild('infoModal') infoModal!: IonModal;
+
   private notificationService = inject(NotificationService);
   private sseService = inject(SseService);
 
@@ -78,9 +80,10 @@ export class Dashboard implements ViewWillEnter{
       icon: 'person-add-outline',
       handler: async () => {
         if(!this.profile.catalogUrl) {
+          this.infoModal.present();
           return;
         }
-        
+
         const modal = await this.modalCtrl.create({
           component: NewClient,
         });
@@ -97,6 +100,7 @@ export class Dashboard implements ViewWillEnter{
       icon: 'color-palette-outline',
       handler: async () => {
         if(!this.profile.catalogUrl) {
+          this.infoModal.present();
           return;
         }
 
@@ -112,6 +116,7 @@ export class Dashboard implements ViewWillEnter{
       icon: 'bag-add-outline',
       handler: async () => {
         if(!this.profile.bankDetail) {
+          this.infoModal.present();
           return;
         }
 

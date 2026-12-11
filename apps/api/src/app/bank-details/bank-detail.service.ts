@@ -166,13 +166,23 @@ export class BankDetailService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string, user: any) {
     try { 
       const bankDetail = await this.bankModel.findByIdAndDelete(id);
 
       if(!bankDetail) {
         throw new NotFoundException(`The provided account was not found!`);
       }
+
+      const updated = await this.tailorModel.findByIdAndUpdate(
+        user.sub, 
+        { $set: 
+          { bankDetail: null } 
+        }, 
+        { returnDocument: 'after', upsert: true}
+      );
+
+      this.eventEmitter.emit('stream.profile.update', updated);
 
       const res: IResponse<any> = {
         statusCode: 200,

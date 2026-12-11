@@ -327,6 +327,25 @@ export class NewBrand implements OnInit{
     this.openNewAddressModal()
   }
 
+  deleteAccount() {
+    this.isLoading = true;
+    this.appService.deleteBankDetail(this.profile.bankDetail ?? this.bankDetail._id).subscribe({
+      next: (res: IResponse<any>) => {
+        // console.log(res);
+        this.isLoading = false;
+        this.modalController.dismiss();
+        this.presentToast(res.msg, 'primary', 'top');
+        this.cdr.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        // console.log(error);
+        this.isLoading = false;
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.cdr.markForCheck();
+      }
+    })
+  }
+
   async presentToast(
     msg: string,
     color: 'danger' | 'light' | 'dark' | 'success' | 'primary' | 'secondary', 
@@ -340,13 +359,14 @@ export class NewBrand implements OnInit{
       animated: true,
     });
 
+    this.isLoading = false;
     await toast.present();
   }
 
-  async presentDeleteAlert(address: IAddress) {
+  async presentDeleteAlert(data: IAddress) {
     const alert = await this.alertCtrl.create({
-      header: `Delete Account Detail`,
-      message: `Are you sure you want to delete this address?`,
+      header: `Confirm Action`,
+      message: `Are you sure you want to delete this information?`,
       buttons: [
         {
           text: 'Cancel',
@@ -356,7 +376,29 @@ export class NewBrand implements OnInit{
           text: 'Delete',
           role: 'confirm',
           handler: () => {
-            this.deleteAddress(address);
+            this.deleteAddress(data);
+          }
+        }
+      ]
+    });
+
+    await alert.present();
+  }
+
+  async presentDeleteAccountAlert() {
+    const alert = await this.alertCtrl.create({
+      header: `Confirm Action`,
+      message: `Are you sure you want to delete this information?`,
+      buttons: [
+        {
+          text: 'Cancel',
+          role: 'cancel'
+        },
+        {
+          text: 'Delete',
+          role: 'confirm',
+          handler: () => {
+            this.deleteAccount();
           }
         }
       ]
@@ -366,6 +408,7 @@ export class NewBrand implements OnInit{
   }
 
   deleteAddress(address: IAddress) {
+    this.isLoading = true;
     if(!address._id) {
       return;
     }

@@ -3,7 +3,8 @@ import { IonTitle, IonHeader, IonToolbar, IonButtons, IonBackButton, IonList, Io
   IonSearchbar, ModalController, IonInfiniteScroll,
   IonInfiniteScrollContent,
   InfiniteScrollCustomEvent, IonSpinner, 
-  ToastController, IonModal } from "@ionic/angular";
+  ToastController, IonModal, IonRefresher, IonRefresherContent, 
+  RefresherCustomEvent} from "@ionic/angular";
 import { DataTypes, IClient, IProfile, IResponse } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -29,7 +30,7 @@ addIcons({
 
 @Component({
   selector: 'app-clients',
-  imports: [IonModal, IonSpinner,
+  imports: [IonRefresherContent, IonRefresher, IonModal, IonSpinner,
     IonSearchbar,
     IonList,
     IonContent,
@@ -111,6 +112,10 @@ export class Clients implements ViewWillEnter, OnInit{
     );
   }
 
+  handleRefresh(event: RefresherCustomEvent) {
+    this.fetchClients(event);
+  }
+
   async presentToast(
     msg: string,
     color: 'danger' | 'light' | 'dark' | 'success' | 'primary' | 'secondary', 
@@ -127,7 +132,7 @@ export class Clients implements ViewWillEnter, OnInit{
     await toast.present();
   }
 
-  fetchClients() {
+  fetchClients(refersher?: RefresherCustomEvent) {
     this.isLoading = true;
     this.clients$ = of([]);
 
@@ -151,6 +156,11 @@ export class Clients implements ViewWillEnter, OnInit{
         // console.log(clients);     
       })
     );
+
+    if(refersher) {
+      refersher.target.complete();
+    }
+
     this.cdr.markForCheck();
   }
 

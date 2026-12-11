@@ -14,6 +14,10 @@
     </ion-toolbar>
   </ion-header>
 
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
   <!-- Search bar-->
   <ion-searchbar 
     placeholder="Search by name, email, phone..." 
@@ -71,8 +75,8 @@
 
   <!-- Modal information-->
   <ion-modal #infoModal 
-  [initialBreakpoint]="0.35" 
-  [breakpoints]="[0.35]" 
+  [initialBreakpoint]="0.4" 
+  [breakpoints]="[0.4]" 
   (didDismiss)="infoModal.isOpen = false"
   >
       <ng-template>

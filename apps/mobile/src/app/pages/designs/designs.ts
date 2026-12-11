@@ -4,7 +4,8 @@ import { IonTitle, IonHeader, IonToolbar, IonButtons,
   IonRow, IonCol, ModalController,
   IonSearchbar, IonInfiniteScrollContent, IonInfiniteScroll, 
   InfiniteScrollCustomEvent, IonSpinner, 
-  IonModal} from "@ionic/angular";
+  IonModal,
+  RefresherCustomEvent, IonRefresherContent, IonRefresher } from "@ionic/angular";
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DataTypes, IDesign, IProfile, IResponse } from '@pindder/contracts';
@@ -42,7 +43,7 @@ addIcons({
 
 @Component({
   selector: 'app-designs',
-  imports: [IonSpinner, IonInfiniteScroll, IonInfiniteScrollContent, IonCol, IonRow, IonContent, IonBackButton, IonButtons,
+  imports: [IonRefresher, IonRefresherContent, IonSpinner, IonInfiniteScroll, IonInfiniteScrollContent, IonCol, IonRow, IonContent, IonBackButton, IonButtons,
     IonToolbar, IonHeader, IonTitle, EmptyState, ListCard,
     IonGrid, IonRow, PrimaryButton, IonSearchbar, AsyncPipe, SuccessSheet, IonModal],
   templateUrl: './designs.html',
@@ -113,7 +114,11 @@ export class Designs implements ViewWillEnter, OnInit{
     this.router.navigate(['app/styles/', style_id]);
   }
 
-  fetchDesigns() {
+  handleRefresh(event: RefresherCustomEvent) {
+    this.fetchDesigns(event);
+  }
+
+  fetchDesigns(refersher?: RefresherCustomEvent) {
     this.isLoading = true;
     this.designs$ = this.designService.fetchDesigns(this.page, this.limit)
     .pipe(
@@ -132,6 +137,11 @@ export class Designs implements ViewWillEnter, OnInit{
         // console.log(styles);
       })
     );
+    
+    if(refersher) {
+      refersher.target.complete();
+    }
+
     this.cdr.markForCheck();
   }
 

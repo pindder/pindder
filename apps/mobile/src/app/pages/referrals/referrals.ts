@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { IonBackButton, IonNote, IonButtons, IonCard, IonCardContent, 
   IonContent, IonHeader, IonIcon, IonText, IonTitle, IonToolbar, 
   IonGrid, IonRow, IonCol, IonLabel, IonItem, IonList, IonListHeader, 
@@ -12,18 +12,20 @@ import { AppService } from '../../services/app.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Share } from '@capacitor/share';
 import { FormsModule } from '@angular/forms';
-import { Payout } from '../../components/payout/payout';
+import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 
 @Component({
   imports: [IonModal, IonList, IonCol,
     IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
     IonContent, IonCard, IonCardContent, IonCard, IonText, IonIcon,
     IonGrid, IonRow, IonLabel, IonItem, IonListHeader, PrimaryButton,
-    IonNote, FormsModule, Payout],
+    IonNote, FormsModule, SuccessSheet],
   templateUrl: './referrals.html',
   styleUrl: './referrals.css',
 })
 export class Referrals implements OnInit{
+  @ViewChild('modal') modal!: IonModal;
+  
   private tokenService = inject(TokenService);
   private appService = inject(AppService);
   private cdr = inject(ChangeDetectorRef);
@@ -106,6 +108,6 @@ export class Referrals implements OnInit{
   }
 
   dismissModal() {
-    return;
+    this.modal.dismiss();
   }
 }

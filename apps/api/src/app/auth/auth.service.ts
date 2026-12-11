@@ -17,6 +17,7 @@ import { Admin } from '../admins/schemas/admin.schema';
 import { ReferralsService } from '../referrals/referrals.service';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { StripeService } from '../payments/stripe.service';
+import { de } from 'zod/v4/locales';
 // import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -349,7 +350,7 @@ export class AuthService {
 
   async logout(user: any) {
     try {
-      let acct: Tailor | User | null;
+      let acct: Tailor | User | null = null;
 
       if(user.acctType === AccountTypes.TAILOR) {
         acct = await this.tailorModel.findById(user.sub);
@@ -363,7 +364,13 @@ export class AuthService {
 
       const deleted_token = await this.sharedService.invalidateToken(acct._id.toString());
 
-      return deleted_token;
+      const res: IResponse<any> = {
+        statusCode: 200,
+        msg: 'Logout successful',
+        data: deleted_token
+      };
+
+      return res;
     } catch(error: any) {
       this.logger.error(error);
       throw new InternalServerErrorException(error);

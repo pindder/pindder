@@ -199,12 +199,16 @@ export class AppService {
     return this.http.get<any[]>(`${environment.apiUrl}/payment/flw/banks`);
   }
 
+  deleteBankDetail(id: string): Observable<IResponse<any>> {
+    return this.http.delete<IResponse<any>>(`${environment.apiUrl}/banks/${id}`);
+  }
+
   getReferrals(): Observable<IResponse<any>> {
     return this.http.get<IResponse<any>>(`${environment.apiUrl}/referrals`);
   }
 
   deleteAccount(): Observable<IResponse<any>> {
-    return this.http.get<IResponse<any>>(`${environment.apiUrl}/`);
+    return this.http.get<IResponse<any>>(`${environment.apiUrl}/auth/`);
   }
 
   logout(): Observable<any> {

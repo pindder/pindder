@@ -54,7 +54,7 @@ export class BankDetailController {
 
   @UseGuards(AuthGuard)
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.bankDetailService.remove(id);
+  remove(@Param('id') id: string, @Req() req: any) {
+    return this.bankDetailService.remove(id, req.user);
   }
 }

@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { IonHeader, IonToolbar, IonContent, IonList, IonItem, IonInput, ViewWillEnter, IonSelect, IonSelectOption, IonButtons, IonTitle, IonBackButton, IonSpinner, IonActionSheet, IonLabel, ModalController, IonNote, IonIcon, IonText, IonSearchbar, IonModal } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonContent, IonList, IonItem, IonInput, ViewWillEnter, IonSelect, IonSelectOption, IonButtons, IonTitle, IonBackButton, IonSpinner, IonActionSheet, IonLabel, ModalController, IonNote, IonIcon, IonText, IonSearchbar, IonModal, RefresherCustomEvent, IonRefresherContent, IonRefresher } from '@ionic/angular';
 import { countries, Gender, IClient, ICountry, IResponse } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,7 +19,7 @@ addIcons({
 });
 
 @Component({
-  imports: [IonModal, IonSearchbar, IonText, IonIcon, 
+  imports: [IonRefresher, IonRefresherContent, IonModal, IonSearchbar, IonText, IonIcon, 
     IonActionSheet, IonSpinner, IonButtons,
     IonBackButton, IonTitle,
     IonContent, IonHeader, IonToolbar,
@@ -45,7 +45,7 @@ export class ClientView implements ViewWillEnter{
 
   client!: IClient;
   client_id!: string;
-  isLoading = false;
+  isLoading = true;
   genders: string[] = Object.keys(Gender);
   canDismiss = signal<boolean>(false);
   presentingElement!: HTMLElement | null;
@@ -111,7 +111,12 @@ export class ClientView implements ViewWillEnter{
     this.selectedCountry = country;
   }
 
-  fetchClient() {
+  handleRefresh(event: RefresherCustomEvent) {
+    this.fetchClient(event);
+  }
+
+  fetchClient(refresher?: RefresherCustomEvent) {
+    this.isLoading = true;
     this.clientService.fetchClient(this.client_id).subscribe({
       next: (res: IResponse<any>) => {
         this.client = res.data;
@@ -124,12 +129,19 @@ export class ClientView implements ViewWillEnter{
         }
         
         //console.log(res.data);
+        this.isLoading = false;
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
-        console.log(error)
+        console.log(error);
+        this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
+
+    if(refresher) {
+      refresher.target.complete();
+    }
   }
 
   async openActionSheet() {

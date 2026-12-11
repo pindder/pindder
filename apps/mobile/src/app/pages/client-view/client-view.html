@@ -18,6 +18,10 @@
         </ion-toolbar>
     </ion-header>
 
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+
     @if(client){
         <form id="editClientForm" #editClientForm="ngForm" (ngSubmit)="submit()" class="">
             <ion-list [inset]="true">
@@ -122,15 +126,10 @@
             icon="save-outline"
             ></app-primary-button>
         </div>
-    }@else {
-        <!-- Optional Loading Spinner -->
-        <div class="spinner">
-            <ion-spinner color="primary" name="crescent"></ion-spinner>
-        </div>
     }
 
     <!-- Spinner overlay -->
-    @if (isLoading) {
+    @if(isLoading) {
         <div
         class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
         >
