@@ -13,6 +13,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Share } from '@capacitor/share';
 import { FormsModule } from '@angular/forms';
 import { SuccessSheet } from '../../components/success-sheet/success-sheet';
+import { addIcons } from 'ionicons';
+import { walletOutline } from 'ionicons/icons';
+
+addIcons({
+  'wallet-outline': walletOutline,
+});
 
 @Component({
   imports: [IonModal, IonList, IonCol,
@@ -25,7 +31,7 @@ import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 })
 export class Referrals implements OnInit{
   @ViewChild('modal') modal!: IonModal;
-  
+
   private tokenService = inject(TokenService);
   private appService = inject(AppService);
   private cdr = inject(ChangeDetectorRef);
