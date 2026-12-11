@@ -1,5 +1,12 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { IonButton, IonIcon } from "@ionic/angular";
+import { addIcons } from 'ionicons';
+import { saveOutline, trashOutline } from 'ionicons/icons';
+
+addIcons({
+  'save-outline': saveOutline,
+  'trash-outline': trashOutline,
+});
 
 @Component({
   selector: 'lib-button',

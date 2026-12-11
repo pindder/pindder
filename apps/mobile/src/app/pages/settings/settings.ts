@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton, IonButtons, 
   ViewWillEnter,
-  AlertController
+  AlertController,
+  ToastController
 } from '@ionic/angular';
 import { ProfileCard } from "../../components/profile-card/profile-card";
 import { TokenService } from '../../services/token.service';
@@ -41,6 +42,7 @@ export class Settings implements ViewWillEnter, OnInit {
   private appService = inject(AppService);
   private cdr = inject(ChangeDetectorRef);
   private alertCtrl = inject(AlertController);
+  private toastCtrl = inject(ToastController);
 
   settingsItems!: SettingsSection[];
   profile = signal<IProfile>({
@@ -154,17 +156,34 @@ export class Settings implements ViewWillEnter, OnInit {
     $event();
   }
 
+  async presentToast(
+    msg: string,
+    color: 'danger' | 'light' | 'dark' | 'success' | 'primary' | 'secondary', 
+    position: 'top' | 'middle' | 'bottom'
+  ) {
+    const toast = await this.toastCtrl.create({
+      message: msg,
+      duration: 5000,
+      position: position,
+      color: color,
+      animated: true,
+    });
+
+    await toast.present();
+  }
+
   logout() {
-    this.tokenService.clearToken();
     // START THE REAL-TIME STREAM IMMEDIATELY
-    this.sseService.disconnectAllEventSources();
     this.appService.logout().subscribe({
       next: (res: any) => {
-        // console.log(res);
+        console.log(res.msg);
+        this.tokenService.clearToken();
+        this.sseService.disconnectAllEventSources();
         this.router.navigate(['/auth'], { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {
-        console.log(error);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.router.navigate(['/auth'], { replaceUrl: true });
       }
     });
   }
@@ -172,21 +191,14 @@ export class Settings implements ViewWillEnter, OnInit {
   deleteAccount() {
     this.appService.deleteAccount().subscribe({
       next: (response: IResponse<any>) => {
-        console.log(response.data);
         this.tokenService.clearToken()
         this.sseService.disconnectAllEventSources();
-        this.appService.logout().subscribe({
-          next: (res: any) => {
-            console.log(res);
-            this.router.navigate(['/auth'], { replaceUrl: true });
-          },
-          error: (error: HttpErrorResponse) => {
-            console.log(error);
-          }
-        });
+        console.log(response.msg);
+        this.router.navigate(['/auth'], { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {
-        console.log(error);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.router.navigate(['/auth'], { replaceUrl: true });
       }
     })
   }

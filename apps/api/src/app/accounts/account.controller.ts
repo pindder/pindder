@@ -56,8 +56,9 @@ export class AccountController {
     return this.accountService.update(id, data);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.accountService.remove(id);
+  @UseGuards(AuthGuard)
+  @Delete()
+  remove(@Req() req: any) {
+    return this.accountService.remove(req.user);
   }
 }

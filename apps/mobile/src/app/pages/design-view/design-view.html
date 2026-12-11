@@ -29,7 +29,12 @@
         <ion-toolbar color="light">
             <ion-title size="large">style</ion-title>
         </ion-toolbar>
-    </ion-header>}
+    </ion-header>
+
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+    }
 
     @if(design){
         <!-- <div class="p-3 image-grid"> -->

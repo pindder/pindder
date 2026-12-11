@@ -3,7 +3,8 @@ import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel,
   IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonTitle, 
   IonToolbar, IonContent, IonItemOption, ModalController, IonBackButton, IonNote, 
   ToastController, IonModal, IonItemGroup, IonItemDivider, AlertController, IonSelect, 
-  IonSelectOption, IonSpinner, IonText } from "@ionic/angular";
+  IonSelectOption, IonSpinner, IonText, IonRefresherContent, IonRefresher, 
+  RefresherCustomEvent} from "@ionic/angular";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IOrderWithPayment, IPayment, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
@@ -38,7 +39,7 @@ addIcons({
 
 @Component({
   selector: 'app-order-view',
-  imports: [IonText, IonSpinner,
+  imports: [IonRefresher, IonRefresherContent, IonText, IonSpinner,
     IonHeader, IonItemOptions, IonLabel, IonItemSliding,
     IonIcon, IonItem, IonList, IonButtons,
     IonTitle, IonToolbar, IonContent, IonItemOption, IonBackButton,
@@ -104,7 +105,11 @@ export class OrderView implements ViewWillEnter, OnInit{
     }
   }
 
-  fetchOrder() {
+  handleRefresh(event: RefresherCustomEvent) {
+    this.fetchOrder(event);
+  }
+
+  fetchOrder(refresher?: RefresherCustomEvent) {
     this.isLoading.set(true);
     this.orderService.fetchOrder(this.client_id).subscribe({
       next: (res: IResponse<IOrderWithPayment>) => {
@@ -120,7 +125,11 @@ export class OrderView implements ViewWillEnter, OnInit{
         console.log(error);
         this.isLoading.set(false);
       }
-    })
+    });
+
+    if(refresher) {
+      refresher.target.complete();
+    }
   }
 
   async sharePaymentLink() {

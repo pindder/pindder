@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, inject, Input, OnInit, signal } from '@angular/core';
-import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonAlert, ViewWillEnter, IonInput, IonTextarea, IonSelect, IonList, IonSelectOption, IonItem, IonActionSheet, IonToggle, ModalController, ToastController, IonLabel, IonListHeader, IonNote, IonSpinner } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonAlert, ViewWillEnter, IonInput, IonTextarea, IonSelect, IonList, IonSelectOption, IonItem, IonActionSheet, IonToggle, ModalController, ToastController, IonLabel, IonListHeader, IonNote, IonSpinner, IonRefresherContent, IonRefresher, RefresherCustomEvent } from '@ionic/angular';
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -21,7 +21,7 @@ addIcons({
 });
 
 @Component({
-  imports: [IonSpinner, IonToggle, IonActionSheet, IonList, IonTextarea, IonInput, IonAlert, IonIcon, IonButton,
+  imports: [IonRefresher, IonRefresherContent, IonSpinner, IonToggle, IonActionSheet, IonList, IonTextarea, IonInput, IonAlert, IonIcon, IonButton,
     IonHeader, IonToolbar, IonButtons, IonBackButton,
     IonTitle, IonContent, IonSelect, IonSelectOption, FormsModule, IonItem,
     IonTitle, IonContent, IonSelect, IonSelectOption, FormsModule, PrimaryButton, IonLabel, IonListHeader, IonNote],
@@ -73,7 +73,7 @@ export class DesignView implements ViewWillEnter, OnInit{
   dataTypes = Object.keys(DataTypes);
   designTypes = Object.keys(DesignTypes);
   sizes = Object.keys(Sizes);
-  isLoading = false;
+  isLoading = true;
 
   ionViewWillEnter(): void {
     this.fetchColors();
@@ -173,7 +173,11 @@ export class DesignView implements ViewWillEnter, OnInit{
     return brightness > 180 ? '#000000' : '#FFFFFF';
   }
 
-  fetchDesign() {
+  handleRefresh(event: RefresherCustomEvent) {
+    this.fetchDesign(event);
+  }
+
+  fetchDesign(refresher?: RefresherCustomEvent) {
     this.isLoading = true;
     this.designService.fetchDesign(this.style_id()).subscribe({
       next: (res) => {
@@ -190,6 +194,10 @@ export class DesignView implements ViewWillEnter, OnInit{
         this.isLoading = false;
       }
     })
+
+    if(refresher) {
+      refresher.target.complete()
+    }
   }
 
   async openActionSheet() {

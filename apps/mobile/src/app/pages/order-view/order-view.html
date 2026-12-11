@@ -8,14 +8,19 @@
     </ion-toolbar>
 </ion-header>}
 
-@if(!isLoading() && order){
+@if(order){
 <ion-content color="light" [fullscreen]="true">
     @if(!isPreview){
     <ion-header collapse="condense">
         <ion-toolbar color="light">
             <ion-title size="large">Order</ion-title>
         </ion-toolbar>
-    </ion-header>}
+    </ion-header>
+
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+    }
 
     <!-- Order Status-->
     @if(order.status !== orderStatuses.CANCELLED){
@@ -369,8 +374,11 @@
 </ion-content>
 }@else if(isLoading()){
 <ion-content color="light" [fullscreen]="true">
-    <div class="spinner">
-        <ion-spinner color="primary" name="crescent"></ion-spinner>
+    <div
+        class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
+        >
+        <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+        <span class="mt-2 text-sm text-[#F1641D]">Loading...</span>
     </div>
 </ion-content>
 }
