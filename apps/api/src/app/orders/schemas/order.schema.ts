@@ -2,20 +2,27 @@ import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import mongoose, { Document, HydratedDocument, Types } from "mongoose";
 //import { Measurement } from "../../measurements/schemas/measurement.schema";
 import { DeliveryMethods, OrderStatus, PaymentMethods } from "@pindder/contracts";
-import { Client } from "../../clients/schemas/client.schema";
-import { User } from "../../users/schemas/user.schema";
 import { Tailor } from "../../tailors/schemas/tailor.schema";
 import { OrderStyleSnapshot } from "../../designs/schemas/design.schema";
 import { Address } from "../../addresses/schema/address.schema";
 
 export type OrderDocument = HydratedDocument<Order>;
+export type ClientRefModel = 'Client' | 'User';
 
 @Schema({ timestamps: true })
 export class Order extends Document{
     @Prop({ type: String, required: true, unique: true, index: true })
     orderId!: string;
 
-    @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Client || User })
+    @Prop({
+      type: String,
+      required: true,
+      enum: ['Client', 'User'],
+      default: 'Client'
+    })
+    clientModel!: ClientRefModel;
+
+    @Prop({ type: mongoose.Schema.Types.ObjectId, refPath: 'clientModel' })
     client!: Types.ObjectId;
 
     @Prop({ type: Object })
@@ -30,8 +37,8 @@ export class Order extends Document{
     @Prop({ type: () => [OrderStyleSnapshot], required: true })
     styles!: OrderStyleSnapshot[];
 
-    @Prop({ type: mongoose.Schema.Types.Date, required: true })
-    dueDate!: Date;
+    @Prop({ type: mongoose.Schema.Types.Date })
+    dueDate?: Date;
 
     @Prop({ type: String, required: true, enum: DeliveryMethods, default: DeliveryMethods.PICKUP })
     deliveryMethod!: string;

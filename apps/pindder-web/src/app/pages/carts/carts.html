@@ -1,0 +1,63 @@
+<div class="max-w-6xl mx-auto p-5">
+  @if(cartItems && cartItems.length > 0){
+  <ion-grid fixed>
+    <ion-row class="gap-5">
+      @for(design of cartItems; track design._id){
+      <ion-col size="12" size-sm="6" size-md="4">
+        <ion-card class="design-card shadow-md rounded-2xl overflow-hidden hover:translate-y-0.5 transition-[transform,box-shadow] duration-200 ease-in-out">
+          <div class="image-container w-100 h-[250px]">
+            <img [src]="design.images[0]" class="object-cover w-100 h-64" [alt]="design.name" />
+            <!-- <ion-badge class="category-badge">{{ design.category }}</ion-badge> -->
+          </div>
+          <ion-card-header>
+            <ion-card-title>{{ design.name }}</ion-card-title>
+            @if(design.amount !== null){
+              <ion-card-subtitle>&#x20A6; {{ design.amount.toLocaleString() }}</ion-card-subtitle>
+            }
+          </ion-card-header>
+          <ion-card-content>
+            <p>{{ design.description }}</p>
+            <ion-button 
+            fill="outline" 
+            [expand]="'block'" 
+            class="primary-text-btn ion-no-padding"
+            (click)="presentRemoveCartItemConfirmationAlert(design)"
+            >
+              Remove Item
+              <ion-icon name="close-outline" slot="start"></ion-icon>
+            </ion-button>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>}
+    </ion-row>
+  </ion-grid>
+
+  <div class="flex flex-col gap-4 py-5">
+    @if(hasBrand){
+    <lib-button
+    [buttonText]="'Checkout'"
+    [icon]="'card-outline'"
+    [iconPosition]="'start'"
+    [size]="'large'"
+    [fill]="'outline'"
+    (action)="checkout.emit()"
+    ></lib-button>}
+    <lib-button
+    [buttonText]="'Place Order'"
+    [icon]="'bag-outline'"
+    [iconPosition]="'start'"
+    [size]="'large'"
+    (action)="order.emit()"
+    ></lib-button>
+  </div>
+  }@else{
+    <div class="h-100 flex flex-col justify-center items-center">
+      <lib-empty-state
+      [icon]="'cart-outline'"
+      [title]="'No Items in Cart'"
+      [buttonText]="'Back to Catalog'"
+      (action)="hideCart.emit()"
+      ></lib-empty-state>
+    </div>
+  }
+</div>

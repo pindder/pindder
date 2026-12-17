@@ -1,5 +1,25 @@
-<lib-preview
-[order]="order"
-[isPreview]="isPreview"
-(makePayment)="initPayment()"
-></lib-preview>
+@if(!isPreview){
+<ion-header [translucent]="true"> 
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="/app/orders"></ion-back-button>
+        </ion-buttons>
+        <ion-title class="px-3">Order</ion-title>
+    </ion-toolbar>
+</ion-header>}
+
+@if(order){
+<ion-content color="light" [fullscreen]="true">
+    <lib-preview
+    [order]="order"
+    [isPreview]="isPreview"
+    [isGeneratingPaymentLink]="isGeneratingPaymentLink"
+    (makePayment)="initPayment()"
+    (cancelOrder)="cancelOrder()"
+    (updateStatus)="updateOrderStatus($event)"
+    (copyPaymentLink)="copyPaymentLinkToClipboard()"
+    (sharePaymentLink)="sharePaymentLink()"
+    (repeatOrder)="repeatOrder()"
+    (launchMeasurementModal)="openMeasurementModal()"
+    ></lib-preview>
+</ion-content>}

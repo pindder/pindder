@@ -14,7 +14,7 @@ export type SubscriptionDocument = HydratedDocument<Subscription>;
 })
 export class Subscription extends Document {
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Brand })
-    brand!: Types.ObjectId
+    brand!: Types.ObjectId | null;
 
     @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor })
     tailor!: Types.ObjectId;
@@ -24,6 +24,12 @@ export class Subscription extends Document {
 
     @Prop({ type: String, enum: SubscriptionStatus, default: SubscriptionStatus.none, required: true })
     status!: string;
+
+    @Prop({ type: String, required: false })
+    stripeSubId!: string | null;
+
+    @Prop({ type: Date })
+    expiresAt!: Date;
 
     @Prop({ type: Object })
     metadata?: Record<string, any>;

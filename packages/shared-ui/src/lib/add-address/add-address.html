@@ -1,0 +1,105 @@
+<ion-header>
+    <ion-toolbar>
+        <ion-title>{{ address._id ? 'Update' : 'New' }} Address</ion-title>
+        <ion-buttons slot="end">
+            <ion-button (click)="dismissModal()">
+                <ion-icon name="close-outline" color="primary" size="large"></ion-icon>
+            </ion-button>
+        </ion-buttons>
+    </ion-toolbar>
+</ion-header>
+<ion-content>
+  <form #loginForm="ngForm" (ngSubmit)="submitAddress.emit()" class="my-2">
+    <ion-list lines="full">
+      <ion-item>
+        <ion-input 
+        name="addressLine1"
+        type="text"
+        [(ngModel)]="address.addressLine1" 
+        label="Address Line 1" 
+        labelPlacement="stacked"
+        ></ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-input 
+          name="addressLine2"
+          type="text" 
+          label="Address Line 2 (optional)"
+          labelPlacement="stacked"  
+          [(ngModel)]="address.addressLine2"
+        ></ion-input>
+      </ion-item>
+
+      <ion-item button [detailIcon]="'chevron-expand'" (click)="modal.present()"  class="py-2">
+        <ion-label>{{ address.country ? address.country : 'Select Country' }}</ion-label>
+      </ion-item>
+
+      <ion-item>
+        <ion-input 
+          name="state"
+          label="State (optional)"
+          type="text" 
+          labelPlacement="stacked" 
+          [(ngModel)]="address.state"
+        ></ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-input 
+          name="city"
+          label="City (optional)"
+          type="text" 
+          labelPlacement="stacked" 
+          [(ngModel)]="address.city"
+        ></ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-input 
+          name="zipCode"
+          label="Zip code (optional)"
+          type="text" 
+          labelPlacement="stacked" 
+          [(ngModel)]="address.zipCode"
+        ></ion-input>
+      </ion-item>
+    </ion-list>
+
+    <div class="p-3">
+      <lib-button
+        [buttonText]="'Save'"
+        [icon]="'save-outline'"
+        [disabled]="!address.addressLine1 || !address.country"
+        (action)="submitAddress.emit()"
+      ></lib-button>
+    </div>
+  </form>
+
+  <ion-modal #modal [initialBreakpoint]="0.25" [breakpoints]="[0, 0.25, 0.5, 0.75]" [expandToScroll]="false">
+    <ng-template>
+      <ion-header>
+        <ion-searchbar 
+        placeholder="Search..."
+        [debounce]="250"
+        (ionInput)="onSearch($event)"
+        (ionClear)="resetCountries()"
+        (click)="modal.setCurrentBreakpoint(0.75)"
+        ></ion-searchbar>
+      </ion-header>
+      <ion-content>
+        <ion-list>
+        @for(country of filteredCountries; track country){<ion-item
+            button
+            (click)="selectCountry(country); modal.dismiss()">
+            <ion-label>{{ country.flag }} {{ country.code }}</ion-label>
+            </ion-item>
+            @if(countries.length === 0){
+            <ion-item>
+            <ion-label color="medium">No matches found</ion-label>
+            </ion-item>}}
+        </ion-list>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

@@ -12,6 +12,10 @@ $border-color: #E8E8E8;
   --background: #{$primary-gradient};
 }
 
+.lg-icon {
+  font-size: 28px;
+}
+
 .custom-header {
   --background: #ffffff;
   --color: #{$text-dark};
@@ -27,23 +31,6 @@ $border-color: #E8E8E8;
   max-width: 1200px; /* Slightly wider container to accommodate extra spacing */
   margin: 0 auto;
   padding: 16px;
-}
-
-.section-title {
-  margin-bottom: 1.5rem;
-
-  h2 {
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: $text-dark;
-    margin: 0 0 0.3rem 0;
-  }
-
-  p {
-    font-size: 0.95rem;
-    color: $text-muted;
-    margin: 0;
-  }
 }
 
 /* Design Card Styling */

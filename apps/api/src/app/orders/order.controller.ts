@@ -25,6 +25,11 @@ export class OrderController {
     return this.orderService.create(createOrderDto, req.user);
   }
 
+  @Post('user')
+  createUser(@Body() body: {order: CreateOrderDto, user: any}) {
+    return this.orderService.create(body.order, body.user);
+  }
+
   @UseGuards(AuthGuard)
   @Post(':id/quotes')
   postQuote(@Param('id') order_id: string, createQuoteDto: CreateQuoteDto) {

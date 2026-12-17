@@ -23,6 +23,10 @@
   --secondary-text-color: #00000080;
 }
 
+::-webkit-scrollbar {
+  display: none;           /* Chrome, Safari, Edge (WebKit/Blink) */
+}
+
 .bg-primary {
     background-color: #F1641D;
 }
@@ -38,7 +42,7 @@
   padding: 20px 10px; */
 
   max-width: 1200px;
-  margin: 20px auto;
+  margin: 0px auto;
   display: flex;
   flex-direction: column;
   justify-content: center;

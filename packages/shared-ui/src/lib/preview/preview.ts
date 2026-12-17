@@ -1,10 +1,9 @@
 import { Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
 import { IonList, IonItem, IonIcon, IonItemSliding, IonAvatar, IonLabel, 
-  IonItemOptions, ViewWillEnter, IonHeader, IonButtons, IonListHeader, IonTitle, 
-  IonToolbar, IonContent, IonItemOption, ModalController, IonBackButton, IonNote, 
+  IonItemOptions, ViewWillEnter, IonHeader, IonListHeader, IonTitle, 
+  IonToolbar, IonContent, IonItemOption, ModalController, IonNote, 
   ToastController, IonModal, IonItemGroup, IonItemDivider, AlertController, IonSelect, 
-  IonSelectOption 
-} from "@ionic/angular";
+  IonSelectOption, IonText, IonSpinner } from "@ionic/angular";
 import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IPayment, OrderStatus, PaymentMethods } from '@pindder/contracts';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,11 +12,11 @@ import { AppButton } from '../app-button/app-button';
 
 @Component({
   selector: 'lib-preview',
-  imports: [
+  imports: [IonSpinner, IonText, 
     IonHeader, IonItemOptions, IonLabel, IonAvatar, IonItemSliding,
-    IonIcon, IonItem, IonList, IonButtons, IonListHeader,
-    IonTitle, IonToolbar, IonContent, IonItemOption, IonBackButton,
-    IonToolbar, IonContent, IonItemOption, IonBackButton, DatePipe,
+    IonIcon, IonItem, IonList, IonListHeader,
+    IonTitle, IonToolbar, IonContent, IonItemOption,
+    IonToolbar, IonContent, IonItemOption, DatePipe,
     IonNote, IonModal, IonNote,
     IonItemGroup, TitleCasePipe, FormsModule,
     IonItemDivider, IonSelect, IonSelectOption,
@@ -30,10 +29,15 @@ export class Preview implements ViewWillEnter, OnInit{
     @Input() client_id!: string;
     @Input() order!: IOrderItem | any;
     @Input() isPreview = false;
+    @Input() isGeneratingPaymentLink = false;
     
     @Output() cancelOrder = new EventEmitter();
     @Output() launchMeasurementModal = new EventEmitter();
+    @Output() updateStatus = new EventEmitter<string>();
     @Output() makePayment = new EventEmitter();
+    @Output() copyPaymentLink = new EventEmitter();
+    @Output() sharePaymentLink = new EventEmitter();
+    @Output() repeatOrder = new EventEmitter();
     @Output() action = new EventEmitter();
 
     private modalCtrl = inject(ModalController);
@@ -61,27 +65,12 @@ export class Preview implements ViewWillEnter, OnInit{
 
     async ngOnInit() {
         try {
-        // Check if the current platform/browser supports sharing
-        const result = await Share.canShare();
-        this.isSharingSupported.set(result.value);
+            // Check if the current platform/browser supports sharing
+            const result = await Share.canShare();
+            this.isSharingSupported.set(result.value);
         } catch (error) {
-        console.error('Error checking share capability:', error);
-        this.isSharingSupported.set(false);
-        }
-    }
-
-    async sharePaymentLink(payment_link?: string) {
-        if (!this.isSharingSupported()) return;
-
-        try {
-        await Share.share({
-            title: 'Pindder: Order Payment!',
-            text: 'Hey, kindly complete your payment through the link.',
-            url: `${payment_link ?? this.payment[0].responsePayload.authorization_url}`, // The link you want to share
-            dialogTitle: 'Pindder payment', // Android only title for the popup
-        });
-        } catch (error) {
-        console.error('Error sharing:', error);
+            console.error('Error checking share capability:', error);
+            this.isSharingSupported.set(false);
         }
     }
 
@@ -93,37 +82,17 @@ export class Preview implements ViewWillEnter, OnInit{
         return;
     }
 
-    async copyPaymentLinkToClipboard(): Promise<void> {
-        try {
-        await navigator.clipboard.writeText(this.payment[0].responsePayload.authorization_url);
-        await this.showToast('Payment link copied to clipboard!');
-        } catch (err) {
-        await this.showToast('Failed to copy link. Please copy manually.');
-        console.log(err);
-        }
-    }
-
-    private async showToast(message: string): Promise<void> {
-        const toast = await this.toastCtrl.create({
-        message,
-        duration: 2000,
-        position: 'bottom',
-        color: 'dark'
-        });
-        await toast.present();
-    }
-
     async presentDeleteAlert() {
         const alert = await this.alertCtrl.create({
-        header: `Delete Order`,
-        message: `Are you sure you want to delete this ${DataTypes.ORDER}?`,
+        header: `Cancel Order`,
+        message: `Are you sure you want to cancel this ${DataTypes.ORDER}?`,
         buttons: [
             {
             text: 'Cancel',
             role: 'cancel'
             },
             {
-            text: 'Delete',
+            text: 'Proceed',
             role: 'confirm',
             handler: () => {
                 this.cancelOrder.emit();
@@ -155,10 +124,6 @@ export class Preview implements ViewWillEnter, OnInit{
         await toast.present();
     }
 
-    async openMeasurementModal() {
-        this.launchMeasurementModal.emit()
-    }
-
     async viewStyleDetail(style: IOrderStyle) {
         this.selectedStyle = style;
         //console.log(this.selectedStyle);
@@ -175,11 +140,11 @@ export class Preview implements ViewWillEnter, OnInit{
         return brightness > 180 ? '#000000' : '#FFFFFF';
     }
 
-    updateOrderStatus() {
-        return;
-    }
-
-    repeatOrder() {
-        return;
+    updateOrderStatus(status: string) {
+        if(status === this.orderStatuses.CANCELLED) {
+            this.presentDeleteAlert()
+        } else {
+            this.updateStatus.emit(status)
+        }
     }
 }

@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
+import { ModalController, ToastController } from '@ionic/angular';
 import { AuthService } from '../../services/auth.service';
-import { Registration } from '@pindder/shared-ui';
-import { countries, TailorReg } from '@pindder/contracts';
+import { Registration, SearchCountry } from '@pindder/shared-ui';
+import { countries, ICountry, TailorReg } from '@pindder/contracts';
 
 @Component({
   selector: 'app-sign-up',
@@ -16,6 +16,7 @@ export class SignUp {
   private authService = inject(AuthService);
   private router = inject(Router);
   private toastController = inject(ToastController);
+  private modalCtrl = inject(ModalController);
   private cdr = inject(ChangeDetectorRef);
 
   countries = countries;
@@ -45,6 +46,25 @@ export class SignUp {
     });
 
     await toast.present();
+  }
+
+  async openCountriesModal() {
+    const modal = await this.modalCtrl.create({
+      component: SearchCountry,
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data) {
+      this.selectCountry(data);
+    }
+  }
+
+  selectCountry(country: ICountry) {
+    this.registrationData.countryCode = country.code;
+    this.cdr.markForCheck();
   }
 
   toLogin() {

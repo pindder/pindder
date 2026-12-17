@@ -1,175 +1,24 @@
 import { Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
-import { CreateSubscriptionDto } from './dto/create-subscription.dto';
 import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Subscription } from './schemas/subscription.schema';
 import { Model } from 'mongoose';
-import { PaymentService } from '../payments/payment.service';
-import { IResponse, PaymentStatus, PaymentTypes, SubscriptionStatus } from '@pindder/contracts';
-import { generateCode } from '../shared/helpers';
+import { AccountStatus, IResponse, SubscriptionStatus } from '@pindder/contracts';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Plan } from '../plans/schema/plan.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
-import { Payment } from '../payments/schemas/payment.schema';
-import { AssignSubscriptionDto } from './dto/assign-subscription.dto';
+import Stripe from 'stripe';
 
 @Injectable()
 export class SubscriptionService {
   private readonly logger = new Logger(SubscriptionService.name);
 
   constructor(
-    private readonly paymentService: PaymentService,
     @InjectModel(Subscription.name) private readonly subscriptionModel: Model<Subscription>,
     @InjectModel(Plan.name) private readonly planModel: Model<Plan>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
-    @InjectModel(Payment.name) private paymentModel: Model<Payment>,
     private readonly eventEmitter: EventEmitter2
   ) {}
-
-  async assignSubscription(assignSubscriptionDto: AssignSubscriptionDto, activity?: string) {
-    try {
-      let selected_plan; 
-
-      if(assignSubscriptionDto.plan_id) {
-        selected_plan = await this.planModel.findById(assignSubscriptionDto.plan_id);
-      } else {
-        selected_plan = await this.planModel.findOne({ free: true });
-      }
-
-      if(!selected_plan) {
-        throw new NotFoundException(`Plan not found!`);
-      }
-
-      const tailor = await this.tailorModel.findById(assignSubscriptionDto.user_id);
-
-      if(!tailor) {
-        throw new NotFoundException(`Tailor not found!`);
-      }
-
-      let subscription;
-      subscription = await this.subscriptionModel.findOne({ 'tailor._id': tailor._id });
-
-      if(subscription) {
-        subscription.plan = selected_plan;
-        subscription.status = SubscriptionStatus.active;
-        
-        await subscription.save()
-
-      } else {
-        subscription = await this.subscriptionModel.create({
-          tailor: tailor._id,
-          plan: selected_plan,
-          status: SubscriptionStatus.active,
-        });
-
-        await subscription.save();
-
-      }
-
-      this.eventEmitter.emit('account.subscription.assigned', { user: tailor, sub: subscription });
-
-      const res: IResponse<any> = {
-        statusCode: 200,
-        msg: `${subscription.plan.name} subscription activated for ${tailor.fullname}`,
-        data: subscription
-      }
-
-      return res;
-    } catch(error: any) {
-      this.logger.error(error);
-      throw new InternalServerErrorException(error);
-    }
-  }
-
-  async create(createSubscriptionDto: CreateSubscriptionDto, user: any) {
-    const res: IResponse<any> = {
-      statusCode: 200,
-      msg: '',
-    };
-
-    try {
-      const idempotencyKey = generateCode(12);
-      const userDoc = await this.tailorModel.findById(user.sub);
-      
-      if(!userDoc) {
-        throw new NotFoundException('Account not found.');
-      }
-
-      const acct = userDoc.toObject();
-      const planDoc = await this.planModel.findOne({ plan_id: createSubscriptionDto.plan_id });
-      
-      if(!planDoc) {
-        throw new NotFoundException('Plan not found.');
-      }
-
-      const plan = planDoc.toObject();
-      const subscription = await this.subscriptionModel.findOne({ 'tailor._id': user.sub });
-
-      if(!subscription) {
-        const newSubscription = await this.subscriptionModel.create({
-          tailor: acct._id,
-          plan: plan,
-          status: SubscriptionStatus.none,
-        });
-
-        res.data = await this.subscribe(
-          {...createSubscriptionDto, idempotencyKey: idempotencyKey }, 
-          acct, plan.amount, 
-          newSubscription._id.toString()
-        );
-
-        return res;
-      }
-      
-      if(subscription.status === SubscriptionStatus.active) {
-        this.logger.log(`User already has an active subscription:`, subscription);
-        res.msg = `User already has an active subscription`;
-        return res;
-      }
-
-      await this.paymentModel.updateMany({ 
-        $and: [
-          { paymentType: PaymentTypes.SUBSCRIPTION },
-          { 'tailor._id': acct._id },
-          { status: PaymentStatus.PROCESSING },
-          { subscription: subscription._id }
-        ]
-      }, { $set: { status: PaymentStatus.ABANDONED }});
-
-      res.data = await this.subscribe(
-        {...createSubscriptionDto, idempotencyKey: idempotencyKey },  
-        acct, plan.amount, 
-        subscription._id.toString()
-      );
-
-      return res;
-    } catch(error: any) {
-      this.logger.error('Failed to create Paystack plan', error.response?.data);
-      throw new InternalServerErrorException(error);
-    }
-  }
-
-  async subscribe(createSubscriptionDto: CreateSubscriptionDto, acct: any, amount: number, sub_id?: string) {
-    const response = await this.paymentService
-      .processSubscription(
-        {
-          ...createSubscriptionDto, 
-          amount: amount,           
-          idempotencyKey: createSubscriptionDto.idempotencyKey,
-          plan_code: createSubscriptionDto.plan_code
-        }, 
-        acct,
-        sub_id
-      );
-
-    const res: IResponse<any> = {
-      statusCode: 200,
-      msg: 'Checkout Url',
-      data: response
-    };
-
-    return res;
-  }
 
   async findAll() {
     try {
@@ -212,7 +61,7 @@ export class SubscriptionService {
     }
   }
 
-  async findOne(id: string): Promise<Subscription | null> {
+  async findOne(id: string) {
     try {
       const subscription = await this.subscriptionModel
       .findOne({ 
@@ -220,13 +69,32 @@ export class SubscriptionService {
           { tailor: id },
         ]
       })
-      .populate('tailor')
+      .populate('tailor', 'firstname lastname fullname email referralCode status username')
       .populate('brand')
+      .select('plan')
+      .lean()
       .exec();
 
-      return subscription;
+      if(!subscription) {
+        throw new NotFoundException(``);
+      }
+
+      const plan = await this.planModel.findOne({ 'metadata.product.id': subscription.plan.product });
+
+      if(!plan) {
+        throw new NotFoundException(``);
+      }
+
+      const res: IResponse<any> = {
+        statusCode: 200,
+        msg: 'Your active subscription',
+        data: {...subscription, plan: plan},
+      };
+
+      return res;
     } catch(error: any) {
-      return error;
+      this.logger.error(error);
+      throw new InternalServerErrorException(error);
     }
   }
 
@@ -238,46 +106,138 @@ export class SubscriptionService {
     return `This action removes a #${id} subscription`;
   }
 
-  @OnEvent('subscription.payment.successful')
-  async handleSubscriptionFulfilled(payload: {
-    email: string;
-    amount: number;
-    reference: string;
-    subscriptionCode: string;
-    metadata: any;
-  }) {
-    this.logger.log(`Processing successful subscription payment for ${payload.email}`);
-    
-    const subscription = await this.subscriptionModel.findOne({ plan: payload.metadata.plan });
+  @OnEvent('customer.subscription.created')
+  async handleSubscriptionCreated(subscription: Stripe.CustomerSubscriptionCreatedEvent) {
+    try {
+      const sub = subscription.data.object;
 
-    if(!subscription) {
-      this.logger.error(`Subscription not found!`);
+      const tailor = await this.tailorModel.findOne({ stripeCustomerId: sub.customer.toString() });
+
+      if(!tailor) {
+        this.logger.log(`The specified user with the stripe_customer_id ${sub.customer} was not found in the DB:`);
+        return;
+      }
+
+      const periodEndSec = sub.items.data.at(-1)?.current_period_end;
+      const expiresAt = periodEndSec ? new Date(periodEndSec * 1000) : undefined;
+
+      const updated = await this.subscriptionModel.findOneAndUpdate(
+        { tailor: tailor._id },
+        {
+          $set: {
+            status: sub.status,
+            brand: tailor.brand?.toString(),
+            plan: sub.items.data.at(-1)?.plan,
+            stripeSubId: sub.id,
+            expiresAt: sub.items.data.at(-1)?.current_period_end,
+            ...(expiresAt ? { expiresAt } : {}),
+            'metadata.lastEventId': subscription.id,
+            'metadata.lastEventType': subscription.type,
+            'metadata.data': sub
+          },
+          $setOnInsert: {
+            tailor: tailor._id,
+            brand: tailor.brand
+          },
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
+
+      this.logger.log(`New subscription created for user with id ${tailor._id}::`, updated._id);
+
+      this.eventEmitter.emit('account.subscription.assigned', { user: tailor, sub: updated});
+      // this.eventEmitter.emit('subscription.created.sendmail', { tailor: tailor, subscription: subscription });
+
+      return;
+    } catch(error: any) {
+      this.logger.error(error);
       return;
     }
-
-    subscription.metadata = payload.metadata;
-    subscription.status = SubscriptionStatus.active;
-
-    await subscription.save();
-    return;
   }
 
-  @OnEvent('account.subscription.assign')
-  async handleSubscriptionAssignment(payload: {
-    user: Tailor
+  @OnEvent('customer.subscription.deleted')
+  async handleSubscriptionDeleted(payload: {
+    subscription: Stripe.CustomerSubscriptionDeletedEvent,
+    stripe_customer_id: string
   }) {
-    // Handle subscription assignment logic
     try {
-      await this.assignSubscription({ user_id: payload.user._id.toString() });
-      this.logger.log('EVENT_LOG:', {
-        type: 'Subscription Assigned',
-        account: payload.user
+      const tailor = await this.tailorModel
+      .findOne({ 
+        stripeCustomerId: payload.stripe_customer_id, 
+        status: { $ne: AccountStatus.DELETED }
       });
 
+      if(!tailor) {
+        this.logger.log(`The tailor with stripe_customer_id ${payload.stripe_customer_id} was not found in the DB;`);
+        return;
+      }
+
+      const subscription = await this.subscriptionModel
+      .findOneAndUpdate(
+        { 
+          stripeSubId : payload.subscription.id, 
+          status: { $ne: SubscriptionStatus.deleted } 
+        },
+        { $set: {
+          status: SubscriptionStatus.deleted,
+          metadata: payload.subscription
+        }},
+        { upsert: true, returnDocument: 'after' }
+      );
+
+      this.logger.log(`Subscription with id ${subscription._id} has been cancelled.`);
+
+      this.eventEmitter.emit('subscription.cancelled.sendmail', { tailor: tailor, subscription: subscription });
+      this.eventEmitter.emit('account.assign.starter.package', tailor._id.toString());
+
       return;
-    } catch(error: unknown) {
-      this.logger.error('EVENT_LOG:', error);
+    } catch(error: any) {
+      this.logger.error(error);
       return;
+    }
+  }
+
+  @OnEvent('account.assign.starter.package')
+  async assignStarterPackage(user_id: string) {
+    try {
+      const plan = await this.planModel.findOne({ free: true });
+
+      if(!plan) {
+        throw new NotFoundException(`Plan not found!`);
+      }
+
+      const tailor = await this.tailorModel.findById(user_id);
+
+      if(!tailor) {
+        throw new NotFoundException(`Tailor not found!`);
+      }
+
+      const subscription = await this.subscriptionModel
+      .findOneAndUpdate(
+        { 'tailor._id': tailor._id },
+        {
+          $set: {
+            status: 'active',
+            plan: plan,
+            expiresAt: null,
+          },
+          $setOnInsert: {
+            stripeSubId: null,
+            tailor: tailor._id,
+            brand: tailor.brand
+          },
+        },
+        {
+          upsert: true,
+          new: true,
+          returnDocument: 'after'
+        },
+      );
+
+      this.eventEmitter.emit('account.subscription.assigned', { user: tailor, sub: subscription });
+    } catch(error: any) {
+      this.logger.error(error);
+      throw new InternalServerErrorException(error);
     }
   }
 
@@ -289,32 +249,5 @@ export class SubscriptionService {
       { upsert: true, returnDocument: 'after'}
     );
     this.eventEmitter.emit('stream.profile.update', updated);
-  }
-
-  @OnEvent('account.subscription.cancel')
-  async handleSubscriptionCancellation(payload: {
-    user: Tailor
-  }) {
-    // Handle subscription cancellation logic
-    try {
-      const subscription = await this.subscriptionModel.findOne({ tailor: payload.user._id });
-
-      if(!subscription) {
-        this.logger.error(`Subscription not found for user ${payload.user.email}`);
-        return;
-      }
-
-      subscription.status = SubscriptionStatus.cancelled;
-      await subscription.save();
-
-      this.logger.log('EVENT_LOG:', {
-        type: 'Subscription Cancelled',
-        account: payload.user
-      });
-      return;
-    } catch(error: unknown) {
-      this.logger.error('EVENT_LOG:', error);
-      return;
-    }
   }
 }

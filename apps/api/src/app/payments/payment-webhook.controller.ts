@@ -1,10 +1,9 @@
-import { BadRequestException, Body, Controller, Headers, HttpCode, HttpStatus, Logger, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Controller, Headers, HttpCode, HttpStatus, Logger, Post, type RawBodyRequest, Req, Res, UnauthorizedException } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import Stripe from 'stripe';
-import { StripeService } from './stripe.service';
 import { catchError, firstValueFrom, throwError } from 'rxjs';
 import { HttpService } from '@nestjs/axios';
 import { AxiosError } from 'axios';
@@ -18,12 +17,11 @@ export class PaymentWebhookController {
     private stripe: Stripe;
     private logger = new Logger(PaymentWebhookController.name);
     private secretKey = this.configService.get<string>('PAYSTACK_SECRET_KEY');
-    private stripe_secretKey = this.configService.getOrThrow<string>('STRIPE_SECRET_KEY');
+    private stripe_signing_secret = this.configService.getOrThrow<string>('STRIPE_WEBHOOK_SIGN_SECRET');
 
     constructor(
         private readonly configService: ConfigService,
         private readonly eventEmitter: EventEmitter2,
-        private readonly stripeService: StripeService,
         private readonly http: HttpService,
         @InjectModel(Transaction.name) private readonly transactionModel: Model<Transaction>,
     ) {
@@ -48,7 +46,7 @@ export class PaymentWebhookController {
 
     @Post('paystack')
     @HttpCode(HttpStatus.OK)
-    async handleWebhook(
+    async handlePaystackWebhook(
         @Req() req: Request, @Res() res: Response,
         @Headers('x-paystack-signature') signature: string
     ) {
@@ -71,19 +69,19 @@ export class PaymentWebhookController {
         // 3. Handle specific event types
         switch (event.event) {
             case 'charge.success':
-                await this.handleSuccessfulCharge(event.data);
+                this.eventEmitter.emit(event.event, event.data);
                 break;
             
             case 'subscription.create':
-                await this.handleSubscriptionCreated(event.data);
+                this.eventEmitter.emit(event.event, event.data);
                 break;
 
             case 'invoice.create':
-                await this.handleSuccessfulRenewal(event.data);
+                this.eventEmitter.emit(event.event, event.data);
                 break;
 
             case 'invoice.payment_failed':
-                await this.handleFailedRenewal(event.data);
+                this.eventEmitter.emit(event.event, event.data);
                 break;
 
             default:
@@ -91,69 +89,25 @@ export class PaymentWebhookController {
         }
     }
 
-    @Post('paystack/webhook/register')
-    async registerPaystackWebhook(@Body() body: any) {
-        return await this.stripeService.registerWebhookEndpoint(body);
-    }
-
-    private async handleSuccessfulCharge(data: any) {
-        const metadata = data.metadata || {};
-        
-        // Check if this payment belongs to an Order or a Subscription package
-        if (metadata.type === 'subscription' || data.plan) {
-        // Dispatch an internal event for subscriptions
-        this.eventEmitter.emit('subscription.payment.successful', {
-            email: data.customer.email,
-            amount: data.amount,
-            reference: data.reference,
-            planCode: data.plan?.plan_code || metadata.plan_code,
-            subscriptionCode: data.subscription_code,
-            metadata: metadata,
-        });
-        } else {
-        // Dispatch an internal event for standard orders
-        this.eventEmitter.emit('order.payment.successful', {
-            reference: data.reference,
-            amount: data.amount,
-            metadata: metadata,
-        });
-        }
-    }
-
-    private async handleSubscriptionCreated(data: any) {
-        // Optional: track when a recurring subscription is officially initialized
-        this.logger.log(`Subscription created: ${data.subscription_code}`);
-    }
-
-    private async handleFailedRenewal(data: any) {
-        // Renewal failed (e.g., expired card, insufficient funds)
-        this.logger.log(`Subscription renewal failed: ${data.subscription_code}`);
-    }
-
-    private async handleSuccessfulRenewal(data: any) {
-        // Sent 3 days before a renewal charge attempt is due
-        this.logger.log(`Upcoming renewal invoice for customer: ${data.customer.email}`);
-    }
-
     @Post('stripe')
     async handleStripeWebhook(
         @Headers('stripe-signature') signature: string,
-        @Req() req: Request,
+        @Req() req: RawBodyRequest<Request>,
         @Res() res: Response,
     ) {
         let event: Stripe.Event;
 
         try {
-            // req.body is injected automatically because rawBody: true was set in main.ts
-            if (!req.body) {
+            if (!req.rawBody) {
                 return res.status(HttpStatus.BAD_REQUEST).send('Webhook Error: Missing raw body');
             }
 
             event = this.stripe.webhooks.constructEvent(
-                req.body,
+                req.rawBody,
                 signature,
-                this.stripe_secretKey,
+                this.stripe_signing_secret,
             );
+
         } catch (err: any) {
             this.logger.error(`⚠️ Webhook signature verification failed: ${err.message}`);
             return res.status(HttpStatus.BAD_REQUEST).send(`Webhook Error: ${err.message}`);
@@ -167,14 +121,14 @@ export class PaymentWebhookController {
             case 'payment_intent.succeeded': {
                 const paymentIntent = event.data.object as Stripe.PaymentIntent;
                 console.log(`💰 PaymentIntent for ${paymentIntent.amount} succeeded! ID: ${paymentIntent.id}`);
-                // TODO: Update your MongoDB order status here
+                this.eventEmitter.emit(event.type, event)
                 break;
             }
 
             case 'checkout.session.completed': {
                 const session = event.data.object as Stripe.Checkout.Session;
-                this.logger.log(`🛍️ Checkout Session completed! ID: ${session.id}`);
-                // TODO: Fulfill digital goods or save customer reference
+                this.logger.log(`🛍️ Checkout Session completed! ID: ${session.id}`, event);
+                this.eventEmitter.emit(event.type, event)
                 break;
             }
 
@@ -184,21 +138,21 @@ export class PaymentWebhookController {
             case 'customer.subscription.created': {
                 const subscription = event.data.object as Stripe.Subscription;
                 this.logger.log(`📦 Subscription created: ${subscription.id} for customer ${subscription.customer}`);
-                // TODO: Save subscription record & status ('active' or 'trialing') in MongoDB
+                this.eventEmitter.emit(event.type, event)
                 break;
             }
 
             case 'customer.subscription.updated': {
                 const subscription = event.data.object as Stripe.Subscription;
                 this.logger.log(`🔄 Subscription updated: ${subscription.id}. Status: ${subscription.status}`);
-                // TODO: Update subscription status, plan tier, or current period end in MongoDB
+                this.eventEmitter.emit(event.type, event)
                 break;
             }
 
             case 'customer.subscription.deleted': {
                 const subscription = event.data.object as Stripe.Subscription;
                 this.logger.log(`❌ Subscription canceled/ended: ${subscription.id}`);
-                // TODO: Revoke user access / downgrade account in MongoDB
+                this.eventEmitter.emit(event.type, event)
                 break;
             }
 
@@ -210,7 +164,7 @@ export class PaymentWebhookController {
                 // If this invoice is for a subscription renewal
                 if ('subscription' in invoice && invoice.subscription) {
                     console.log(`💰 Subscription renewal payment succeeded for invoice: ${invoice.id}`);
-                    // TODO: Extend user access period in MongoDB
+                    this.eventEmitter.emit(event.type, event)
                 }
                 break;
             }
@@ -218,8 +172,8 @@ export class PaymentWebhookController {
             case 'invoice.payment_failed': {
                 const invoice = event.data.object as Stripe.Invoice;
                 if ('subscription' in invoice && invoice.subscription) {
-                console.log(`⚠️ Subscription payment failed for invoice: ${invoice.id}`);
-                // TODO: Notify user via email (using Resend) or flag account as 'past_due'
+                    console.log(`⚠️ Subscription payment failed for invoice: ${invoice.id}`);
+                    this.eventEmitter.emit(event.type, event)
                 }
                 break;
             }
@@ -270,11 +224,6 @@ export class PaymentWebhookController {
         return res.status(HttpStatus.OK).json({ received: true });
     }
 
-    @Post('stripe/webhook/register')
-    async registerStripeWebhook(@Body() body: any) {
-        return await this.stripeService.registerWebhookEndpoint(body);
-    }
-
     @Post('flw')
     @HttpCode(200)
     async handleFlwWebhook(
@@ -302,10 +251,10 @@ export class PaymentWebhookController {
 
         switch (event.toLowerCase()) {
             case 'charge.completed':
-                this.eventEmitter.emit('order.payment.successful', { tx_ref: txRef });
+                this.eventEmitter.emit(event.event, event.payload);
                 break;
             case 'charge.failed':
-                this.eventEmitter.emit('order.payment.failed', { tx_ref: txRef });
+                this.eventEmitter.emit(event.event, event.payload);
                 break;
             default:
                 this.logger.warn(`Unhandled Flutterwave event type: ${event}`);
@@ -394,72 +343,4 @@ export class PaymentWebhookController {
         this.eventEmitter.emit('order.payment.successful', { tx_ref: txRef });
         return { received: true };
     }
-
-    @Post('flw/webhook/register')
-    async registerFlwWebhook(@Body() body: any) {
-        return await this.stripeService.registerWebhookEndpoint(body);
-    }
-
-    // Order payment related events
-    @OnEvent('order.payment.successful')
-    async handleOrderPaymentSuccessful(data: any) {
-        this.logger.log(`Handling successful order payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('order.payment.failed')
-    async handleOrderPaymentFailed(data: any) {
-        this.logger.log(`Handling failed order payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('order.payment.refunded')
-    async handleOrderPaymentRefunded(data: any) {
-        this.logger.log(`Handling refunded order payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('order.payment.chargeback')
-    async handleOrderPaymentChargeback(data: any) {
-        this.logger.log(`Handling chargeback for order payment tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('order.payment.dispute')
-    async handleOrderPaymentDispute(data: any) {
-        this.logger.log(`Handling dispute for order payment tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('order.payment.updated')
-    async handleOrderPaymentUpdated(data: any) {
-        this.logger.log(`Handling updated order payment for tx_ref=${data.tx_ref}`);
-    }
-
-    // Subscription-related events
-    @OnEvent('subscription.payment.failed')
-    async handleSubscriptionPaymentFailed(data: any) {
-        this.logger.log(`Handling failed subscription payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('subscription.payment.renewal')
-    async handleSubscriptionPaymentRenewal(data: any) {
-        this.logger.log(`Handling subscription renewal payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('subscription.payment.expired')
-    async handleSubscriptionPaymentExpired(data: any) {
-        this.logger.log(`Handling expired subscription payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('subscription.payment.canceled')
-    async handleSubscriptionPaymentCanceled(data: any) {
-        this.logger.log(`Handling canceled subscription payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('subscription.payment.updated')
-    async handleSubscriptionPaymentUpdated(data: any) {
-        this.logger.log(`Handling updated subscription payment for tx_ref=${data.tx_ref}`);
-    }
-
-    @OnEvent('subscription.payment.successful')
-    async handleSubscriptionPaymentSuccessful(data: any) {
-        this.logger.log(`Handling successful subscription payment for tx_ref=${data.tx_ref}`);
-    }
-
 }

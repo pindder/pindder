@@ -2,7 +2,7 @@
   <ion-avatar aria-hidden="true" slot="start">
     @if(profile.profileImg){
       <div (click)="launchProfile()">
-          <img class="w-12 h-12 rounded-full" [src]="profile.profileImg" alt="profile-pic" />
+          <img class="w-12 h-12 object-cover rounded-full" [src]="profile.profileImg" alt="profile-pic" />
       </div>
     }@else{
       <div 

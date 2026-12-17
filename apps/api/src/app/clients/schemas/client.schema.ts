@@ -44,6 +44,9 @@ export class Client extends Document {
 
     @Prop({ type: String, ref: () => User })
     user?: string;
+
+    @Prop({ type: String })
+    stripeCustomerId?: string;
 }
 
 export const ClientSchema = SchemaFactory.createForClass(Client);

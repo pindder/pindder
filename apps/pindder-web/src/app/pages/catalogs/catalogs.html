@@ -1,100 +1,131 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="custom-header">
-    @if(catalog){<ion-title class="px-5">{{ catalog.name.replace('-', ' ') | titlecase }}</ion-title>}
+    @if(!viewCart && catalog){
+      <div class="px-4 flex items-center">
+        <a routerLink="/">
+          <img src="images/logo.png" alt="" class="w-24 lg:w-32"/>
+        </a>
+      </div>
+    }@else {
+      <ion-title class="px-5">Cart Items</ion-title>
+    }
     <ion-buttons slot="end">
       
-        @if(!showUploadPage){
-        <ion-button (click)="openCart()" fill="clear">
-          <ion-icon name="cart" slot="icon-only" size="medium"></ion-icon>
+        @if(!viewCart && !showUploadPage){
+        <ion-button class="relative" (click)="openCart()" fill="clear">
+          <ion-badge class="absolute -top-1 right-0">{{ totalCartItems }}</ion-badge>
+          <ion-icon class="lg-icon" name="cart"></ion-icon>
         </ion-button>}
-        @else {
+        @else if(!viewCart && showUploadPage){
         <ion-button (click)="showUploadPage = !showUploadPage" fill="clear">
           <ion-icon name="close-outline" color="primary" slot="icon-only" size="medium"></ion-icon>
         </ion-button>
+        }@else {
+          <ion-button (click)="hideCart()" fill="clear">
+            <ion-icon name="close-outline" color="primary" slot="icon-only" size="medium"></ion-icon>
+          </ion-button>
         }
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="page-background">  
-@if(!showUploadPage){
-  <div class="container ion-padding">
-    
-    <!-- Section 1: Design Gallery -->
-    <section class="gallery-section">
-      <div class="section-title">
-        <h2>Explore Catalogs</h2>
-        <p>Browse through our collection of custom outfits</p>
-      </div>
+  @if(!viewCart && !showUploadPage){
+    <div class="container ion-padding">
+      
+      <!-- Section 1: Design Gallery -->
+      <section class="gallery-section">
+        @if(catalog){
+        <div class="flex flex-col gap-1 my-2">
+          <p class="text-2xl md:text-4xl font-extrabold">Explore <span class="text-[#F1641D]">{{ catalog.name.replace('-', ' ') | titlecase }}</span> Catalog</p>
+          <p class="text-gray-500">Browse through our collection of custom outfits</p>
+        </div>}
 
-      <ion-grid fixed class="gap-5">
-        <ion-row class="">
-          @for(design of styles(); track design._id){
+        <ion-grid fixed class="gap-5">
+          <ion-row class="">
+            @for(design of styles(); track design._id){
             <ion-col size="12" size-sm="6" size-md="4">
-            <ion-card class="design-card">
-              <div class="image-container">
-                <img [src]="design.images[0]" [alt]="design.name" />
-                <ion-badge class="category-badge">{{ design.category }}</ion-badge>
+              <ion-card class="design-card">
+                <div class="image-container">
+                  <img [src]="design.images[0]" [alt]="design.name" />
+                  <ion-badge class="category-badge">{{ design.category }}</ion-badge>
+                </div>
+                <ion-card-header>
+                  <ion-card-title>{{ design.name }}</ion-card-title>
+                  @if(design.amount !== null){
+                    <ion-card-subtitle>&#x20A6; {{ design.amount.toLocaleString() }}</ion-card-subtitle>
+                  }
+                </ion-card-header>
+                <ion-card-content>
+                  <p>{{ design.description }}</p>
+                  <ion-button 
+                  fill="outline" 
+                  [expand]="'block'" 
+                  class="primary-text-btn ion-no-padding"
+                  (click)="viewDesign(design)"
+                  >
+                    View Style
+                  </ion-button>
+                </ion-card-content>
+              </ion-card>
+            </ion-col>}
+          </ion-row>
+        </ion-grid>
+      </section>
+
+      <!-- Section 2: Upload Form -->
+      @if(!isAuthenticated){
+      <section class="upload-section">
+        <div class="section-title">
+          <h2>Upload Your Own Design</h2>
+          <p>Got a unique idea? Share it with us and we'll craft it for you.</p>
+        </div>
+
+        <ion-card class="form-card">
+          <ion-card-content>
+            <!-- File Upload Zone -->
+            <div class="file-upload-zone">
+              <div class="flex flex-col gap-2 items-center upload-placeholder">
+                <ion-icon name="cloud-upload-outline" class="upload-icon"></ion-icon>
+                <p class="font-semibold text-xl">Can't find what you're looking for?</p>
+                <p class="upload-text">Upload your own style reference and we'll create something custom for you.</p>
+                <lib-button
+                [buttonText]="'Upload Custom Style'"
+                [buttonType]="''"
+                [icon]="'cloud-upload'"
+                (action)="openNewStyleModal()"
+                ></lib-button>
               </div>
-              <ion-card-header>
-                <ion-card-title>{{ design.name }}</ion-card-title>
-                @if(design.amount !== null){
-                  <ion-card-subtitle>&#x20A6; {{ design.amount.toLocaleString() }}</ion-card-subtitle>
-                }
-              </ion-card-header>
-              <ion-card-content>
-                <p>{{ design.description }}</p>
-                <ion-button fill="outline" [expand]="'block'" class="primary-text-btn ion-no-padding">
-                  Add to Cart
-                  <ion-icon name="cart-outline" slot="start"></ion-icon>
-                </ion-button>
-              </ion-card-content>
-            </ion-card>
-          </ion-col>}
-        </ion-row>
-      </ion-grid>
-    </section>
-
-    <!-- Section 2: Upload Form -->
-    @if(!isAuthenticated){
-    <section class="upload-section">
-      <div class="section-title">
-        <h2>Upload Your Own Design</h2>
-        <p>Got a unique idea? Share it with us and we'll craft it for you.</p>
-      </div>
-
-      <ion-card class="form-card">
-        <ion-card-content>
-          <!-- File Upload Zone -->
-          <div class="file-upload-zone">
-            <div class="flex flex-col gap-2 items-center upload-placeholder">
-              <ion-icon name="cloud-upload-outline" class="upload-icon"></ion-icon>
-              <p class="font-semibold text-xl">Can't find what you're looking for?</p>
-              <p class="upload-text">Upload your own style reference and we'll create something custom for you.</p>
-              <lib-button
-              [buttonText]="'Upload Custom Style'"
-              [buttonType]="''"
-              [icon]="'cloud-upload'"
-              (action)="openNewStyleModal()"
-              ></lib-button>
             </div>
-          </div>
-        </ion-card-content>
-      </ion-card>
-    </section>}
-  </div>
-}@else {
-  <lib-style-upload
-  [design]="design"
-  [colors]="availableColors"
-  [user]="newUser"
-  [isUploading]="isUploading"
-  [uploadedImageUrls]="uploadedImageUrls"
-  (submitStyle)="submit()"
-  (launchMeasurementModal)="openAddMeasurementModal()"
-  (uploadImages)="selectAndUploadMultipleImages($event)"
-  ></lib-style-upload>
-}
+          </ion-card-content>
+        </ion-card>
+      </section>}
+    </div>
+  }@else if(!viewCart && showUploadPage) {
+    <lib-style-upload
+    [design]="design"
+    [colors]="availableColors"
+    [selectedColors]="selectedColors"
+    [user]="newUser"
+    [isUploading]="isUploading"
+    [uploadedImageUrls]="uploadedImageUrls"
+    (submitStyle)="submit()"
+    (launchMeasurementModal)="openAddMeasurementModal()"
+    (uploadImages)="selectAndUploadMultipleImages($event)"
+    ></lib-style-upload>
+  }
+
+  @if(viewCart) {
+    <app-carts
+    [cartItems]="cart"
+    [hasBrand]="catalog"
+    (removeItem)="removeItemFromCart($event)"
+    (clearCart)="presentClearCartConfirmationAlert()"
+    (hideCart)="hideCart()"
+    (checkout)="checkout()"
+    (order)="placeOrder()"
+    ></app-carts>
+  }
 
   <ion-modal 
   #modal 

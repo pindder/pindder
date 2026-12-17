@@ -10,12 +10,14 @@ import { UserModule } from '../users/user.module';
 import { TailorModule } from '../tailors/tailor.module';
 import { ClientModule } from '../clients/client.module';
 import { PaymentModule } from '../payments/payment.module';
+import { Design, DesignSchema } from '../designs/schemas/design.schema';
 
 @Module({
   imports: [
     NotificationModule,
     MongooseModule.forFeature([
       { name: Order.name, schema: OrderSchema },
+      { name: Design.name, schema: DesignSchema },
       { name: Quote.name  , schema: QuoteSchema }
     ]),
     TailorModule,

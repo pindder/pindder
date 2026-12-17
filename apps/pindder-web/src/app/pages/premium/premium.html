@@ -1,1 +1,53 @@
-<p>premium works!</p>
+<ion-header>
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="app/settings"></ion-back-button>
+        </ion-buttons>
+        <ion-title>Premium</ion-title>
+    </ion-toolbar>
+</ion-header>
+
+<!-- loader spinner-->
+@if(isLoading) {
+    <div
+    class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
+    >
+        <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+        <span class="mt-2 text-sm text-[#F1641D]">Loading...</span>
+    </div>
+}
+
+@if(profile && profile.sub){
+<ion-content color="light">
+    <div class="container">
+        <app-subscription
+        [isLoading]="isLoading"
+        (updateLoaderState)="isLoading = !isLoading"
+        ></app-subscription>
+    </div>
+</ion-content>
+}
+@else{
+<ion-content [fullscreen]="true">    
+    <div class="container">
+        <div class="text-center max-w-2xl mx-auto my-5 lg:my-12 xl:my-16 space-y-5">
+            <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                Choose your plan
+            </p>
+            <p class="text-base text-gray-400">
+                Upgrade to our premium plan and enjoy exclusive benefits, 
+                with the flexibility to choose between convenient monthly 
+                or cost-effective annual payment options for an enhanced 
+                design experience.
+            </p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">  
+            <!-- Monthly Plan -->
+            @for(plan of plans(); track plan._id){
+            <lib-pricing-card 
+            [plan]="plan"
+            (initializeSubscription)="initSub($event)"
+            ></lib-pricing-card>} 
+        </div>
+    </div>
+</ion-content>}

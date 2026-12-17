@@ -1,7 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterModule } from '@angular/router';
 // import { NxWelcome } from './nx-welcome';
 import { IonRouterOutlet, IonApp } from "@ionic/angular";
+import { SseService } from './services/sse.service';
+import { TokenService } from './services/token.service';
+import { IProfile } from '@pindder/contracts';
 // import { SplashScreen } from '@capacitor/splash-screen';
 // import { LocalNotifications } from '@capacitor/local-notifications';
 // import { Stripe } from '@capacitor-community/stripe';
@@ -16,6 +19,10 @@ import { IonRouterOutlet, IonApp } from "@ionic/angular";
 export class App implements OnInit{
   protected title = 'mobile';
   // private router = inject(Router);
+  private tokenService = inject(TokenService);
+  private sseService = inject(SseService);
+  
+  user_profile!: IProfile;
 
   async ngOnInit() {
     // try {
@@ -51,6 +58,23 @@ export class App implements OnInit{
     // } catch (err) {
     //   console.error('LocalNotifications setup failed:', err);
     // }
+      
+    await this.loadProfile();
+  }
+
+  async loadProfile() {
+    const profile = await this.tokenService.getProfile();
+    if(profile) {
+      this.user_profile = JSON.parse(profile);
+
+      if(!this.user_profile._id) {
+        return;
+      }
+
+      this.sseService.connectToNotificationStream(this.user_profile._id)
+      this.sseService.connectProfileUpdateStream(this.user_profile._id);
+    }
+
     return;
   }
 }

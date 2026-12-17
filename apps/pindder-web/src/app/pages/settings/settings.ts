@@ -30,10 +30,10 @@ export class Settings implements OnInit {
     
     this.settingsItems = [
       { id: '1', name: 'Account Details', visibility: 'ALL', subItems: [
-          { id: 'a', icon: 'pencil-outline', title: 'edit profile', route: '/app/profile/edit', path: 'profile-edit', visibility: 'ALL' },
-          { id: 'b', icon: 'business-outline', title: 'business details', route: '/app/settings/business-details', path: 'business-details', visibility: AccountTypes.TAILOR },
-          { id: 'c', icon: 'card-outline', title: 'account details', route: '/app/settings/account-details', path: 'account-details', visibility: AccountTypes.TAILOR },
-          { id: 'd', icon: 'albums-outline', title: 'pindder premium', route: '/app/settings/pindder-premium', path: 'pindder-premium', visibility: AccountTypes.TAILOR },
+          { id: 'a', icon: 'pencil-outline', title: 'edit profile', route: '/app/settings/profile-edit', path: 'profile-edit', visibility: 'ALL' },
+          { id: 'b', icon: 'business-outline', title: 'business details', route: '/app/settings/brand', path: 'business-details', visibility: AccountTypes.TAILOR },
+          // { id: 'c', icon: 'card-outline', title: 'account details', route: '/app/settings/account-details', path: 'account-details', visibility: AccountTypes.TAILOR },
+          { id: 'c', icon: 'albums-outline', title: 'pindder premium', route: '/app/settings/premium', path: 'pindder-premium', visibility: AccountTypes.TAILOR },
         ]
       },
       { id: '2', name: 'Support', visibility: 'ALL', subItems: [

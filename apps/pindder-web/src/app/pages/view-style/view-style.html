@@ -1,1 +1,228 @@
-<p>view-style works!</p>
+<ion-header [translucent]="true">
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="#"></ion-back-button>
+        </ion-buttons>
+        <ion-title>Style</ion-title>
+    </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+    <ion-header collapse="condense">
+        <ion-toolbar>
+            <ion-title size="large">styles</ion-title>
+        </ion-toolbar>
+    </ion-header>
+
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+
+    <div class="container">
+        @if(design){
+        <!-- <div class="p-3 image-grid"> -->
+        <div class="flex overflow-x-scroll gap-3">
+            <!-- Existing Uploaded Previews -->
+            @for (imgUrl of uploadedImageUrls; track imgUrl; let i = $index) {
+                <div class="min-w-[350px] relative">
+                    <div (click)="openImage(i)">
+                        <img class="w-full h-76 object-cover rounded-2xl" [src]="imgUrl" alt="Uploaded preview" />
+                    </div>
+                    <ion-button 
+                    [id]="'present-alert-' + i"
+                    color="danger" 
+                    size="small" 
+                    fill="clear" 
+                    class="absolute top-2 right-2 bg-white rounded-full delete-btn" 
+                    >
+                    <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+                    </ion-button>
+                    <ion-alert
+                    [trigger]="'present-alert-' + i"
+                    header="Delete Image"
+                    message="Are you sure you want to remove this image?"
+                    [buttons]="[
+                        { text: 'Cancel', role: 'cancel' },
+                        { 
+                        text: 'Delete', 
+                        role: 'confirm',
+                        handler: () => removeImage( i)
+                        }
+                    ]"
+                    ></ion-alert>
+                </div>
+            }
+
+            <!-- Add Images Trigger Card -->
+            @if(design.images.length < 5){
+                <div 
+                class="min-w-[350px] h-76 border border-dashed cursor-pointer border-[#F1641D] rounded-2xl flex flex-col items-center justify-center" 
+                (click)="selectAndUploadMultipleImages()"
+                >
+                    <ion-icon name="camera-outline" class="camera-icon"></ion-icon>
+                    <span class="upload-text">Add Images</span>
+                </div>
+            }
+        </div>
+
+        <form class="">
+            <div class="p-3">
+                <p class="text-sm font-semibold text-gray-500">
+                    Style Information
+                </p>
+            </div>
+            <ion-list>
+                <ion-item>
+                    <ion-input
+                    name="name"
+                    type="text"
+                    label="Name"
+                    label-placement="floating" 
+                    placeholder="Name"
+                    [(ngModel)]="design.name"
+                    ></ion-input>
+                </ion-item>
+
+                <ion-item>
+                    <ion-textarea 
+                    name="description"
+                    label="Description" 
+                    label-placement="floating" 
+                    rows="6"
+                    placeholder="Enter a description"
+                    [(ngModel)]="design.description"></ion-textarea>
+                </ion-item>
+                
+                <ion-item>
+                    <ion-select 
+                    name="design_type" 
+                    [(ngModel)]="design.type" 
+                    label="Design Type" 
+                    aria-label="Design Type" 
+                    placeholder="Select type" 
+                    label-placement="stacked">
+                        @for(type of designTypes; track type){
+                            <ion-select-option [value]="type">{{ type }}</ion-select-option>
+                        }
+                    </ion-select>
+                </ion-item>
+
+                @if(design.type === designType.BESPOKE){
+                <ion-item>
+                    <ion-input 
+                    name="production_period" 
+                    type="number"
+                    min="0"
+                    fill="solid"
+                    [(ngModel)]="design.estimatedProductionDays" 
+                    label="Production Period" 
+                    aria-label="Production Period" 
+                    placeholder="Select period" 
+                    label-placement="stacked">
+                    </ion-input>
+                </ion-item>}
+
+                <ion-item>
+                    <ion-input 
+                    name="delivery_period" 
+                    type="number"
+                    min="0"
+                    fill="solid"
+                    [(ngModel)]="design.estimatedDeliveryDays" 
+                    label="Delivery Period (in days)" 
+                    aria-label="Production Period" 
+                    placeholder="7 days" 
+                    label-placement="stacked">
+                    </ion-input>
+                </ion-item>
+
+                <ion-item>
+                    <ion-input
+                    name="amount"
+                    type="number"
+                    fill="solid"
+                    label="Amount"
+                    [min]="0"
+                    placeholder="Enter amount"
+                    label-placement="floating"
+                    [(ngModel)]="design.amount" 
+                    ></ion-input>
+                </ion-item>
+
+                @if(design.type === designType.BESPOKE){
+                <ion-item>
+                <div class="w-full min-w-0 py-2">
+                    <p class="text-xs">
+                        Select available Colors
+                    </p>
+                    <div class="flex overflow-x-scroll gap-2 py-2">
+                        @for(color of availableColors; track color._id){
+                        <div
+                            class="flex flex-col border border-gray-300 min-w-10 h-10 rounded-full items-center justify-center"
+                            [style.background-color]="color.hex"
+                            [class.selected]="isColorSelected(color.code)"
+                            (click)="toggleColor(color)"
+                        >
+                            @if(isColorSelected(color.code)){<ion-icon
+                            size="large"
+                            name="checkmark"
+                            [style.color]="getContrastColor(color.hex)"
+                            ></ion-icon>}
+                        </div>}
+                    </div>
+                </div>
+                </ion-item>}
+                
+                <ion-item lines="none" class="py-3">
+                    <ion-toggle 
+                    name="catalogDisplay" 
+                    [(ngModel)]="design.catalogDisplay" 
+                    [checked]="design.catalogDisplay">
+                        Display in Catalogs
+                    </ion-toggle>
+                </ion-item>
+            </ion-list>
+
+            @if(design.type === designType.READYMADE){
+            <div class="p-3">
+                <p class="text-sm font-semibold text-gray-500">
+                    Specifications
+                </p>
+            </div>
+            <ion-list>
+                <ion-item lines="none" button (click)="openSpecificationModal()">
+                    <ion-label>View Specification</ion-label>
+                    <ion-note>{{ design.specifications.length }}</ion-note>
+                </ion-item>
+            </ion-list>}
+
+            <div class="p-3">
+                <lib-button
+                [buttonText]="'Save Style'" 
+                (click)="submit()" 
+                icon="save-outline"
+                ></lib-button>
+            </div>
+        </form>
+        } 
+    </div>
+
+    @if(isLoading) {    
+    <!-- loader spinner-->
+    <div
+        class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
+        >
+        <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+        <span class="mt-2 text-sm text-[#F1641D]">Loading...</span>
+    </div>
+    }
+
+    <!-- Action Sheet -->
+    <ion-action-sheet
+        id="open-modal"
+        [isOpen]="isActionSheetOpen()"
+        header="Quick Actions"
+        [buttons]="actionSheetButtons"
+        (didDismiss)="isActionSheetOpen.set(false)">
+    </ion-action-sheet>
+</ion-content>

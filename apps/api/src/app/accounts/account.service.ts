@@ -51,7 +51,8 @@ export class AccountService {
       .findById(id)
       .populate('bankDetail')
       .populate('subscription')
-      .populate('sub');
+      .populate('sub')
+      .exec();
 
       if(!account) {
         account = await this.userModel.findById(id);
@@ -78,7 +79,17 @@ export class AccountService {
 
   async update(id: string, data: CreateTailorDto) {
     try {
-      const updated = await this.tailorModel.findByIdAndUpdate(id, { fullname: `${data.firstname} + " " + ${data.lastname}`, ...data}, { new: true });
+      const updated = await this.tailorModel
+      .findByIdAndUpdate(
+        id, 
+        { $set: 
+          { 
+            fullname: `${data.firstname} + " " + ${data.lastname}`, 
+            ...data
+          }
+        }, 
+        { upsert: true, returnDocument: 'after' }
+      );
       this.logger.log(updated);
       return updated;
     } catch(error: any) {

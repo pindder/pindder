@@ -46,6 +46,7 @@ export class StyleUpload implements OnInit{
   // @Input() measurements!: IMeasurement[];
   @Input() uploadedImageUrls: string[] = [];
   @Input() isUploading = false;
+  @Input() selectedColors: IColors[] = [];
 
   private toastController = inject(ToastController);
   private modalCtrl = inject(ModalController);
@@ -53,7 +54,6 @@ export class StyleUpload implements OnInit{
   designType = DesignTypes;
   designTypes: string[] = [];
   sizes: string[] = [];
-  selectedColors: IColors[] = [];
 
   genders = Object.keys(Gender);
   
@@ -111,6 +111,11 @@ export class StyleUpload implements OnInit{
     });
 
     if (!galleryPhotos.photos.length) return;
+
+    if(galleryPhotos.photos.length + this.uploadedImageUrls.length > 5) {
+      this.presentToast('You can upload a maximun of 5 images', 'primary', 'top');
+      return;
+    }
 
     // 2. Convert each webPath to a Blob
     const blobPromises = galleryPhotos.photos.map(async (photo) => {

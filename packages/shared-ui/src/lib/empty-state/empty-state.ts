@@ -12,6 +12,7 @@ import { IonIcon } from "@ionic/angular";
 export class EmptyState implements OnInit{
   @Input() imgPath!: string;
   @Input() icon!: string;
+  @Input() iconSize = 'large';
   @Input() title!: string;
   @Input() desc!: string;
   @Input() buttonText!: string;

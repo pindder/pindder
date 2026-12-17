@@ -1,1 +1,148 @@
-<p>view-client works!</p>
+<ion-header [translucent]="true">
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="/app/clients"></ion-back-button>
+        </ion-buttons>
+        <!-- <ion-buttons slot="primary">
+            <ion-button (click)="openActionSheet()">
+                <ion-icon slot="icon-only" ios="ellipsis-horizontal" md="ellipsis-vertical"></ion-icon>
+            </ion-button>
+        </ion-buttons> -->
+        <ion-title>Client Data</ion-title>
+    </ion-toolbar>
+</ion-header>
+<ion-content color="light" [fullscreen]="true">
+    <ion-header collapse="condense">
+        <ion-toolbar  color="light">
+            <ion-title size="large">Client Data</ion-title>
+        </ion-toolbar>
+    </ion-header>
+
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+
+    @if(client){
+        <form id="editClientForm" #editClientForm="ngForm" (ngSubmit)="submit()" class="">
+            <ion-list [inset]="true">
+                <ion-item>
+                    <ion-input 
+                    name="firstname"
+                    type="text"
+                    [(ngModel)]="client.firstname" 
+                    label="Firstname" 
+                    labelPlacement="stacked"
+                    ></ion-input>
+                </ion-item>
+
+                <ion-item>
+                    <ion-input 
+                    name="lastname"
+                    type="text" 
+                    label="Lastname"
+                    labelPlacement="stacked"  
+                    [(ngModel)]="client.lastname"
+                    ></ion-input>
+                </ion-item>
+
+                <ion-item>
+                    <ion-input
+                    name="email"
+                    type="email"
+                    label="Email address"
+                    labelPlacement="stacked"
+                    [(ngModel)]="client.email"
+                    ></ion-input>
+                </ion-item>
+
+                <ion-item fill="outline" class="custom-input phone-container-item">
+                    <div class="flex flex-col">
+                        <ion-text class="text-xs pt-2" [color]="'dark'" slot="start">Phone No</ion-text>
+                        <div class="phone-input-wrapper">
+                            <!-- Country Code Selector -->
+                            @if(client.countryCode){
+                                <ion-label (click)="openCountriesModal()">{{ selectedCountry.flag }} {{ client.countryCode }}</ion-label>
+                                <ion-icon name="chevron-expand-outline"></ion-icon>
+                            }@else {
+                                <ion-label (click)="openCountriesModal()">Select Country</ion-label>
+                            }
+                            
+                            <ion-input 
+                            label-placement="stacked" 
+                            type="tel" 
+                            [(ngModel)]="client.tel" 
+                            name="tel"
+                            placeholder="800 000 0000" 
+                            class="phone-digits-input"
+                            required>
+                            </ion-input>
+                        </div>
+                    </div>
+                </ion-item>
+
+                <ion-item>
+                    <ion-select 
+                    name="gender" 
+                    [(ngModel)]="client.gender" 
+                    label="Gender" 
+                    aria-label="Gender" 
+                    placeholder="Select gender" 
+                    labelPlacement="stacked"
+                    >
+                    @for (gender of genders; track gender) {
+                        <ion-select-option [value]="gender">{{ gender }}</ion-select-option>
+                    }
+                    </ion-select> 
+                </ion-item>
+            </ion-list>
+        </form>
+
+        <ion-list [inset]="true">
+            <ion-item button (click)="openMeasurementModal()">
+                <ion-label>
+                    View Measurement
+                </ion-label>
+                <ion-note>
+                    {{ client.measurements?.length }}
+                </ion-note>
+            </ion-item>
+        </ion-list>
+        <ion-list [inset]="true">
+            <ion-item button (click)="openOrdersModal()">
+                <ion-label>
+                    View Orders
+                </ion-label>
+                <ion-note>
+                    {{ client.orders?.length }}
+                </ion-note>
+            </ion-item>
+        </ion-list>
+
+        <!-- Action Buttons-->
+        <div class="flex flex-col gap-2 p-3">
+            <lib-button
+            [buttonText]="'Save Changes'" 
+            (click)="submit()" 
+            icon="save-outline"
+            ></lib-button>
+        </div>
+    }
+
+    <!-- Spinner overlay -->
+    @if(isLoading) {
+        <div
+        class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
+        >
+        <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+        <span class="mt-2 text-sm text-[#F1641D]">Loading...</span>
+        </div>
+    }
+
+    <!-- Action Sheet -->
+    <ion-action-sheet
+        id="open-modal"
+        [isOpen]="isActionSheetOpen()"
+        [buttons]="actionSheetButtons"
+        (didDismiss)="isActionSheetOpen.set(false)">
+    </ion-action-sheet>
+</ion-content>

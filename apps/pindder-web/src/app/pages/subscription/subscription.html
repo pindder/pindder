@@ -1,0 +1,39 @@
+
+    @if(sub) {
+    <!-- Overview Details-->
+    <ion-list [inset]="true">
+        <div class="flex justify-between items-center p-3">
+            <div class="">
+                <p class="text-3xl font-extrabold">{{ sub.plan.name }}</p>
+                <p class="text-sm text-gray-500">{{ sub.plan.description }}</p>
+            </div>
+            @if(sub.plan.recommended){
+            <div class="bg-[#FEF0E8] text-[#F1641D] text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
+                Most Popular
+            </div>}
+        </div>
+    </ion-list>
+
+    <!-- Subscription Features-->
+    <div class="px-3">
+        <p class="text-sm font-semibold text-gray-500">Snapshot of your benefits</p>
+    </div>
+    <ion-list [inset]="true">
+        <!-- Feature Checkmarks -->
+        @for(feat of sub.plan.features; track feat){
+        <ion-item lines="none" class="">
+            <ion-icon class="mr-2" slot="start" name="checkmark-outline" size="medium" color="success"></ion-icon>
+            <span>{{ feat }}</span>
+        </ion-item>}
+    </ion-list>
+
+    <!-- Action-->
+    <div class="p-3">
+        <lib-button
+        [buttonText]="'Cancel'"
+        [fill]="'outline'"
+        [color]="'danger'"
+        (action)="presentConfirmationAlert()"
+        ></lib-button>
+    </div>
+    }

@@ -139,8 +139,8 @@ export class Design extends Document {
     @Prop({ type: Number })
     unit?: number; 
 
-    @Prop({ type: Number })
-    amount?: number;
+    @Prop({ type: Number, allowNull: true })
+    amount?: number | null;
 
     @Prop({ type: Number })
     vat?: number;

@@ -1,0 +1,164 @@
+<ion-header [translucent]="true">
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="/app/profile"></ion-back-button>
+        </ion-buttons>
+        <ion-title>Edit Profile</ion-title>
+        @if(isUploading){
+            <ion-progress-bar type="indeterminate"></ion-progress-bar>
+        }
+    </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+    <ion-header collapse="condense">
+        <ion-toolbar>
+            <ion-title size="large">Edit Profile</ion-title>
+            @if(isUploading){
+            <ion-progress-bar type="indeterminate"></ion-progress-bar>
+            }
+        </ion-toolbar>
+    </ion-header>
+
+    <div class="container">
+    @if(profile()){
+        <!-- Profile Update Form-->
+        <form #editProfileForm="ngForm">
+            <div id="popover-button" class="h-44 flex items-center justify-center">
+                <!-- Popover Menu-->
+                <ion-popover trigger="popover-button" [dismissOnSelect]="true">
+                    <ng-template>
+                        <ion-content>
+                        <ion-list>
+                            @if(profile().profileImg){
+                            <ion-item [button]="true" [detail]="false" (click)="openImage()">
+                                <ion-icon slot="start" size="small" name="eye-outline"></ion-icon> View Image
+                            </ion-item>}
+                            <ion-item [button]="true" [detail]="false" (click)="pickPhotoBlob()">
+                                <ion-icon slot="start" size="small" name="cloud-upload-outline"></ion-icon> Upload Image
+                            </ion-item>
+                        </ion-list>
+                        </ion-content>
+                    </ng-template>
+                </ion-popover>
+
+                @if(profile().profileImg){
+                    <div 
+                    class="relative">
+                        <img class="w-24 h-24 object-cover rounded-full" [src]="profile().profileImg" alt="profile-pic" />
+                        <ion-button 
+                        class="absolute bottom-0 right-2" 
+                        fill="clear" 
+                        size="small"
+                        >
+                            <ion-icon name="camera" size="large" slot="icon-only" color="primary"></ion-icon>
+                        </ion-button>
+                    </div>
+                }
+                @else{
+                    <div 
+                    [style]="{ borderRadius: '100%' }" 
+                    class="w-24 h-24 rounded-full flex justify-center items-center relative bg-[#FEF0E8]"
+                    >
+                        <ion-text color="primary" class="text-3xl font-semibold">
+                            {{ profile().firstname?.charAt(0) }}{{ profile().lastname?.charAt(0) }}
+                        </ion-text>
+                        <ion-button 
+                        (click)="pickPhotoBlob()"
+                        class="absolute bottom-0 right-2" 
+                        fill="clear" 
+                        size="small"
+                        >
+                            <ion-icon name="camera" size="large" slot="icon-only" color="primary"></ion-icon>
+                        </ion-button>
+                    </div>
+                }
+            </div>
+            <ion-list lines="full">
+                <ion-item>
+                    <ion-input 
+                    name="firstname"
+                    type="text"
+                    [(ngModel)]="profile().firstname" 
+                    label="Firstname" 
+                    label-placement="stacked"
+                    ></ion-input>
+                </ion-item>
+
+                <ion-item>
+                    <ion-input 
+                    name="lastname"
+                    type="text" 
+                    label="Lastname"
+                    label-placement="stacked"  
+                    [(ngModel)]="profile().lastname"
+                    ></ion-input>
+                </ion-item>
+
+                <ion-item>
+                    <ion-input
+                    name="email"
+                    type="email"
+                    label="Email address"
+                    label-placement="stacked"
+                    [disabled]="true"
+                    [(ngModel)]="profile().email"
+                    ></ion-input>
+                </ion-item>
+
+                <ion-item fill="outline" class="custom-input phone-container-item">
+                    <div class="flex flex-col">
+                        <ion-text class="text-xs pt-2" [color]="'dark'" slot="start">Phone No</ion-text>
+                        <div class="phone-input-wrapper">
+                            <!-- Country Code Selector -->
+                            @if(profile().countryCode){
+                                <ion-label (click)="openCountriesModal()">{{ selectedCountry.flag }} {{ profile().countryCode }}</ion-label>
+                                <ion-icon name="chevron-expand-outline"></ion-icon>
+                            }@else {
+                                <ion-label (click)="openCountriesModal()">Select Country</ion-label>
+                            }
+
+                            <!-- Phone Digits Input -->
+                            <ion-input 
+                            label-placement="stacked" 
+                            type="tel" 
+                            [(ngModel)]="profile().tel" 
+                            name="tel"
+                            placeholder="800 000 0000" 
+                            class="phone-digits-input"
+                            required>
+                            </ion-input>
+                        </div>
+                    </div>
+                </ion-item>
+
+                <ion-item>
+                    <ion-input 
+                    name="username"
+                    type="text"
+                    [(ngModel)]="profile().username" 
+                    label="Username" 
+                    label-placement="stacked"
+                    [disabled]="true"
+                    ></ion-input>
+                </ion-item>
+            </ion-list>
+
+            <!-- Action Button-->
+            <div class="p-3">
+                <lib-button
+                [buttonText]="'Save Profile'"
+                [disabled]="!profile().firstname || 
+                !profile().lastname || 
+                !profile().email || 
+                !profile().tel || 
+                profile().tel!.length < 10 ||
+                profile().tel!.length > 10" 
+                [icon]="'save-outline'"
+                (action)="submit()"                
+                ></lib-button>
+            </div>
+        </form>
+    }
+    </div>
+</ion-content>

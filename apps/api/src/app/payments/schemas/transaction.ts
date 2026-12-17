@@ -10,19 +10,25 @@ import { Plan } from '../../plans/schema/plan.schema';
 @Schema({ timestamps: true })
 export class Transaction extends Document {
   @Prop({ type: String })
-  txRef!: string | null; 
+  txRef?: string | null; 
 
   @Prop({ type: String })
-  paymentIntent!: string | null;
+  sessionId?: string | null;
 
-  @Prop({ type: String, required: true })
-  currency!: string;
+  @Prop({ type: String })
+  paymentIntent?: string | null;
+
+  @Prop({ type: String })
+  checkoutUrl?: string | null;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Tailor })
-  tailor!: Types.ObjectId | null;
+  tailor?: Types.ObjectId | null;
 
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Client || User })
-  client!: Types.ObjectId | null;
+  client?: Types.ObjectId | null;
+
+  @Prop({ type: String, required: true, default: 'ngn' })
+  currency!: string;
 
   @Prop({ type: String })
   provider!: string;
@@ -37,16 +43,16 @@ export class Transaction extends Document {
   amount!: string;
 
   @Prop({ type: String, required: true, default: 'pending' })
-  status!: string; // 'pending', 'succeeded', 'failed', 'expired'
-
-  @Prop({ type: String, required: true })
-  checkoutUrl!: string;
+  status!: string; // 'pending', 'succeeded', 'failed', 'expired', complete
 
   @Prop({ type: Date })
   expiresAt?: Date | null;
 
   @Prop({ type: Object })
-  metadata?: Record<string, any>; // Store custom context passed to Stripe
+  metadata?: Record<string, any> | null; // Store custom context passed to Stripe
+  
+  @Prop({ type: Object }) 
+  event?: Record<string, any> | null;
 }
 
 export const TransactionSchema = SchemaFactory.createForClass(Transaction);
