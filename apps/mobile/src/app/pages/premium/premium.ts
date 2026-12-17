@@ -89,7 +89,13 @@ export class Premium implements ViewWillEnter{
       this.modal.present();
     } else {
       // this.modal.present();
-      this.createCheckoutSession(plan_id);
+      // this.createCheckoutSession(plan_id);
+      const res:any = await this.subscriptionService.initiateSubscription(plan_id);
+
+      if (res && res.url) {
+        console.log(res)
+        Browser.open({ url: res.url, presentationStyle: 'fullscreen' });
+      };
     }
   }
 

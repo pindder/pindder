@@ -14,7 +14,6 @@ import { ProfileCard } from '../../components/profile-card/profile-card';
 import { EmptyState } from '../../components/empty-state/empty-state';
 import { INotification, IProfile, IResponse } from '@pindder/contracts';
 import { NotificationService } from '../../services/notification.service';
-import { SseService } from '../../services/sse.service';
 import { EarningsCard } from '../../components/earnings-card/earnings-card';
 import { Share } from '@capacitor/share';
 import { addIcons } from 'ionicons';
@@ -58,7 +57,6 @@ export class Dashboard implements ViewWillEnter{
   @ViewChild('infoModal') infoModal!: IonModal;
 
   private notificationService = inject(NotificationService);
-  private sseService = inject(SseService);
 
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -173,10 +171,6 @@ export class Dashboard implements ViewWillEnter{
     const profile = await this.tokenService.getProfile();
     if(profile) {
       this.profile = JSON.parse(profile);
-      if(this.profile._id) {
-        this.sseService.connectToNotificationStream(this.profile._id)
-        this.sseService.connectProfileUpdateStream(this.profile._id);
-      };
     }
     
     this.cdr.markForCheck();

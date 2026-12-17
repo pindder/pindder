@@ -7,7 +7,7 @@ import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel,
   RefresherCustomEvent} from "@ionic/angular";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IOrderWithPayment, IPayment, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
+import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IPayment, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
@@ -131,12 +131,8 @@ export class OrderView implements ViewWillEnter, OnInit{
   fetchOrder(refresher?: RefresherCustomEvent) {
     this.isLoading.set(true);
     this.orderService.fetchOrder(this.client_id).subscribe({
-      next: (res: IResponse<IOrderWithPayment>) => {
-        this.order = res.data?.order;
-        if(res.data?.payment) {
-          this.payment = res.data?.payment;
-        }
-        // console.log(this.order);
+      next: (res: IResponse<IOrderItem>) => {
+        this.order = res.data;
         this.isLoading.set(false);
         this.cdr.markForCheck();
       },

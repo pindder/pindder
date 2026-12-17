@@ -123,6 +123,7 @@
     "cookie-parser": "^1.4.7",
     "flutterwave-node-v3": "^1.4.1",
     "glightbox": "^3.3.1",
+    "idb": "^8.0.4",
     "ionicons": "^8.1.0",
     "ioredis": "^6.0.0",
     "mongoose": "^9.9.5",

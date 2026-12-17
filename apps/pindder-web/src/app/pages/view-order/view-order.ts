@@ -1,21 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IOrderWithPayment, IPayment, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
-import { Preview } from '@pindder/shared-ui';
+import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
+import { AddMeasurement, Preview } from '@pindder/shared-ui';
 import { AppService } from '../../services/app.service';
-import { AlertController, ModalController, ToastController } from '@ionic/angular';
+import { AlertController, IonModal, ModalController, ToastController, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent } from '@ionic/angular';
 import { OrderService } from '../../services/order.service';
 import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
 
 @Component({
   selector: 'app-view-order',
-  imports: [Preview],
+  imports: [IonContent, IonTitle, IonBackButton, IonButtons, IonToolbar, IonHeader, Preview],
   templateUrl: './view-order.html',
   styleUrl: './view-order.css',
 })
 export class ViewOrder implements OnInit {
+  @ViewChild('modal') modal!: IonModal;
+
   order!: IOrderItem;
   @Input() isPreview = false;
   @Output() action = new EventEmitter();
@@ -35,7 +37,6 @@ export class ViewOrder implements OnInit {
   orderStatus = Object.keys(OrderStatus);
   isModalOpen = false;
 
-  payment!: IPayment[];
   selectedStyleIndex!: number;
   selectedStyle!: IOrderStyle;
 
@@ -43,6 +44,8 @@ export class ViewOrder implements OnInit {
   paymentMethod = PaymentMethods;
 
   isSharingSupported = signal<boolean>(false);
+  isGeneratingPaymentLink = false;
+  paymentLink!: string;
 
   async ngOnInit() {
     try {
@@ -72,16 +75,34 @@ export class ViewOrder implements OnInit {
     }
   }
 
+  // async flwCheckout() {
+  //   const res: any = await this.appService.flwCheckout(this.order._id);
+
+  //   // console.log(res);
+  //   if (res) {
+  //     Browser.open({
+  //       url: res.data.link ?? res,
+  //       presentationStyle: 'fullscreen',
+  //       windowName: 'Checkout'
+  //     });
+  //   }
+  // }
+
   async flwCheckout() {
+    this.isGeneratingPaymentLink = true;
     const res: any = await this.appService.flwCheckout(this.order._id);
 
     // console.log(res);
-    if (res) {
-      Browser.open({
-        url: res.data.link ?? res,
-        presentationStyle: 'fullscreen',
-        windowName: 'Checkout'
-      });
+    if (res && res.data.link) {
+      this.paymentLink = res.data.link;
+      this.isGeneratingPaymentLink = false;
+      this.modal.present();
+      this.cdr.markForCheck()
+      return true;
+    } else {
+      this.isGeneratingPaymentLink = false;
+      this.cdr.markForCheck()
+      return false;
     }
   }
 
@@ -90,14 +111,10 @@ export class ViewOrder implements OnInit {
     this.fetchOrder();
   }
 
-
   fetchOrder() {
     this.orderService.fetchOrder(this.client_id).subscribe({
-      next: (res: IResponse<IOrderWithPayment>) => {
-        if(res.data?.order) this.order = res.data?.order;
-        if(res.data?.payment) {
-          this.payment = res.data?.payment;
-        }
+      next: (res: IResponse<IOrderItem>) => {
+        if(res.data) this.order = res.data;
         // console.log(this.order);
         this.cdr.markForCheck();
       },
@@ -107,14 +124,15 @@ export class ViewOrder implements OnInit {
     })
   }
 
-  async sharePaymentLink(payment_link?: string) {
+  async sharePaymentLink() {
     if (!this.isSharingSupported()) return;
+    if(!this.paymentLink) await this.flwCheckout();
 
     try {
       await Share.share({
         title: 'Pindder: Order Payment!',
         text: 'Hey, kindly complete your payment through the link.',
-        url: `${payment_link ?? this.payment[0].responsePayload.authorization_url}`, // The link you want to share
+        url: `${this.paymentLink}`, // The link you want to share
         dialogTitle: 'Pindder payment', // Android only title for the popup
       });
     } catch (error) {
@@ -130,29 +148,11 @@ export class ViewOrder implements OnInit {
     return;
   }
 
-  viewPaymentLink() {
-    if(this.payment.length > 0) {
-      console.log(this.payment);
-    } else if(this.payment.length == 0) {
-      const payment: IPayment = {
-        callbackUrl: `http://localhost:4000/app/orders/${this.order._id}`,
-        orderId: this.order._id
-      };
-      this.appService.generatePaymentLink(payment).subscribe({
-        next: (response: IResponse<any>) => {
-          this.payment[0] = response.data
-          this.sharePaymentLink(response.data.responsePayload.authorization_url)
-        },
-        error: (error: HttpErrorResponse) => {
-          console.log(error);
-        }
-      }) 
-    }
-  }
+  async copyPaymentLinkToClipboard() {
+    if(!this.paymentLink) await this.flwCheckout();
 
-  async copyPaymentLinkToClipboard(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(this.payment[0].responsePayload.authorization_url);
+      await navigator.clipboard.writeText(this.paymentLink);
       await this.showToast('Payment link copied to clipboard!');
     } catch (err) {
       await this.showToast('Failed to copy link. Please copy manually.');
@@ -220,16 +220,15 @@ export class ViewOrder implements OnInit {
   }
 
   async openMeasurementModal() {
-    return;
-    // const modal = await this.modalCtrl.create({
-    //   component: Measurement,
-    //   componentProps: {
-    //     client_id: this.order.client._id,
-    //     client_gender: this.order.client.gender
-    //   }
-    // });
+    const modal = await this.modalCtrl.create({
+      component: AddMeasurement,
+      componentProps: {
+        client_id: this.order.client?._id,
+        client_gender: this.order.client?.gender
+      }
+    });
 
-    // await modal.present();
+    await modal.present();
   }
 
   async viewStyleDetail(style: IOrderStyle) {
@@ -248,13 +247,17 @@ export class ViewOrder implements OnInit {
     return brightness > 180 ? '#000000' : '#FFFFFF';
   }
 
-  updateOrderStatus() {
-    this.orderService.updateOrderStatus(this.order._id, this.order.status).subscribe({
+  updateOrderStatus($event: string) {
+    console.log($event);
+    this.orderService.updateOrderStatus(this.order._id, $event).subscribe({
       next: (response: IResponse<any>) => {
         console.log(response);
+        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         console.log(error);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.cdr.markForCheck();
       }
     })
   }

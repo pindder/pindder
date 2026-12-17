@@ -26,10 +26,10 @@ export class UserService {
 
       if(existing_user) {
         // this.logger.log('CONFLICT:EMAIL_EXISTS', createUserDto);
-        const res: IResponse<User> = {
+        const res: IResponse<User | any> = {
           statusCode: 200,
           msg: "Your account was found in our record!",
-          data: existing_user
+          data: { ...existing_user, acctType: existing_user.accountType }
         };
         return res;
       }
@@ -46,10 +46,10 @@ export class UserService {
       this.eventEmitter.emit('accountCreated', { user: createdUser });
       this.eventEmitter.emit('accountVerificationSuccess', { user: createdUser.toObject() });
 
-      const res: IResponse<User> = {
+      const res: IResponse<User | any> = {
         statusCode: 200,
         msg: "Your account was created successfully!",
-        data: createdUser
+        data: { ...createdUser, acctType: createdUser.accountType }
       };
 
       return res;

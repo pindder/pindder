@@ -6,6 +6,8 @@ import { ConfigService } from '@nestjs/config';
 import { StripeAccount } from '../payments/schemas/stripe-account';
 import { AccountTypes } from '@pindder/contracts';
 import { Design } from '../designs/schemas/design.schema';
+import { OnEvent } from '@nestjs/event-emitter';
+import Stripe from 'stripe';
 
 @Injectable()
 export class EmailService {
@@ -184,7 +186,7 @@ export class EmailService {
                 }
                 <p>We're delighted to have you here on Pindder.</p>
                 
-                ${recipient.accountType === AccountTypes.USER && `<p>Thank you for being part of Pindder. We're excited to support your journey and help your business reach more customers.</p>`}
+                ${recipient.accountType === AccountTypes.TAILOR && `<p>Thank you for being part of Pindder. We're excited to support your journey and help your business reach more customers.</p>`}
                 <p>Warm regards,</p>
                 <p><strong>The Pindder Team</strong></p>
                 <p><em>Your craft. Your business. More opportunities.</em></p>
@@ -196,10 +198,69 @@ export class EmailService {
 
         if (error) {
             this.logger.error('Resend error:', error)
+            return error;
+        }
+
+        this.logger.log(data);
+        return;
+    }
+
+    @OnEvent('subscription.created.sendmail')
+    handleSubscriptionCreatedEmail(tailor: Tailor, subscription: Stripe.CustomerSubscriptionCreatedEvent) {
+        const sub = subscription.data.object;
+
+        this.resend.emails.send({
+            from: this.sender_email,
+            to: [tailor.email],
+            subject: 'Pindder: Subscription Activated',
+            html: `
+                <h3>Hello, ${tailor.fullname}!</h3>
+                <p>Congratulations! 🎉</p>
+                <p>We're excited to have you join our growing community of talented tailors and fashion professionals.</p>
+                <p>Your subscription has been activated successfully</p>
+                
+                <p><a href=${sub.latest_invoice}>Kindly, click this link to download a copy of your invoice.</a></p>
+                <p>A few things to note:</p>
+                <ul>
+                    <li>Your subscription will be automatically renewed at exactly a month from now.</li>
+                    <li>If you do not want to be billed automatically on your next cycle, you can click the link to <a href=https://pindder.onrender.com/app/manage-subscription>cancel</a></li>
+                    <li>You now have 24/7 access to pindder's customer support services</li>
+                </ul>
+                
+                <p>Thank you for choosing Pindder. We look forward to helping you taking your business further!</p>
+                <p>Warm regards,</p>
+                <p><strong>The Pindder Team</strong></p>
+            `,
+        })
+        .then(() => { return; })
+        .catch((error) => this.logger.error('Resend error:', error))
+        .finally(() => this.logger.log(`Customer Subscription Creation Mail Sent`));
+    }
+
+    @OnEvent('subscription.cancelled.sendmail')
+    async handleSubscriptionCancelledEmail(tailor: Tailor) {
+        const { error } = await this.resend.emails.send({
+            from: this.sender_email,
+            to: [tailor.email],
+            subject: 'Pindder: Subscription Activated',
+            html: `
+                <h3>Hello, ${tailor.fullname}!</h3>
+                <p>Congratulations! 🎉</p>
+                <p>We're so sad to see you terminate your subscription, we would love to know if this is as a result of poor service or a personal decision.</p>
+                <p>Your subscription has been deactivated successfully</p>
+                
+                <p>Thank you for being a part of Pindder's Journey so far. We wish you farewell and continue to cheer you on!</p>
+                <p>Warm regards,</p>
+                <p><strong>The Pindder Team</strong></p>
+            `,
+        });
+
+        if (error) {
+            this.logger.error('Resend error:', error)
             //throw new InternalServerErrorException('Failed to send email');
             return error;
         }
 
-        return data;
+        return;
     }
 }

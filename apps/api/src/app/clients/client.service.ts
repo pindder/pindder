@@ -10,6 +10,7 @@ import { DataTypes, DataTypesIcon, IResponse, NotificationActions } from '@pindd
 import { NotificationService } from '../notifications/notification.service';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { MeasurementService } from '../measurements/measurement.service';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 
 @Injectable()
 export class ClientService {
@@ -20,7 +21,8 @@ export class ClientService {
     @InjectModel(Client.name) private readonly clientModel:  Model<Client>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     private readonly notificationService: NotificationService,
-    private readonly measurementService: MeasurementService
+    private readonly measurementService: MeasurementService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   async create(createClientDto: CreateClientDto, referee_id?: string) {
@@ -49,6 +51,8 @@ export class ClientService {
         }));
         await this.measurementService.createBulkMeasurements(measurements);
       }
+
+      this.eventEmitter.emit('stripe.customer.create', client);
 
       await this.notificationService.create({
         dependent: client,
@@ -229,6 +233,25 @@ export class ClientService {
       return res;
     } catch(error: any) {
       throw new InternalServerErrorException();
+    }
+  }
+
+  @OnEvent('client.stripe.customer.created')
+  async handleClientCustomerStripeIdCreated(
+    payload: { client_id: string, stripeCustomerId: string }
+  ) {
+    try {
+      await this.clientModel.findOneAndUpdate(
+        { _id: payload.client_id, stripeCustomerId: { $eq: null }}, 
+        { $set: { stripeCustomerId: payload.stripeCustomerId }},
+        { upsert: true, returnDocument: 'after' }
+      );
+
+      
+      return;
+    } catch(error: any) {
+      this.logger.error(error);
+      return;
     }
   }
 }

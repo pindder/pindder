@@ -80,7 +80,7 @@ export interface IOrderStyle {
   description: string | null;
   images: any[];
   type: string;
-  dueDate: string;
+  dueDate?: string;
   amount: number | null;
   specifications: ISpecification[];
   selections: ISpecification[];

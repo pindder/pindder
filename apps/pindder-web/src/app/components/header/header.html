@@ -1,27 +1,97 @@
 <!-- ================= HEADER NAV ================= -->
 <header class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-100">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
-      
-      <!-- Logo -->
-      <a routerLink="/" class="flex items-center gap-2 group">
-        <img src="images/logo.png" alt="pindder-logo" class="w-32" />
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+
+    <!-- Logo -->
+    <a routerLink="/" class="flex items-center gap-2 group" (click)="closeMobileMenu()">
+      <img src="images/logo.png" alt="pindder-logo" class="w-24 md:w-32" />
+    </a>
+
+    <!-- Navigation Links (Desktop) -->
+    <nav class="hidden md:flex items-center gap-10 text-sm font-semibold text-slate-600">
+      <a href="#features" class="hover:text-brand transition-colors">Features</a>
+      <a href="#how-it-works" class="hover:text-brand transition-colors">How it works</a>
+      <a href="#pricing" class="hover:text-brand transition-colors">Pricing</a>
+    </nav>
+
+    <!-- Auth CTA (Desktop) -->
+    <div class="hidden md:flex items-center gap-4">
+      <a routerLink="/auth/login" class="px-6 py-2.5 rounded-full brand-button text-sm font-bold shadow-md shadow-brand/20">
+        Login
+      </a>
+      <a routerLink="/auth/register" [style]="{backgroundColor: '#F1641D', color: '#FFFFFF'}" class="px-6 py-2.5 rounded-full brand-button text-sm font-bold shadow-md shadow-brand/20">
+        Get Started
+      </a>
+    </div>
+
+    <!-- Mobile Menu Toggle Button -->
+    <div class="md:hidden">
+      <ion-button
+        fill="clear"
+        aria-label="Open menu"
+        [attr.aria-expanded]="mobileMenuOpen()"
+        (click)="toggleMobileMenu()"
+      >
+        <ion-icon
+          [name]="mobileMenuOpen() ? 'close-outline' : 'menu-outline'"
+          color="primary"
+          slot="icon-only"
+          size="large"
+        ></ion-icon>
+      </ion-button>
+    </div>
+  </div>
+</header>
+
+<!-- ================= FIXED INSET MOBILE MENU OVERLAY ================= -->
+@if (mobileMenuOpen()) {
+  <div
+    class="fixed inset-0 z-50 md:hidden bg-white/95 backdrop-blur-md flex flex-col px-6 py-6 overflow-y-auto no-scrollbar"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Mobile navigation"
+  >
+    <!-- Top Bar Inside Overlay -->
+    <div class="flex items-center justify-between h-14 border-b border-slate-100 pb-4">
+      <a routerLink="/" class="flex items-center gap-2" (click)="closeMobileMenu()">
+        <img src="images/logo.png" alt="pindder-logo" class="w-24" />
       </a>
 
-      <!-- Navigation Links -->
-      <nav class="hidden md:flex items-center gap-10 text-sm font-semibold text-slate-600">
-        <a href="#features" class="hover:text-brand transition-colors">Features</a>
-        <a href="#how-it-works" class="hover:text-brand transition-colors">How it works</a>
-        <a href="#pricing" class="hover:text-brand transition-colors">Pricing</a>
-      </nav>
-
-      <!-- Auth CTA -->
-      <div class="flex items-center gap-4">
-        <a routerLink="/auth/login" class="px-6 py-2.5 rounded-full brand-button text-sm font-bold shadow-md shadow-brand/20">
-          Login
-        </a>
-        <a routerLink="/auth/register" [style]="{backgroundColor: '#F1641D', color: '#FFFFFF'}" class="px-6 py-2.5 rounded-full brand-button text-sm font-bold shadow-md shadow-brand/20">
-          Get Started
-        </a>
-      </div>
+      <ion-button fill="clear" aria-label="Close menu" (click)="closeMobileMenu()">
+        <ion-icon name="close-outline" color="primary" slot="icon-only" size="large"></ion-icon>
+      </ion-button>
     </div>
-</header>
+
+    <!-- Mobile Nav Links -->
+    <nav class="flex flex-col gap-6 py-8 text-lg font-semibold text-slate-700">
+      <a href="#features" class="hover:text-brand transition-colors" (click)="closeMobileMenu()">
+        Features
+      </a>
+      <a href="#how-it-works" class="hover:text-brand transition-colors" (click)="closeMobileMenu()">
+        How it works
+      </a>
+      <a href="#pricing" class="hover:text-brand transition-colors" (click)="closeMobileMenu()">
+        Pricing
+      </a>
+    </nav>
+
+    <!-- Mobile Auth CTA -->
+    <div class="flex flex-col gap-3 pt-4 border-t border-slate-100">
+      <a
+        routerLink="/auth/login"
+        class="w-full text-center px-6 py-3 rounded-full brand-button text-sm font-bold shadow-md shadow-brand/20"
+        (click)="closeMobileMenu()"
+      >
+        Login
+      </a>
+      <a
+        routerLink="/auth/register"
+        [style]="{backgroundColor: '#F1641D', color: '#FFFFFF'}"
+        class="w-full text-center px-6 py-3 rounded-full brand-button text-sm font-bold shadow-md shadow-brand/20"
+        (click)="closeMobileMenu()"
+      >
+        Get Started
+      </a>
+    </div>
+  </div>
+}

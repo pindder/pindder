@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { RawAxiosHeaders } from 'axios';
 import { catchError, firstValueFrom, throwError } from 'rxjs';
 import forge from 'node-forge';
-import { AccountTypes, IResponse } from '@pindder/contracts';
+import { AccountTypes, IResponse, PaymentStatus } from '@pindder/contracts';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../users/schemas/user.schema';
 import { Client } from '../clients/schemas/client.schema';
@@ -19,7 +19,7 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Transaction } from './schemas/transaction';
 import { generateCode } from '../shared/helpers';
 import { Types } from 'mongoose';
-import { Plan } from '../plans/schema/plan.schema';
+import { CreateTransactionDto } from './dto/create-transaction.dto';
 // import axios from 'axios';
 
 @Injectable()
@@ -138,7 +138,15 @@ export class FlutterwaveService {
                             "link_expiration": expiresAt.toISOString(),
                             "subaccounts": [
                                 {
-                                    "id": bank.meta?.subaccount_id
+                                    "id": bank.meta?.subaccount_id,
+                                    ...(totalAmount >= 1000000 ? { 
+                                        "transaction_charge_type": "flat",
+                                        "transaction_charge": 5000, 
+                                        // when transaction amount is more than or exactly a million charge 5000 for the transaction
+                                    } : {
+                                        "transaction_charge_type": "percentage",
+                                        "transaction_charge": '0.02' // when transaction amount is less than a million charge 2% for the transaction
+                                    })
                                 }
                             ],
                             // "meta": {
@@ -151,20 +159,20 @@ export class FlutterwaveService {
             );
 
             const data = await response.data;
-            
-            this.logger.log('HOSTED_CHECKOUT_LINK_FLW::', data.data.link);
 
-            this.eventEmitter.emit('transaction.created', {
-                totalAmount: totalAmount,
+            const new_transaction: CreateTransactionDto = {
+                amount: totalAmount.toString(),
                 checkoutUrl: data.data.link,
-                tailor: order.tailor._id,
-                client: order.client._id,
+                tailor: order.tailor._id.toString(),
+                client: order.client._id.toString(),
                 type: 'order',
-                service: order._id,
-                ref: ref,
+                service: order._id.toString(),
+                txref: ref,
                 provider: 'flutterwave',
-                link_expiration: expiresAt.toISOString(),
-            });
+                expiresAt: expiresAt.toISOString()
+            }
+
+            this.eventEmitter.emit('transaction.created', new_transaction);
 
             return data;
         } catch(error:any) {
@@ -319,36 +327,13 @@ export class FlutterwaveService {
         }
     }
 
+    // FLUTTERWAVE SERVICE EVENTS
     @OnEvent('transaction.created')
-    async handleCreateTransaction(payload: {
-        totalAmount: number,
-        checkoutUrl: string,
-        tailor: string,
-        client: string,
-        type: string,
-        service: Order | Plan,
-        ref: string,
-        provider: string,
-        link_expiration?: Date,
-    }) {
+    async handleCreateTransaction(payload: CreateTransactionDto) {
         try {
-            const isStripe = payload.provider === 'stripe';
+            const newTransaction = await this.transactionModel.create(payload);
 
-            const newTransaction = new this.transactionModel({
-                ...(isStripe ? { paymentIntent: payload.ref } : { txRef: payload.ref }),
-                client: new Types.ObjectId(payload.client),
-                tailor: new Types.ObjectId(payload.tailor),
-                currency: 'ngn',
-                amount: payload.totalAmount.toString(),
-                checkoutUrl: payload.checkoutUrl,
-                service: new Types.ObjectId(payload.service._id),
-                provider: payload.provider,
-                expiresAt: payload.link_expiration ?? null,
-            });
-
-            const saved_transaction = await newTransaction.save();
-
-            this.logger.log('Transaction initiated:', saved_transaction);
+            this.logger.log('Transaction initiated:', newTransaction);
             return;
         } catch(error: any) {
             this.logger.error(error);
@@ -371,11 +356,11 @@ export class FlutterwaveService {
                 account_number: String(accountDetail.accountNo),
                 business_name: accountDetail.accountName,
                 country: 'NG',
-                split_value: '0.5',
+                split_type: 'percentage',
+                split_value: '0.02',
                 business_mobile: `0${tailor.tel}`,
                 business_email: tailor.email,
                 business_contact: tailor.fullname,
-                split_type: 'percentage',
             };
 
             const response = await firstValueFrom(
@@ -411,5 +396,34 @@ export class FlutterwaveService {
             this.logger.error(error);
             return;
         }
+    }
+
+    // FLUTTERWAVE WEBHOOK EVENTS
+    @OnEvent('charge.completed')
+    async handleChargeCompleted(payload: any) {
+        try {
+            await this.transactionModel
+            .findOneAndUpdate(
+                { txRef: payload.tx_ref, status: { $eq: 'pending' }},
+                { $set: 
+                    {
+                        status: payload.status === 'successful' ? PaymentStatus.succeeded : PaymentStatus.failed,
+                        metadata: payload
+                    }
+                },
+                { upsert: true, returnDocument: 'after' }
+            );
+
+            this.logger.log(`Flutterwave payment completed::`, payload);
+            return;
+        } catch(error: any) {
+            this.logger.error(error);
+            return;
+        }
+    }
+
+    @OnEvent('subscription.cancelled')
+    async handleSubscriptionCancelled(data: any) {
+        this.logger.log(`Handling failed subscription payment for tx_ref=${data.tx_ref}`);
     }
 }

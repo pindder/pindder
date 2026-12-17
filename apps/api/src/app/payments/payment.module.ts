@@ -1,9 +1,7 @@
 import { Module } from '@nestjs/common';
-import { PaymentService } from './payment.service';
 import { PaymentController } from './payment.controller';
 import { PaymentWebhookController } from './payment-webhook.controller';
 import { MongooseModule } from '@nestjs/mongoose';
-import { Payment, PaymentSchema } from './schemas/payment.schema';
 import { JwtService } from '@nestjs/jwt';
 import { Order, OrderSchema } from '../orders/schemas/order.schema';
 import { HttpModule } from '@nestjs/axios';
@@ -32,7 +30,6 @@ import { BankDetail, BankDetailSchema } from '../bank-details/schema/bank-detail
     }),
     MongooseModule.forFeature([
       { name: Plan.name, schema: PlanSchema },
-      { name: Payment.name, schema: PaymentSchema },
       { name: Order.name, schema: OrderSchema },
       { name: Tailor.name, schema: TailorSchema },
       { name: Client.name, schema: ClientSchema },
@@ -48,12 +45,11 @@ import { BankDetail, BankDetailSchema } from '../bank-details/schema/bank-detail
   ],
   controllers: [PaymentController, PaymentWebhookController],
   providers: [
-    PaymentService,
     JwtService,
     StripeService,
     PaystackService,
     FlutterwaveService,
   ],
-  exports: [MongooseModule, PaymentService, StripeService, PaystackService, FlutterwaveService],
+  exports: [MongooseModule, StripeService, PaystackService, FlutterwaveService],
 })
 export class PaymentModule {}

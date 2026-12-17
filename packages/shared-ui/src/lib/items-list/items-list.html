@@ -2,7 +2,7 @@
     <div class="p-3 flex items-center justify-between border border-gray-300 border-l-[#F1641D] border-l-5 rounded-xl my-2 cursor-pointer">
         <div (click)="viewClient()" class="flex flex-col gap-1">
             <span class="text-md font-semibold">{{ client.firstname + " " + client.lastname }}</span>
-            <span class="text-sm text-secondary">{{ client.phoneNo }}</span>
+            <span class="text-sm text-secondary">{{ client.countryCode + ' ' + client.tel }}</span>
         </div>
         <div class="flex gap-3 items-center">
             <p class="text-secondary text-xs">{{ client.createdAt | date }}</p>

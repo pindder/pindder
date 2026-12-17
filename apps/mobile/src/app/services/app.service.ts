@@ -4,8 +4,6 @@ import { ToastController } from '@ionic/angular';
 import { /* DataTypes,*/ IBankDetail, IColors, IPayment, IResponse } from '@pindder/contracts';
 import { catchError, debounceTime, distinctUntilChanged, finalize, firstValueFrom, Observable, of, Subject, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Capacitor } from '@capacitor/core';
-import { Browser } from '@capacitor/browser';
 import GLightbox from 'glightbox';
 
 type GLightboxInstance = ReturnType<typeof GLightbox>;
@@ -105,48 +103,8 @@ export class AppService {
     return 'pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
   }
 
-  async stripeCheckout() {
-    const { paymentIntent, setupIntent, ephemeralKey, customer } = await firstValueFrom(
-      this.http.post<{
-        paymentIntent?: string;
-        setupIntent?: string;
-        ephemeralKey?: string;
-        customer?: string;
-      }>(`${environment.apiUrl}/payment/stripe/intent`, {}),
-    );
-
-    return { paymentIntent, setupIntent, ephemeralKey, customer };
-  }
-
   async stripeCheckoutSession(transactionType: string, itemId: string) {
     return await firstValueFrom(this.http.post(`${environment.apiUrl}/payment/stripe/checkout?transaction_type=${transactionType}&item_id=${itemId}`, {}));
-  }
-
-  async checkout(email: string, amount: number, planCode?: string) {
-    // 1. Get Authorization URL from NestJS backend
-    const res: any = await firstValueFrom(
-      this.http.post(`${environment.apiUrl}/paystack/initialize`, {
-        email,
-        amount,
-        planCode,
-      }),
-    );
-
-    const { authorization_url, reference } = res;
-
-    // 2. Open Paystack Checkout
-    if (Capacitor.isNativePlatform()) {
-      // Native iOS / Android: Use Capacitor Browser
-      await Browser.open({ url: authorization_url });
-
-      // Listen for browser close/redirect event
-      Browser.addListener('browserFinished', () => {
-        this.verifyPaymentOnBackend(reference);
-      });
-    } else {
-      // Web browser: Redirect or open in new tab
-      window.location.href = authorization_url;
-    }
   }
 
   async flwCheckout(order_id: string) {

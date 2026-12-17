@@ -12,9 +12,9 @@ export class PlanValidatorMiddleware implements NestMiddleware {
       return;
     }
 
-    switch(subscription.plan.name) {
+    switch(subscription.data.plan.name) {
       case 'bronze':
-        this.checkPlanLimit(subscription.plan.name)
+        this.checkPlanLimit(subscription.data.plan.name)
         .then((res) => {
           return next();
         })

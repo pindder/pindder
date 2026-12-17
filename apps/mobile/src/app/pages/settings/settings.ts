@@ -5,8 +5,7 @@ import { Router } from '@angular/router';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton, IonButtons, 
   ViewWillEnter,
   AlertController,
-  ToastController
-} from '@ionic/angular';
+  ToastController, IonSpinner } from '@ionic/angular';
 import { ProfileCard } from "../../components/profile-card/profile-card";
 import { TokenService } from '../../services/token.service';
 import { countries, IProfile, IResponse, SettingsSection } from '@pindder/contracts';
@@ -18,7 +17,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-settings',
-  imports: [
+  imports: [IonSpinner, 
     IonBackButton,
     IonContent,
     IonHeader,
@@ -44,6 +43,7 @@ export class Settings implements ViewWillEnter, OnInit {
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
 
+  isLoading = signal<boolean>(false);
   settingsItems!: SettingsSection[];
   profile = signal<IProfile>({
     firstname: '',
@@ -173,32 +173,38 @@ export class Settings implements ViewWillEnter, OnInit {
   }
 
   logout() {
+    this.isLoading.set(true);
     // START THE REAL-TIME STREAM IMMEDIATELY
     this.appService.logout().subscribe({
       next: (res: any) => {
         console.log(res.msg);
         this.tokenService.clearToken();
         this.sseService.disconnectAllEventSources();
+        this.isLoading.set(false);
         this.router.navigate(['/auth'], { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {
+        this.isLoading.set(false);
         this.presentToast(error.error.message, 'danger', 'bottom');
-        this.router.navigate(['/auth'], { replaceUrl: true });
+        // this.router.navigate(['/auth'], { replaceUrl: true });
       }
     });
   }
 
   deleteAccount() {
+    this.isLoading.set(true);
     this.appService.deleteAccount().subscribe({
       next: (response: IResponse<any>) => {
         this.tokenService.clearToken()
         this.sseService.disconnectAllEventSources();
         console.log(response.msg);
+        this.isLoading.set(false);
         this.router.navigate(['/auth'], { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {
+        this.isLoading.set(false);
         this.presentToast(error.error.message, 'danger', 'bottom');
-        this.router.navigate(['/auth'], { replaceUrl: true });
+        // this.router.navigate(['/auth'], { replaceUrl: true });
       }
     })
   }

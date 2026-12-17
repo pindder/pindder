@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { Tailor } from "../../tailors/schemas/tailor.schema";
 import { User } from "../../users/schemas/user.schema";
-import { Payment } from "../../payments/schemas/payment.schema";
 import mongoose, { Types } from "mongoose";
+import { Transaction } from "../../payments/schemas/transaction";
 
 @Schema({ timestamps: true })
 export class Ledger {
@@ -15,7 +15,7 @@ export class Ledger {
     @Prop({ type: String, required: true })
     transactionType!: string;
 
-    @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Payment })
+    @Prop({ type: mongoose.Schema.Types.ObjectId, ref: () => Transaction })
     transaction!: Types.ObjectId;
 
     @Prop({ type: String, required: true })

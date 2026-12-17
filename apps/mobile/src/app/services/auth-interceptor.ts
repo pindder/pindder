@@ -1,9 +1,17 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
-import { from, switchMap } from 'rxjs';
+import { catchError, from, switchMap, throwError } from 'rxjs';
+import { Router } from '@angular/router';
+import { inject } from '@angular/core';
+import { TokenService } from './token.service';
+import { SseService } from './sse.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const router = inject(Router);
+  const tokenService = inject(TokenService);
+  const sseService = inject(SseService);
+
   // Check if the request is going to Cloudinary or any third-party service
   if (req.url.includes('api.cloudinary.com')) {
     // Pass the request through WITHOUT attaching the Bearer token
@@ -33,7 +41,23 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         }
       });
 
-      return next(authReq);
+      return next(authReq).pipe(
+        catchError((error: HttpErrorResponse) => {
+          // console.log(error);
+          if (error.status === 401) {
+            // 1. Clear stored auth token(s)
+            tokenService.clearToken()
+            sseService.disconnectAllEventSources();
+
+            // 2. Avoid redirect loops if already on the login page
+            if (!router.url.startsWith('/login')) {
+              void router.navigate(['/login'], { replaceUrl: true });
+            }
+          }
+
+          return throwError(() => error);
+        })
+      );
     })
   );
 };

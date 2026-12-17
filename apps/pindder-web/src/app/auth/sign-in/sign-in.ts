@@ -60,7 +60,7 @@ export class SignIn implements OnInit, ViewWillEnter {
     } else {
       this.authService.loginTailor(this.loginData).subscribe({
         next: (val: IResponse<any>) => {
-          this.router.navigate(['auth/verify-otp']);
+          this.router.navigate(['auth/otp']);
           this.isLoading.set(false);
         }, 
         error: (error: HttpErrorResponse) => {

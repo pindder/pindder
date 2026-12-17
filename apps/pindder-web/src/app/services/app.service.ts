@@ -1,12 +1,14 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ToastController } from '@ionic/angular';
-import { /* DataTypes,*/ IBankDetail, IBrand, IColors, IPayment, IResponse } from '@pindder/contracts';
+import { /* DataTypes,*/ IBankDetail, IColors, IPayment, IProfile, IResponse } from '@pindder/contracts';
 import { catchError, debounceTime, distinctUntilChanged, finalize, firstValueFrom, Observable, of, Subject, switchMap } from 'rxjs';
 import { environment } from '../../environment/environment.prod';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import GLightbox from 'glightbox';
+import { IDBPDatabase, openDB } from 'idb';
+import { TokenService } from './token.service';
 
 type GLightboxInstance = ReturnType<typeof GLightbox>;
 
@@ -15,8 +17,49 @@ type GLightboxInstance = ReturnType<typeof GLightbox>;
 })
 export class AppService {
   private http = inject(HttpClient);
+  private tokenService = inject(TokenService);
   private lightbox?: GLightboxInstance;
+  
   toastCtrl = inject(ToastController);
+  idxDB!: IDBPDatabase;
+  profile!: IProfile;
+
+  async initIDB() {
+    if (this.idxDB) {
+      return this.idxDB;
+    }
+
+    this.idxDB = await openDB('pindder', 1, {
+      upgrade(db) {
+        if(!db.objectStoreNames.contains('cart')) {
+          const cart_store = db.createObjectStore('cart', { keyPath: '_id' });
+          const visitor = db.createObjectStore('visitor', { keyPath: 'email' });
+          cart_store.createIndex('by-catalog', 'catalogName', { unique: false });
+          visitor.createIndex('by-email', 'email', { unique: true });
+        } 
+      },
+    });
+    return this.idxDB;
+  }
+
+  async syncProfile() {
+    const profile = await this.tokenService.getProfile();
+
+    if(profile) {
+      this.profile = JSON.parse(profile);
+    }
+
+    return;
+  }
+
+  async getProfile() {
+    if(this.profile) {
+      return this.profile;
+    }
+
+    await this.syncProfile();
+    return this.profile;
+  }
 
   /**
    * Creates a reusable, debounced search stream for ANY API request function.
@@ -96,6 +139,10 @@ export class AppService {
     this.lightbox.openAt(startIndex);
   }
 
+  loadCountries(): Observable<any[]> {
+    return this.http.get<any[]>(`${environment.apiUrl}/countries`);
+  }
+
   // Generate payment idempotency key
   generateKey(): string {
     return 'pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
@@ -120,6 +167,14 @@ export class AppService {
 
   async flwCheckout(order_id: string) {
     return await firstValueFrom(this.http.post(`${environment.apiUrl}/payment/flw/checkout?order_id=${order_id}`, {}))
+  }
+
+  getTransactions(user_id: string): Observable<IResponse<any>> { 
+    return this.http.get<IResponse<any>>(`${environment.apiUrl}/payment/flw/transactions/${user_id}`);
+  }
+
+  async manageStripeAccount() {
+    return await firstValueFrom(this.http.get<string>(`${environment.apiUrl}/payment/stripe/account`));
   }
 
   async createStripeSubscription(transactionType: string, planId: string) {
@@ -183,12 +238,27 @@ export class AppService {
     return this.http.get<IResponse<IBankDetail[]>>(`${environment.apiUrl}/banks/search`);
   }
 
+  fetchPayoutDetail(): Observable<IResponse<IBankDetail[]>> {
+    return this.http.get<IResponse<IBankDetail[]>>(`${environment.apiUrl}/banks/search`);
+  }
+
+  fetchBanks(): Observable<any[]> {
+    return this.http.get<any[]>(`${environment.apiUrl}/payment/flw/banks`);
+  }
+
+  deleteBankDetail(id: string): Observable<IResponse<any>> {
+    return this.http.delete<IResponse<any>>(`${environment.apiUrl}/banks/${id}`);
+  }
+
   getReferrals(): Observable<IResponse<any>> {
     return this.http.get<IResponse<any>>(`${environment.apiUrl}/referrals`);
   }
 
-  /** Brands */
-  fetchBrands(): Observable<IResponse<IBrand[]>> {
-    return this.http.get<IResponse<IBrand[]>>(`${environment.apiUrl}/brands`);
+  deleteAccount(): Observable<IResponse<any>> {
+    return this.http.get<IResponse<any>>(`${environment.apiUrl}/auth/`);
+  }
+
+  logout(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/auth/logout`);
   }
 }

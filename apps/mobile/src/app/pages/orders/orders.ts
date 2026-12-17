@@ -4,7 +4,7 @@ import { EmptyState } from "../../components/empty-state/empty-state";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, IClient, IDesign, IMeta, IOrderItem, IOrderWithPayment, IProfile, IResponse, OrderStatus } from '@pindder/contracts';
+import { DataTypes, IClient, IDesign, IMeta, IOrderItem, IProfile, IResponse, OrderStatus } from '@pindder/contracts';
 import { NewOrder } from '../../components/new-order/new-order';
 import { ClientService } from '../../services/client.service';
 import { DesignService } from '../../services/design.service';
@@ -68,7 +68,7 @@ export class Orders implements ViewWillEnter, OnInit{
   presentingElement!: HTMLElement | null;
   client_id = signal<string>("");
   design_id = signal<string>("");
-  client!: IClient | IProfile;
+  client?: IClient | IProfile;
   design!: IDesign;
   dataTypes = DataTypes;
   isActionSheetOpen = false;
@@ -248,10 +248,10 @@ export class Orders implements ViewWillEnter, OnInit{
 
   fetchOrder(order_id: string) {
     this.orderService.fetchOrder(order_id).subscribe({
-      next: (response: IResponse<IOrderWithPayment>) => {
-        if(response.data?.order) {
-          if(response.data.order.client) this.client = response.data.order.client
-          this.openNewOrderModal(response.data.order);
+      next: (response: IResponse<IOrderItem>) => {
+        if(response.data) {
+          this.client = response.data.client;
+          this.openNewOrderModal(response.data);
         }
       },
       error: (error: HttpErrorResponse) => {

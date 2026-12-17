@@ -33,40 +33,45 @@ export class DesignService {
     try {
       const newDesign = new this.designModel(createDesignDto);
 
-      if(user.acctType === AccountTypes.TAILOR || user.accountType === AccountTypes.TAILOR) {
-        const [brand, tailor] = await Promise.all([
-          this.brandModel.findOne({ admin: user.sub }).lean(),
-          this.tailorModel.findById(user.sub).select('fullname firstname lastname email countryCode tel accountType username').lean()
-        ]);
+      if(user.accountType === AccountTypes.USER) {
+        const customer = await this.userModel
+        .findById(user._id)
+        .select('fullname firstname lastname email countryCode tel accountType username')
+        .lean();
 
-        if(!tailor) {
-          throw new NotFoundException(`The designer account was not found!`);
-        }
-
-        if(!brand) {
-          throw new NotAcceptableException(`Create your brand on Pindder, to allow you create your styles!`);
-        }
-
-        newDesign.tailor = tailor;
-        newDesign.brand = brand;
-        newDesign.owner = AccountTypes.TAILOR;
-      } else if(user.accountType === AccountTypes.USER || user.acctType === AccountTypes.USER) {
-        const customer = await this.userModel.findById(user._id).select('fullname firstname lastname email countryCode tel accountType username').lean();
         if(!customer) {
           throw new UnauthorizedException();
         }
-        newDesign.owner = AccountTypes.USER;
-        newDesign.client = customer._id;
+
+        newDesign.client = customer;
       }
+
+      const [brand, tailor] = await Promise.all([
+        this.brandModel.findOne({ admin: user.acctType ? user.sub : createDesignDto.tailor }),
+        this.tailorModel.findById(user.acctType ? user.sub : createDesignDto.tailor )
+        .select('fullname firstname lastname email countryCode tel accountType username')
+      ]);
+
+      if(!tailor) {
+        throw new NotFoundException(`The designer account was not found!`);
+      }
+
+      if(!brand) {
+        throw new NotAcceptableException(`Create your brand on Pindder, to allow you create your styles!`);
+      }
+
+      newDesign.tailor = tailor;
+      newDesign.brand = brand;
+      newDesign.owner = user.acctType ? AccountTypes.TAILOR : AccountTypes.USER;
 
       await newDesign.save();
 
-      if(user.accountType === AccountTypes.USER) {
+      if(user.accountType) {
         this.eventEmitter.emit('design.created', newDesign._id);
       }
 
       await this.notificationService.create({
-        initiator: user.acctType === AccountTypes.TAILOR ? newDesign.tailor._id : newDesign.client!._id,
+        initiator: user.acctType ? newDesign.tailor._id : user._id,
         dependent: null,
         type: DataTypes.DESIGN,
         action: NotificationActions.STYLE_CREATED,
@@ -100,7 +105,9 @@ export class DesignService {
       }
       filter.$or = [
         { 'tailor._id': new Types.ObjectId(user) },
-        { 'client._id': new Types.ObjectId(user) }
+        { 'client._id': new Types.ObjectId(user) },
+        { 'tailor._id': user },
+        { 'client._id': user }
       ];
 
       const [designs, totalDesigns] = await Promise.all([
@@ -138,7 +145,7 @@ export class DesignService {
   async findCatalogs(id: string, limit = 25, page = 1) {
     try{
       const brand = await this.brandModel
-      .findOne({ name: id })
+      .findOne({ $or: [ { name: id }, { slug: id.toLowerCase() } ]})
       .populate('admin', 'fullname firstname lastname username email profileImg catalogUrl countryCode tel')
       .lean();
 
@@ -150,9 +157,10 @@ export class DesignService {
 
       filter.catalogDisplay = true;
       filter.$or = [
-        { tailor: brand.admin._id },
-        { owner: AccountTypes.TAILOR },
-        { brand: brand._id }
+        { 'tailor._id': brand.admin._id },
+        { 'tailor._id': new Types.ObjectId(brand.admin._id) },
+        { 'brand._id': brand._id },
+        { 'brand_id': new Types.ObjectId(brand._id) }
       ];
 
       const [totalCatalogs, catalogs] = await Promise.all([
@@ -199,8 +207,9 @@ export class DesignService {
         ],
         $and: [
           {
-            'tailor._id' : new Types.ObjectId(user_id)
-          }
+            'tailor._id' : new Types.ObjectId(user_id),
+          },
+          { 'tailor._id': user_id }
         ]
       }).exec();
 
@@ -233,10 +242,9 @@ export class DesignService {
     }
   }
 
-  async update(id: string, updateDesignDto: UpdateDesignDto, user: any) {
+  async   update(id: string, updateDesignDto: UpdateDesignDto, user: any) {
     try {
-      let acct: Tailor | User | null;
-      let brnd: any;
+      let acct: Tailor | User | null = null;
 
       if(user.acctType === AccountTypes.TAILOR || user.accountType === AccountTypes.TAILOR) {
         const [brand, tailor] = await Promise.all([
@@ -253,23 +261,20 @@ export class DesignService {
         }
 
         acct = tailor;
-        brnd = brand;
 
       } else if(user.accountType === AccountTypes.USER || user.acctType === AccountTypes.USER) {
         acct = await this.userModel.findById(user._id).select('fullname firstname lastname email countryCode tel accountType username').lean();
-        if(!acct) {
-          throw new UnauthorizedException();
-        }
+      }
+
+      if(!acct) {
+        throw new UnauthorizedException();
       }
 
       const design = await this.designModel
       .findByIdAndUpdate(
-        id,
-        { 
-          ...(user.acctType === AccountTypes.USER ? { client: acct! } : { tailor: acct! }),
-          brand: brnd, 
-          ...updateDesignDto 
-        }, 
+        id,  
+        updateDesignDto, 
+        
         { upsert: true, returnDocument: 'after'}
       );
 

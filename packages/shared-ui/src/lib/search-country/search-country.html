@@ -1,0 +1,26 @@
+<ion-header>
+    <div class="flex">
+        <ion-searchbar 
+        placeholder="Search..."
+        [debounce]="250"
+        (ionInput)="onSearch($event)"
+        (ionClear)="resetCountries()"
+        ></ion-searchbar>
+        <ion-button size="default" fill="clear" (click)="dismissModal()">
+            <ion-icon slot="icon-only" size="large" name="close-outline"></ion-icon>
+        </ion-button>
+    </div>
+</ion-header>
+<ion-content>
+    <ion-list>
+    @for(country of filteredCountries; track country){<ion-item
+        button
+        (click)="selectCountry(country)">
+        <ion-label>{{ country.flag }} {{ country.name }} ({{ country.code }})</ion-label>
+        </ion-item>
+        @if(countries.length === 0){
+        <ion-item>
+        <ion-label color="medium">No matches found</ion-label>
+        </ion-item>}}
+    </ion-list>
+</ion-content>

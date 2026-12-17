@@ -4,24 +4,7 @@
   height: 100%;
 }
 
-.login-container {
-  /* max-width: 400px;
-  margin: 0 auto;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: left;
-  padding: 20px 10px; */
-
-  max-width: 420px;
-  margin: 20px auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 10px;
-
-  .header-section {
+.header-section {
     text-align: center;
     margin-bottom: 30px;
 
@@ -102,4 +85,3 @@
   ion-item {
     border-radius: 20px;
   }
-}

@@ -4,15 +4,13 @@ import { UpdateOrderDto } from './dto/update-order.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Order } from './schemas/order.schema';
 import { Model, QueryFilter, Types } from 'mongoose';
-import { AccountTypes, DataTypes, DataTypesIcon, IOrderItem, IOrderStyle, IResponse, NotificationActions, OrderStatus } from '@pindder/contracts';
+import { AccountTypes, DataTypes, DataTypesIcon, IOrderItem, IOrderStyle, IResponse, NotificationActions, OrderStatus, PaymentMethods } from '@pindder/contracts';
 import { Client } from '../clients/schemas/client.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { generateCode } from '../shared/helpers';
 import { Quote } from './schemas/quote.schema';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { NotificationService } from '../notifications/notification.service';
-// import { OrderStatus } from '@pindder/contracts';
-import { OnEvent } from '@nestjs/event-emitter';
 import { User } from '../users/schemas/user.schema';
 
 @Injectable()
@@ -28,57 +26,30 @@ export class OrderService {
     private readonly notificationService: NotificationService,
   ) {}
 
-  @OnEvent('order.payment.successful')
-  async handleOrderPaymentFulfilled(payload: {
-    email: string;
-    amount: number;
-    reference: string;
-    subscriptionCode: string;
-    metadata: any;
-  }) {
-    this.logger.log(`Processing successful subscription payment for ${payload.email}`);
-    
-    // TODO: Update database (e.g., set user's subscription status to 'active', 
-    // save subscriptionCode, extend expiration date)
-    
-    // Example:
-    // await this.userService.activateUserSubscription(payload.email, payload.subscriptionCode);
-  }
-
   async create(createOrderDto: CreateOrderDto, user: any) {
     try {
+      let client: User | Client | null = null;
+
       const newOrder = new this.orderModel(createOrderDto);
-      //console.log(createOrderDto);
-
-      if(user.acctType === AccountTypes.TAILOR) {
-        const [tailor, client] = await Promise.all([
-          this.tailorModel.findById(user.sub).lean(),
-          this.clientModel.findById(createOrderDto.client).lean()
-        ]);
-
-        if(!tailor || !client) {
-          return;
-        }
-
-        newOrder.tailor = tailor._id;
-        newOrder.tailorRecord = tailor;
-        newOrder.client = client._id;
-        newOrder.clientRecord = client;
-      } else if(user.acctType === AccountTypes.USER){
-        const [tailor, client] = await Promise.all([
-          this.tailorModel.findById(createOrderDto.tailor).lean(),
-          this.userModel.findById(user.sub).lean()
-        ]);
-
-        if(!tailor || !client) {
-          return;
-        }
-
-        newOrder.tailor = tailor._id;
-        newOrder.tailorRecord = tailor;
-        newOrder.client = client._id;
-        newOrder.clientRecord = client;
+      
+      if(user.acctType === AccountTypes.USER) {
+        client = await this.userModel.findById(user.sub ?? user._id).lean()
+      } else {
+        client = await this.clientModel.findById(createOrderDto.client).lean();
       }
+      const tailor = await this.tailorModel
+      .findById(user.acctType === AccountTypes.TAILOR ? user.sub : createOrderDto.tailor)
+      .lean();
+
+      if(!tailor || !client) {
+        throw new NotFoundException(``);
+      }
+
+      newOrder.tailor = tailor._id;
+      newOrder.tailorRecord = tailor;
+      newOrder.client = client._id;
+      newOrder.clientRecord = client;
+      newOrder.clientModel = user.acctType === AccountTypes.TAILOR ? 'Client' : 'User'
 
       const styles: any[] = [];
 
@@ -88,14 +59,8 @@ export class OrderService {
       
       newOrder.styles = styles;
       newOrder.orderId = `ORD-${generateCode(12)}`;
+      newOrder.paymentMethod = PaymentMethods.ONLINE;
       await newOrder.save();
-
-      // if(newOrder.paymentMethod === PaymentMethods.ONLINE) {
-      //   await this.paymentService.processOrderPayment({
-      //     callbackUrl: '',
-      //     orderId: newOrder._id.toString()
-      //   });
-      // }
 
       await this.notificationService.create({
         initiator: user.acctType === AccountTypes.TAILOR ? newOrder.tailor._id : newOrder.client._id,
@@ -181,7 +146,9 @@ export class OrderService {
         // 1. Build base filter matching user involvement
         filter.$or = [
           { tailor: user.sub },
+          { tailor: new Types.ObjectId(user.sub) },
           { client: user.sub },
+          { client: new Types.ObjectId(user.sub) },
         ];
       }
 

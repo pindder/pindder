@@ -52,6 +52,11 @@ export class BrandService {
         createdBrand.email = tailor.email;
       }
       createdBrand.admin = tailor._id;
+
+      const slug = toSlug(createdBrand.name);
+      if (!slug) {
+        this.logger.warn(`Generated empty slug for brand ${createdBrand.name};`);
+      }
       
       await createdBrand.save();
 
@@ -138,7 +143,20 @@ export class BrandService {
         throw new NotAcceptableException(`This account cannot update a brand at this time. Please contact admin for support!`);
       }
 
-      const brand = await this.brandModel.findByIdAndUpdate(id, updateBrandDto, { returnDocument: 'after', upsert: true });
+      const slug = toSlug(updateBrandDto.name!);
+      if (!slug) {
+        this.logger.warn(`Generated empty slug for brand ${updateBrandDto.name};`);
+      }
+
+      const brand = await this.brandModel
+      .findByIdAndUpdate(
+        id, 
+        { $set: {
+          ...updateBrandDto,
+          slug: slug,
+        }}, 
+        { returnDocument: 'after', upsert: true }
+      );
 
       this.eventEmitter.emit('brand.updated', { brand: brand, tailor: tailor });
 
@@ -170,16 +188,13 @@ export class BrandService {
         return;
       }
 
-      const slug = toSlug(brand.name);
-      if (!slug) {
-        this.logger.warn(`Generated empty slug for brand ${brand._id}; skipping update`);
-        return;
-      }
-
-      const catalogUrl = `https://pindder-web.onrender.com/catalogs/${slug}`;
+      const catalogUrl = `https://pindder-web.onrender.com/catalogs/${brand.slug}`;
       const updated = await this.tailorModel
-        .findByIdAndUpdate(tailor._id, { $set: { catalogUrl } }, { new: true, upsert: true })
-        .exec();
+        .findByIdAndUpdate(
+          tailor._id, 
+          { $set: { brand: brand._id, catalogUrl: catalogUrl } }, 
+          { upsert: true, returnDocument: 'after' }
+        ).exec();
 
       if (!updated) {
         this.logger.warn(

@@ -11,3 +11,5 @@ export * from './lib/preview/preview';
 export * from './lib/create-order/create-order';
 export * from './lib/pricing-card/pricing-card';
 export * from './lib/add-measurement/add-measurement';
+export * from './lib/add-address/add-address';
+export * from './lib/search-country/search-country';

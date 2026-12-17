@@ -34,6 +34,7 @@ export class Pricing implements OnInit {
     this.planService.fetchPlans().subscribe({
       next: (response) => {
         if(response.data) {
+          this.planService.plans.set(response.data);
           this.plans.set(response.data);
           this.planService.isLoaded.set(true);
         }

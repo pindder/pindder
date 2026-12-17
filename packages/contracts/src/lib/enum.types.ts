@@ -18,10 +18,11 @@ export enum AdminRoles {
 }
 
 export enum PaymentStatus {
-    PROCESSING = 'PROCESSING',
-    SUCCESS = 'SUCCESS',
-    FAILED = 'FAILED',
-    ABANDONED = 'ABANDONED'
+    pending = 'pending',
+    succeeded = 'succeeded',
+    complete = 'complete',
+    failed = 'failed',
+    expired = 'expired'
 }
 
 export enum NotificationStatus {
@@ -43,6 +44,7 @@ export enum NotificationActions {
 export enum SubscriptionStatus {
     active = 'active', 
     cancelled = 'cancelled', 
+    deleted = 'deleted',
     none = 'none',
     suspended = 'suspended',
     expired = 'expired'

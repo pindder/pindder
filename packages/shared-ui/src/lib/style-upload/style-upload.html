@@ -223,19 +223,20 @@
 
         @if(design.type === designType.BESPOKE){
         <ion-item lines="none" fill="outline" class="custom-input">
-            <div class="py-2">
+            <div class="w-full min-w-0 py-2">
                 <p class="text-xs">
                     Available Colors
                 </p>
-                <div class="color-grid">
+                <div class="flex overflow-x-scroll gap-2 py-2">
                     @for(color of colors; track color._id){
                     <div
-                        class="color-swatch"
+                        class="flex flex-col border border-gray-300 min-w-10 h-10 rounded-full items-center justify-center"
                         [style.background-color]="color.hex"
                         [class.selected]="isColorSelected(color.code)"
                         (click)="toggleColor(color)"
                     >
                         @if(isColorSelected(color.code)){<ion-icon
+                        size="large"
                         name="checkmark"
                         [style.color]="getContrastColor(color.hex)"
                         ></ion-icon>}

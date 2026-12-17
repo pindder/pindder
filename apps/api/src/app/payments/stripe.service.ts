@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { Order } from '../orders/schemas/order.schema';
@@ -9,12 +9,14 @@ import { Client } from '../clients/schemas/client.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { CreatePlanDto } from '../plans/dto/create-plan.dto';
 import { Plan } from '../plans/schema/plan.schema';
-import { AccountTypes, DataTypes } from '@pindder/contracts';
+import { AccountTypes, PaymentStatus } from '@pindder/contracts';
 import { StripeAccount } from './schemas/stripe-account';
 import { EmailService } from '../shared/email.service';
 import { Brand } from '../brands/schemas/brand.schema';
 import { UpdatePlanDto } from '../plans/dto/update-plan.dto';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { Transaction } from './schemas/transaction';
+import { CreateTransactionDto } from './dto/create-transaction.dto';
 
 @Injectable()
 export class StripeService {
@@ -29,6 +31,7 @@ export class StripeService {
         @InjectModel(Client.name) private readonly clientModel: Model<Client>,
         @InjectModel(Brand.name) private readonly brandModel: Model<Brand>,
         @InjectModel(StripeAccount.name) private readonly stripeAccountModel: Model<StripeAccount>,
+        @InjectModel(Transaction.name) private readonly transactionModel: Model<Transaction>,
         private configService: ConfigService,
         private emailService: EmailService,
         private eventEmitter: EventEmitter2
@@ -44,159 +47,77 @@ export class StripeService {
         });
     }
 
-    async createPaymentIntent(amount: number, currency = 'ngn') {
-        try {
-            // 1. Create a transient customer (or fetch an existing one from your database)
-            const customer = await this.stripe.customers.create();
-
-            // 2. Create an Ephemeral Key for the customer (Required by mobile PaymentSheet)
-            const ephemeralKey = await this.stripe.ephemeralKeys.create(
-                { customer: customer.id },
-                { apiVersion: '2026-10-28.endive' }
-            );
-
-            const amountInKobo = amount * 100;
-
-            // 3. Create the PaymentIntent with the specified amount and currency
-            const paymentIntent = await this.stripe.paymentIntents.create({
-                amount: amountInKobo, // Amount in cents (e.g., $10.00 = 1000)
-                currency,
-                customer: customer.id,
-                automatic_payment_methods: {
-                enabled: true, // Enables Cards, Apple Pay, Google Pay automatically
-                },
-            });
-
-            // 4. Return all required secrets back to your Ionic frontend
-            return {
-                paymentIntent: paymentIntent.client_secret,
-                ephemeralKey: ephemeralKey.secret,
-                customer: customer.id,
-                publishableKey: this.configService.get<string>('STRIPE_PUBLISHABLE_KEY'),
-            };
-        } catch (error: any) {
-            this.logger.error(error);
-            throw new InternalServerErrorException(error.message);
-        }
-    }
-
-    async createCheckoutSession(transaction_type: string, id: string, user: any) {
+    async createCheckoutSession(order_id: string, user: any) {
         try {
             const line_items: any[] = [];
-            let item: any;
-            let stripe_customer_id = '';
-            let client_ref_id: string;
-            let tailor_id: string | null = null;
-            let client_id: string | null = null;
 
-            if(transaction_type === DataTypes.SUBSCRIPTION) {
-                const [plan, tailor] = await Promise.all([
-                    this.planModel.findById(id),
-                    this.tailorModel.findById(user.sub)
-                ]);
+            const order = await this.orderModel.findById(order_id);
+            let client: User | Client | null;
 
-                if(!plan || !tailor) {
-                    return new NotFoundException();
-                }
+            if(!order) {
+                return new NotFoundException()
+            }
 
-                tailor_id = tailor._id.toString();
+            if(user.accountType === AccountTypes.USER) {
+                client = await this.userModel.findById(user.sub);
+            } else {
+                client = await this.clientModel.findById(order.client);
+            }
 
-                if (!tailor.stripeCustomerId) {
-                    const { customer, error } = await this.createStripeCustomer(tailor);
+            if(!client) {
+                return new NotFoundException();
+            }
 
-                    if (customer) {
-                        tailor.stripeCustomerId = customer.id; // Assign ONLY the string ID (e.g., cus_...)
-                        await tailor.save();
-                    } else {
-                        this.logger.error('Could not save stripeCustomerId', error);
-                        throw new InternalServerErrorException(error);
-                    }                
-                }
+            if (client instanceof User && !client.stripeCustomerId) {
+                const customer_id = await this.createStripeCustomer(client);
 
-                const line_item = {
-                    price: plan.metadata?.price.id,
-                    quantity: 1,
-                }
+                if (!customer_id) {
+                    this.logger.error('Could not save stripeCustomerId::', client);
+                    throw new InternalServerErrorException('Unexpected server error, please try again later.');
+                }                
 
-                client_ref_id = plan._id.toString();
-                item = plan;
-                stripe_customer_id = tailor.stripeCustomerId;
-                line_items.push(line_item);
-            } else if(transaction_type === DataTypes.ORDER) {
-                const order = await this.orderModel.findById(id);
-                let client: User | Client | null;
-
-                if(!order) {
-                    return new NotFoundException()
-                }
-
-                client_ref_id = order.orderId;
-
-                if(user.accountType === AccountTypes.USER) {
-                    client = await this.userModel.findById(user.sub);
-                } else {
-                    client = await this.clientModel.findById(order.client);
-                }
-
-                if(!client) {
-                    return new NotFoundException();
-                }
-                
-                client_id = client._id.toString();
-
-                if (client instanceof User && !client.stripeCustomerId) {
-                    const { customer, error } = await this.createStripeCustomer(client);
-
-                    if (customer) {
-                        client.stripeCustomerId = customer.id; // Assign ONLY the string ID (e.g., cus_...)
-                        await client.save();
-
-                        stripe_customer_id = client.stripeCustomerId;
-                    } else {
-                        this.logger.error('Could not save stripeCustomerId', error);
-                        throw new InternalServerErrorException(error);
-                    }                
-                }
-
-                item = order;
-                
-                item.styles.forEach((style: any) => {
-                    const lineItem = {
-                        price_data: {
-                            currency: 'ngn',
-                            product_data: {
-                                name: style.name,
-                            },
-                            unit_amount: style.amount,
+                client.stripeCustomerId = customer_id; // Assign ONLY the string ID (e.g., cus_...)
+                await client.save();
+            }
+            
+            order.styles.forEach((style: any) => {
+                const lineItem = {
+                    price_data: {
+                        currency: 'ngn',
+                        product_data: {
+                            name: style.name,
                         },
-                        quantity: style.quantity
-                    }
-                    line_items.push(lineItem);
-                }); 
-            } else return;
+                        unit_amount: style.amount,
+                    },
+                    quantity: style.quantity
+                }
+                line_items.push(lineItem);
+            }); 
 
             const session = await this.stripe.checkout.sessions.create({
-                client_reference_id: client_ref_id,
+                client_reference_id: order.orderId,
                 allowed_payment_method_types: ['card', 'amazon_pay', 'revolut_pay'],
                 line_items: line_items,
-                mode: item instanceof Order ? 'payment' : 'subscription',
-                success_url: 'http://localhost:4800/success?session_id={CHECKOUT_SESSION_ID}',
-                cancel_url: 'http://localhost:4800/cancel',
-                customer: stripe_customer_id,
+                mode: 'payment',
+                success_url: 'https://pindder.onrender.com/profile/premium?session_id={CHECKOUT_SESSION_ID}',
+                cancel_url: 'https://pindder.onrender.com/profile/premium?cancel=true',
+                customer: client.stripeCustomerId,
             });
 
             this.logger.log('STRIPE_CHECKOUT_SESSION:', session);
 
-            this.eventEmitter.emit('transaction.created', {
-                totalAmount: item instanceof Order ? item.totalAmount : item.amount,
+            const new_transaction: CreateTransactionDto = {
+                amount: order.totalAmount.toString(),
                 checkoutUrl: session.url,
-                tailor: tailor_id,
-                client: client_id,
-                type: item instanceof Order ? 'order' : 'subscription',
-                service: item._id,
-                ref: session.id,
+                tailor: order.tailor._id.toString(),
+                client: order.client._id.toString(),
+                type: 'order',
+                service: order._id.toString(),
+                sessionId: session.id,
                 provider: 'stripe'
-            });
+            }
+
+            this.eventEmitter.emit('transaction.created', new_transaction);
 
             return { url: session.url };
         } catch(error: any) {
@@ -279,9 +200,11 @@ export class StripeService {
 
     async createSubscription(product_id: string, user: any): Promise<any> {
         try {
+            let customerId: string | null = null;
+
             const [plan, tailor] = await Promise.all([
                 this.planModel.findById(product_id),
-                this.tailorModel.findById(user.sub)
+                this.tailorModel.findOne({ _id: user.sub, status: { $ne: 'DELETED' } })
             ]);
 
             if(!plan || !tailor) {
@@ -289,57 +212,72 @@ export class StripeService {
             }
 
             if (!tailor.stripeCustomerId) {
-                const { customer, error } = await this.createStripeCustomer(tailor);
+                const customer_id = await this.createStripeCustomer(tailor);
 
-                if (customer) {
-                    tailor.stripeCustomerId = customer.id; // Assign ONLY the string ID (e.g., cus_...)
-                    await tailor.save();
-                } else {
-                    this.logger.error('Could not save stripeCustomerId', error);
-                    throw new InternalServerErrorException(error);
+                if (!customer_id) {
+                    this.logger.error('Could not save stripeCustomerId::', tailor);
+                    throw new InternalServerErrorException('Unexpected server error occured, please try again later.');
                 }                
+
+                customerId = customer_id; // Assign ONLY the string ID (e.g., cus_...)
             }
 
-            const subscription = await this.stripe.subscriptions.create({
-                collection_method: 'charge_automatically',
-                payment_behavior: 'allow_incomplete',
-                currency: 'ngn',
-                customer: tailor.stripeCustomerId,
-                description: `You inititated a subscription to pindder's ${plan.name} package`,
-                items: [
+            const session = await this.stripe.checkout.sessions.create({
+                mode: 'subscription',
+                customer: customerId ?? tailor.stripeCustomerId,
+                line_items: [
                     {
                         price: plan.metadata?.price.id,
                         quantity: 1,
                     }
-                ]
+                ],
+                currency: 'ngn',
+                success_url: 'https://pindder.onrender.com/profile/premium?session_id={CHECKOUT_SESSION_ID}',
+                cancel_url: 'https://pindder.onrender.com/profile/premium?cancel=true',
             });
 
-            this.logger.log("NEW_SUBSCRIPTION::", subscription);
-            return subscription;
+            this.logger.log("NEW_SUBSCRIPTION::", session);
+
+            const new_transaction: CreateTransactionDto = {
+                amount: plan.amount.toString(),
+                checkoutUrl: session.url,
+                tailor: tailor._id.toString(),
+                type: 'subscription',
+                service: plan._id.toString(),
+                sessionId: session.id,
+                provider: 'stripe',
+            }
+
+            this.eventEmitter.emit('transaction.created', new_transaction);
+
+            return { url: session.url };
         } catch(error: any) {
             this.logger.error(error);
             throw new InternalServerErrorException(error);
         } 
     }
 
-    async createStripeCustomer(user: Tailor | User): Promise<{ customer?: Stripe.Customer; error?: any }> {
+    async deleteSubscription(subscription_id: string, user: any): Promise<Stripe.Subscription> {
         try {
-            const customer = await this.stripe.customers.create({
-                email: user.email,
-                name: user.fullname, // Use 'name' or 'individual_name' depending on API version
-                phone: `${user.countryCode}${user.tel}`,
-                description: user.accountType,
-                metadata: {
-                    userId: user._id.toString(), // Keep metadata flat and string-based
-                    role: user.accountType
-                }
-            });
+            const tailor = await this.tailorModel
+            .findOne({ _id: user.sub, status: { $ne: 'DELETED' } })
+            ;
 
-            this.logger.log(`NEW_STRIPE_CUSTOMER:: ${customer.id}`);
-            return { customer };
-        } catch (error: any) {
-            this.logger.error('Failed to create Stripe customer:', error);
-            return { error };
+            if(!tailor) {
+                this.logger.log(`Tailor with id ${user.sub} was not found in DB!`);
+                throw new UnauthorizedException();
+            }
+
+            const cancelled_subscription = await this.stripe.subscriptions.cancel(subscription_id);
+
+            if(!cancelled_subscription) {
+                throw new InternalServerErrorException(``);
+            }
+
+            return cancelled_subscription;
+        } catch(error: any) {
+            this.logger.error(error);
+            throw new InternalServerErrorException(error);
         }
     }
 
@@ -452,51 +390,112 @@ export class StripeService {
         }
     }
 
-    async registerWebhookEndpoint(targetUrl: string): Promise<any> {
+    // EVENTS
+    @OnEvent('checkout.session.completed')
+    async handleCheckoutSessionCompleted(session: Stripe.CheckoutSessionCompletedEvent) {
         try {
-            const endpoint = await this.stripe.webhookEndpoints.create({
-                url: targetUrl,
-                enabled_events: [
-                    'payment_intent.succeeded',
-                    'checkout.session.completed',
-                    'customer.subscription.created',
-                    'customer.subscription.updated',
-                    'customer.subscription.deleted',
-                    'invoice.payment_succeeded',
-                    'invoice.payment_failed',
-                    'account.updated',
-                    'capability.updated',
-                    'account.application.deauthorized',
-                    'account.application.authorized',
-                    'balance.available',
-                    'charge.captured',
-                    'charge.expired',
-                    'charge.pending',
-                    'charge.succeeded',
-                    'charge.refunded',
-                    'price.created',
-                    'price.deleted',
-                    'price.updated',
-                    'product.created',
-                    'product.deleted',
-                    'product.updated',
-                    'customer.created',
-                    'customer.created',
-                    'customer.subscription.paused',
-                    'customer.subscription.resumed',
-                    'customer.subscription.pending_update_applied',
-                    'customer.subscription.pending_update_expired'
-                ],
-                // api_version: '2025-02-28.acacia', // Optional: pin a specific API version
+            const sub = session.data.object;
+            
+            const payment = await this.transactionModel
+            .findOneAndUpdate(
+                { sessionId: sub.id, status: PaymentStatus.pending },
+                { $set: {
+                    status: sub.status,
+                    paymentIntent: sub.payment_intent,
+                    metadata: sub,
+                    event: sub
+                }},
+                { upsert: true, returnDocument: 'after' }
+            );
+
+            this.logger.log('SESSION_COMPLETED_EVENT_TRIGGERED::::', {
+                eventId: session.id,
+                sessionId: sub.id,
+                transactionId: payment?._id,
+                status: payment?.status,
+            });
+            return;
+        } catch(error: any) {
+            this.logger.error(error);
+            return;
+        }
+    }
+
+    @OnEvent('invoice.payment_succeeded')
+    async handleInvoicePaymentSucceeded(payload: Stripe.InvoicePaymentSucceededEvent) {
+        try {
+            const transaction = await this.transactionModel
+            .findOneAndUpdate(
+                { paymentIntent: payload.id },
+                { 
+                    $set: {
+                        status: payload.data.object.status,
+                        event: payload
+                    },
+                    $setOnInsert: {
+
+                    }
+                },
+                { upsert: true, returnDocument: 'after' }
+            );
+
+            if(!transaction) {
+                this.logger.log(`Transaction with payment_intent ${payload.id} was not found in the DB!`);
+            }
+
+            return;
+        } catch(error: any) {
+            this.logger.error(error);
+            return;
+        }
+    }
+
+    @OnEvent('customer.subscription.created')
+    async handleCustomerSubscriptionCreated(payload: Stripe.CustomerSubscriptionCreatedEvent) {
+        try {
+            this.eventEmitter.emit('subscription.created', { subscription: payload, stripe_customer_id: payload.data.object.customer });
+        } catch(error: any) {
+            this.logger.error(error);
+            return;
+        }
+    }
+
+    @OnEvent('customer.subscription.deleted')
+    async handleCustomerSubscriptionCancelled(payload: Stripe.CustomerSubscriptionDeletedEvent) {
+        try {
+            this.eventEmitter.emit('subscription.cancelled', { subscription: payload, stripe_customer_id: payload.data.object.customer });
+        } catch(error: any) {
+            this.logger.error(error);
+            return;
+        }
+    }
+
+    @OnEvent('stripe.customer.create')
+    async createStripeCustomer(user: Tailor | User | Client) {
+        try {
+            const customer = await this.stripe.customers.create({
+                email: user.email,
+                name: user.fullname, // Use 'name' or 'individual_name' depending on API version
+                phone: `${user.countryCode}${user.tel}`,
+                description: user instanceof Client ? 'CLIENT' : user.accountType,
+                metadata: {
+                    userId: user._id.toString(),
+                    role: user instanceof Client ? 'CLIENT' : user.accountType
+                }
             });
 
-            this.logger.log(`✅ Successfully created webhook endpoint ID: ${endpoint.id}`);
-            this.logger.log(`🔑 Webhook Secret (Save this as STRIPE_WEBHOOK_SECRET): ${endpoint.secret}`);
             
-            return endpoint;
+            this.logger.log(`NEW_STRIPE_CUSTOMER:: ${customer.id}`);
+
+            if(user instanceof Client) { 
+                this.eventEmitter.emit('client.stripe.customer.created', {client_id: user._id.toString(), stripeCustomerId: customer.id });
+            } else {
+                this.eventEmitter.emit('account.stripe.customer.created', { accountType: user.accountType, user_id: user._id.toString(), stripeCustomerId: customer.id });
+            }
+            return customer.id;
         } catch (error: any) {
-            this.logger.error(`❌ Failed to create webhook endpoint: ${error.message}`);
-            throw error;
+            this.logger.error('Failed to create Stripe customer:', error);
+            return;
         }
     }
 }

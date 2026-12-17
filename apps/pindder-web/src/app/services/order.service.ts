@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable, switchMap } from 'rxjs';
+import { catchError, Observable, switchMap } from 'rxjs';
 import { environment } from '../../environment/environment.prod';
-import { IOrder, IOrderItem, IOrderWithPayment, IPayment, IResponse } from '@pindder/contracts';
+import { IMeasurement, IOrder, IOrderItem, IResponse, IUser } from '@pindder/contracts';
 
 @Injectable({
   providedIn: 'root',
@@ -12,6 +12,25 @@ export class OrderService {
 
   createOrder(order: IOrder): Observable<IResponse<any>> {
     return this.http.post<IResponse<any>>(`${environment.apiUrl}/orders`, order);
+  }
+
+  createUserOrder(user: IUser, order: IOrder, measurement?: IMeasurement | null) : Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/users`, user)
+    .pipe(
+      switchMap((res) =>
+        this.http.post<any>(
+          `${environment.apiUrl}/orders/user`, 
+          { 
+            user: res.data, 
+            order: order
+          }
+        ),
+      ),
+      catchError((err) => {
+        console.error('Request chain failed:', err);
+        return err;
+      }),
+    );
   }
 
   fetchOrders(status?: string): Observable<IResponse<any>> {
@@ -25,28 +44,9 @@ export class OrderService {
     return this.http.get<IResponse<any>>(`${environment.apiUrl}/orders`, {params});
   }
 
-  fetchOrder(order_id: string): Observable<IResponse<IOrderWithPayment>> {
+  fetchOrder(order_id: string): Observable<IResponse<IOrderItem>> {
     return this.http
-    .get<IResponse<IOrderItem>>(`${environment.apiUrl}/orders/${order_id}`)
-    .pipe(
-      switchMap((orderRes: IResponse<IOrderItem>) => {
-        const orderData = orderRes.data;
-        const paymentId = orderData?._id; 
-
-        return this.http.get<IResponse<IPayment[]>>(`${environment.apiUrl}/payment/orders/${paymentId}`).pipe(
-          map((paymentRes: IResponse<IPayment[]>) => {
-            return {
-              statusCode: 200,
-              msg: 'Order and payment retrieved successfully',
-              data: {
-                order: orderData,
-                payment: paymentRes.data
-              }
-            };
-          })
-        );
-      })
-    );
+    .get<IResponse<IOrderItem>>(`${environment.apiUrl}/orders/${order_id}`);
   }
 
   cancelOrder(order_id: string): Observable<IResponse<any>> {

@@ -643,7 +643,8 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
         this.modalCtrl.dismiss(res.data, 'order');
       },
       error: (error: HttpErrorResponse) => {
-        console.log(error);
+        console.log(error.error.message);
+        this.presentToast(error.error.message, 'danger', 'bottom');
       }
     })
   }

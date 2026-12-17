@@ -16,7 +16,6 @@ import { generateCode } from '../shared/helpers';
 import { Admin } from '../admins/schemas/admin.schema';
 import { ReferralsService } from '../referrals/referrals.service';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { StripeService } from '../payments/stripe.service';
 // import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -31,7 +30,6 @@ export class AuthService {
     // private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
     // private readonly paystackService: PaystackService,    
-    private readonly stripeService: StripeService,
     private readonly emailService: EmailService,
     private readonly sharedService: SharedService,
     // private readonly subscriptionService: SubscriptionService,
@@ -409,7 +407,7 @@ export class AuthService {
         await this.referralService.create({ referee: payload.user._id.toString(), referrer: payload.referralCode });
       }
       if(payload.user.accountType === AccountTypes.TAILOR) {
-        this.eventEmitter.emit('account.subscription.assign', { user: payload.user });
+        this.eventEmitter.emit('account.assign.starter.package', payload.user._id);
       }
       this.logger.log('EVENT_LOG:', {
         type: 'ACCOUNT_CREATED',
@@ -437,7 +435,7 @@ export class AuthService {
           return;
         }
         
-        await this.stripeService.createStripeCustomer(tailor);
+        this.eventEmitter.emit('stripe.customer.create', tailor);
         this.eventEmitter.emit('account.verify.success', { email: tailor.email, username: tailor.username });
         
       } else {
@@ -448,12 +446,10 @@ export class AuthService {
           return;
         }
 
+        this.eventEmitter.emit('stripe.customer.create', user);
         this.eventEmitter.emit('account.verify.success', { email: user.email, username: user.username });
       }
 
-      // await this.emailService.sendWelcomeEmail(email, username);
-      // await this.paystackService.createCustomer(payload.user);
-      // await this.stripeService.createConnectedAccount(payload.user as Tailor);
       this.logger.log('EVENT_LOG:', {
         type: 'ACCOUNT_VERIFIED',
         initiator: payload.id
@@ -479,5 +475,33 @@ export class AuthService {
     });
 
     return;
+  }
+
+  @OnEvent('account.stripe.customer.created')
+  async handleUserStripeCustomerIdUpdate(
+    payload: { accountType: string, user_id: string, stripeCustomerId: string }
+  ) {
+    try {
+      if(payload.accountType === AccountTypes.TAILOR) {
+        await this.tailorModel
+        .findOneAndUpdate(
+          { _id: payload.user_id, stripeCustomerId: { $eq: null }}, 
+          { $set: { stripeCustomerId: payload.stripeCustomerId }},
+          { upsert: true, returnDocument: 'after' }
+        );
+      } else if(payload.accountType === AccountTypes.USER) {
+        await this.userModel
+        .findOneAndUpdate(
+          { _id: payload.user_id, stripeCustomerId: { $eq: null }}, 
+          { $set: { stripeCustomerId: payload.stripeCustomerId }},
+          { upsert: true, returnDocument: 'after' }
+        );
+      }
+
+      return;
+    } catch(error: any) {
+      this.logger.error(error);
+      return;
+    }
   }
 }
