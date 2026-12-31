@@ -3,7 +3,7 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonInput, IonItem, IonIcon, IonButton, IonContent, 
   IonSelect, IonSelectOption, IonText, IonSpinner } from "@ionic/angular";
-import { countries, TailorReg } from '@pindder/contracts';
+import { countries, Gender, TailorReg } from '@pindder/contracts';
 
 @Component({
   selector: 'lib-registration',
@@ -22,12 +22,14 @@ import { countries, TailorReg } from '@pindder/contracts';
   styleUrl: './registration.css',
 })
 export class Registration implements OnInit{
+  @Input() acctType!: string;
   @Input() registrationData!: TailorReg;
   @Input() isLoading!: boolean;
   @Output() register = new EventEmitter<TailorReg>();
   @Output() goToLogin = new EventEmitter<void>();
 
   countries = countries;
+  genders = Object.keys(Gender);
 
   customModalOptions = {
     header: 'Select Country Code',
@@ -36,7 +38,7 @@ export class Registration implements OnInit{
   };
 
   ngOnInit(): void {
-    return;  
+    console.log(this.acctType);
   }
 
   onSignUp() {

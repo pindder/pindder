@@ -2,15 +2,14 @@ import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Outp
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonTextarea, IonButton, IonInput, 
   IonSelectOption, ViewWillEnter, IonSelect, IonSpinner, 
-  IonIcon, IonAlert, IonItem, IonList, IonLabel, IonListHeader,
+  IonIcon, IonAlert, IonItem, IonList, IonLabel,
   ToastController,
   IonButtons,
   IonTitle,
   IonToolbar,
   IonHeader,
   ModalController,
-  IonNote,
-} from "@ionic/angular";
+  IonNote, IonAvatar } from "@ionic/angular";
 import { DataTypes, DesignTypes, IColors, IDesign, IResponse, Sizes } from '@pindder/contracts';
 import { CloudinaryModule } from '@cloudinary/ng';
 import { DesignService } from '../../services/design.service';
@@ -21,11 +20,17 @@ import { OverlayEventDetail } from '@ionic/core';
 import { PrimaryButton } from '../primary-button/primary-button';
 import { AppService } from '../../services/app.service';
 import { Specification } from '../specification/specification';
+import { addIcons } from 'ionicons';
+import { cameraOutline } from 'ionicons/icons';
+import { Discount } from '@pindder/shared-ui';
+
+addIcons({
+  'camera-outline': cameraOutline
+})
 
 @Component({
   selector: 'app-new-design',
-  imports: [
-    IonListHeader, 
+  imports: [IonAvatar, 
     IonLabel, 
     IonList,
     IonItem,
@@ -102,6 +107,11 @@ export class NewDesign implements ViewWillEnter, OnInit{
       category: "",
       type: "",
       specifications: [],
+      selections: [],
+      selectedColors: [],
+      offer: [],
+      appliedDiscount: null,
+      percentageDiscount: [],
       images: [],
       colors: [],
       catalogDisplay: this.parentComponent && this.parentComponent === DataTypes.ORDER ? false : true
@@ -182,10 +192,15 @@ export class NewDesign implements ViewWillEnter, OnInit{
   }
 
   async openSpecificationModal() {
+    if(!this.design.amount) {
+      this.presentToast('Kindly, provide an amount before adding variations', 'primary', 'top')
+    }
+
     const modal = await this.modalCtrl.create({
       component: Specification,
       componentProps: {
         specifications: this.design.specifications,
+        baseAmount: this.design.amount
       }
     });
 
@@ -199,6 +214,30 @@ export class NewDesign implements ViewWillEnter, OnInit{
     }
 
     console.log(this.design);
+  }
+
+  async openDiscountModal() {
+    const modal = await this.modalCtrl.create({
+      component: Discount,
+      componentProps: {
+        discounts: this.design.percentageDiscount,
+      }
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data) {
+      this.design.percentageDiscount = data;
+      this.cdr.markForCheck();
+    }
+
+    console.log(this.design);
+  }
+
+  async openImage(index: number) {
+    this.appService.openGallery(this.design.images, index);
   }
 
   removeImage(index: number) {

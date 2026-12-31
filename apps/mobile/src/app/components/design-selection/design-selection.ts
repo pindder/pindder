@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { IonContent, IonIcon, IonItem, IonList, IonSearchbar, IonSpinner, ModalController, IonLabel, IonTitle, IonToolbar, IonButtons, IonButton, IonHeader } from '@ionic/angular';
 import { IDesign } from '@pindder/contracts';
 import { catchError, debounceTime, distinctUntilChanged, of, Subject, Subscription, switchMap, tap } from 'rxjs';
@@ -10,12 +10,12 @@ import { DesignService } from '../../services/design.service';
   imports: [
     IonHeader, IonButton, IonButtons, IonToolbar, IonTitle, IonLabel,
     IonSearchbar, IonContent, IonIcon, IonSpinner, IonList, IonItem
-],
+  ],
   templateUrl: './design-selection.html',
   styleUrl: './design-selection.css',
   standalone: true
 })
-export class DesignSelection implements OnInit{
+export class DesignSelection implements OnInit, OnDestroy{
   private searchSubject = new Subject<string>();
   private searchSubscription!: Subscription;
   private modalCtrl = inject(ModalController);

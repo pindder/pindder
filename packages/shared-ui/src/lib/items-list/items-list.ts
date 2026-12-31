@@ -1,28 +1,37 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonIcon, AlertController, ToastController, IonLabel, 
-  IonButtons, IonButton, IonBadge, IonItemSliding, IonItem, IonItemOptions, IonItemOption, IonAvatar } from '@ionic/angular';
-import { DataTypes, IBrand, IDesign, IOrderItem, OrderStatus } from '@pindder/contracts';
+import { 
+  IonIcon, AlertController, ToastController, IonLabel, IonButtons, IonButton, 
+  IonBadge, IonItemSliding, IonItem, IonItemOptions, IonItemOption, IonAvatar, 
+  IonText, IonCard 
+} from '@ionic/angular';
+import { DataTypes, IBrand, IDesign, IOrder, OrderStatus } from '@pindder/contracts';
 
 @Component({
-  selector: 'lib-items-list',
-  imports: [IonAvatar, IonItemOption, IonItemOptions, IonItem, IonItemSliding, IonLabel, DatePipe, IonIcon, IonButtons, IonButton, IonBadge],
+  selector: 'lib-items-list', 
+  imports: [
+    IonAvatar, IonItemOption, IonItemOptions, IonItem, IonItemSliding, IonLabel,
+    DatePipe, IonIcon, IonButtons, IonButton, IonBadge, IonText, DecimalPipe,
+    IonCard, IonCard,
+  ],
   templateUrl: './items-list.html',
   styleUrl: './items-list.css',
 })
 export class ItemList {
   @Output() updateList = new EventEmitter();
-  @Output() edit = new EventEmitter();
+  @Output() edit = new EventEmitter<string>();
   @Output() action = new EventEmitter();
   @Output() deleteAction = new EventEmitter();
   @Output() updateAction = new EventEmitter();
   @Output() navigate = new EventEmitter();
+  @Output() exploreDesign = new EventEmitter<string>();
+  @Output() launchOptionsModal = new EventEmitter<string>();
 
   @Input() dataType!: DataTypes;
   @Input() client!: any;
   @Input() design!: IDesign;
-  @Input() order!: IOrderItem;
+  @Input() order!: IOrder;
   @Input() brand!: IBrand;
 
   /** Controllers */
@@ -32,6 +41,12 @@ export class ItemList {
 
   dataTypes = DataTypes;
   orderStatuses = Object.keys(OrderStatus);
+  activeSlide = 0;
+  
+  onSlideScroll(el: HTMLElement) {
+    if (!el.clientWidth) return;
+    this.activeSlide = Math.round(el.scrollLeft / el.clientWidth);
+  }
 
   async presentDeleteAlert(dataType: string) {
     const alert = await this.alertCtrl.create({

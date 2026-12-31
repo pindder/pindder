@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, ViewWillEnter, IonIcon, ToastController, IonButtons, IonTitle, IonToolbar, IonHeader, ModalController, IonContent } from "@ionic/angular";
+import { ViewWillEnter, ToastController, ModalController } from "@ionic/angular";
 import { countries, DesignTypes, IColors, IDesign, IResponse, IUser, Sizes } from '@pindder/contracts';
 import { CloudinaryModule } from '@cloudinary/ng';
 import { DesignService } from '../../services/design.service';
@@ -8,23 +8,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { OverlayEventDetail } from '@ionic/core';
 import { AppService } from '../../services/app.service';
-import { StyleUpload } from '@pindder/shared-ui';
-import { Clients } from '../clients/clients';
+import { NewClient, StyleUpload } from '@pindder/shared-ui';
 import { TokenService } from '../../services/token.service';
 
 @Component({
   selector: 'app-new-style',
   imports: [
-    IonIcon,
-    IonButton,
     CloudinaryModule,
     FormsModule,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonButtons,
     StyleUpload,
-    IonContent
 ],
   templateUrl: './new-style.html',
   styleUrl: './new-style.css',
@@ -86,6 +78,11 @@ export class NewStyle implements OnInit, ViewWillEnter{
       category: "",
       type: "",
       specifications: [],
+      selectedColors: [],
+      selections: [],
+      percentageDiscount: [],
+      offer: [],
+      appliedDiscount: null,
       images: [],
       colors: [],
       catalogDisplay: false 
@@ -172,7 +169,7 @@ export class NewStyle implements OnInit, ViewWillEnter{
 
   async openSpecificationModal() {
     const modal = await this.modalCtrl.create({
-      component: Clients,
+      component: NewClient,
       componentProps: {
         specifications: this.design.specifications,
       }

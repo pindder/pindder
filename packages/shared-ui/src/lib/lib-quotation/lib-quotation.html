@@ -1,0 +1,106 @@
+<ion-content color="light">
+    <div class="h-screen max-w-xl mx-auto flex flex-col">
+        <form #quoatationForm="ngForm">
+            <div class="p-3 flex justify-between items-center">
+                <p class="text-lg font-bold">
+                    Quotation Details
+                </p>
+                <ion-icon (click)="dismissModal()" name="close-outline" size="large" color="primary"></ion-icon>
+            </div>
+
+            <ion-list [inset]="true">
+                <ion-item lines="none" fill="outline" class="custom-input">
+                    <ion-textarea 
+                    name="note"
+                    label="Note (Optional)" 
+                    label-placement="floating" 
+                    rows="5"
+                    placeholder="Enter a short note"
+                    disabled
+                    [(ngModel)]="quote.note"></ion-textarea>
+                </ion-item>
+
+                <ion-item lines="none" fill="outline" class="custom-input">
+                    <ion-input 
+                    name="production_period" 
+                    type="number"
+                    min="0"
+                    disabled
+                    [(ngModel)]="quote.estimatedProductionDays" 
+                    label="Production Period (in days)" 
+                    aria-label="Production Period" 
+                    placeholder="15 days" 
+                    label-placement="stacked">
+                    </ion-input>
+                </ion-item>
+                
+                <ion-item lines="none" fill="outline" class="custom-input">
+                    <ion-input 
+                    name="delivery_period" 
+                    type="number"
+                    min="0"
+                    disabled
+                    [(ngModel)]="quote.estimatedDeliveryDays" 
+                    label="Delivery Period (in days)" 
+                    aria-label="Production Period" 
+                    placeholder="21" 
+                    label-placement="stacked">
+                    </ion-input>
+                </ion-item>
+
+                <ion-item lines="none" fill="outline" class="custom-input">
+                    <ion-input
+                    name="amount"
+                    type="text"
+                    label="Amount"
+                    disabled
+                    placeholder="Enter amount"
+                    label-placement="floating"
+                    [(ngModel)]="quote.amount" 
+                    ></ion-input>
+                </ion-item>
+
+                @if(quote.dueDate){
+                <ion-item lines="none" fill="outline" class="custom-input">
+                    <ion-input
+                    name="Due date"
+                    type="text"
+                    label="Due date"
+                    disabled
+                    label-placement="floating"
+                    [(ngModel)]="quote.dueDate" 
+                    ></ion-input>
+                </ion-item>}
+            </ion-list>
+
+            @if(quote.status === null){
+            <div class="flex w-full px-4 py-2 gap-4">
+                <lib-button
+                [buttonText]="'Reject'"
+                [icon]="'close-outline'"
+                [color]="'danger'"
+                
+                [fill]="'outline'"
+                [iconPosition]="'start'"
+                (action)="dismissModal(quoteStatus.REJECT)"
+                ></lib-button>
+                <lib-button
+                [buttonText]="'Accept'"
+                [icon]="'checkmark-outline'"
+                [color]="'secondary'"
+                [fill]="'outline'"
+                [iconPosition]="'start'"
+                (action)="dismissModal(quoteStatus.ACCEPT)"
+                ></lib-button>
+            </div>}
+            @else{
+            <ion-list [inset]="true">
+                <ion-item>
+                    <ion-label>{{ quote.status }}</ion-label>
+                    <ion-note></ion-note>
+                </ion-item>
+            </ion-list>
+            }
+        </form>
+    </div>
+</ion-content>

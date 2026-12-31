@@ -1,16 +1,15 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import mongoose, { Document, HydratedDocument, Types } from "mongoose";
+import mongoose, { HydratedDocument, Types } from "mongoose";
 //import { Measurement } from "../../measurements/schemas/measurement.schema";
 import { DeliveryMethods, OrderStatus, PaymentMethods } from "@pindder/contracts";
 import { Tailor } from "../../tailors/schemas/tailor.schema";
-import { OrderStyleSnapshot } from "../../designs/schemas/design.schema";
 import { Address } from "../../addresses/schema/address.schema";
 
 export type OrderDocument = HydratedDocument<Order>;
 export type ClientRefModel = 'Client' | 'User';
 
 @Schema({ timestamps: true })
-export class Order extends Document{
+export class Order {
     @Prop({ type: String, required: true, unique: true, index: true })
     orderId!: string;
 
@@ -34,8 +33,11 @@ export class Order extends Document{
     @Prop({ type: Object })
     tailorRecord?: Record<string, any>;
 
-    @Prop({ type: () => [OrderStyleSnapshot], required: true })
-    styles!: OrderStyleSnapshot[];
+    @Prop({ type: [Object], required: true })
+    styles!: Record<string, any>[];
+
+    @Prop({ type: [mongoose.Schema.Types.Mixed], default: [] })
+    styleList!: Record<string, unknown>[];
 
     @Prop({ type: mongoose.Schema.Types.Date })
     dueDate?: Date;

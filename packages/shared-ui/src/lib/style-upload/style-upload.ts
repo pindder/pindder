@@ -5,8 +5,7 @@ import { IonTextarea, IonButton, IonInput,
   IonIcon, IonAlert, IonItem, IonLabel,
   ToastController,
   ModalController,
-  IonNote,
-} from "@ionic/angular";
+  IonNote, IonContent, IonHeader, IonToolbar, IonTitle, IonButtons } from "@ionic/angular";
 import { DesignTypes, Gender, IColors, IDesign, IUser, Sizes } from '@pindder/contracts';
 import { Camera } from '@capacitor/camera';
 import { OverlayEventDetail } from '@ionic/core';
@@ -15,7 +14,7 @@ import { TelInput } from '../tel-input/tel-input';
 
 @Component({
   selector: 'lib-style-upload',
-  imports: [
+  imports: [IonButtons, IonTitle, IonToolbar, IonHeader, IonContent, 
     IonLabel,
     IonItem,
     IonAlert,
@@ -39,6 +38,8 @@ export class StyleUpload implements OnInit{
   @Output() uploadImages = new EventEmitter<Blob[]>();
   @Output() launchSpecification = new EventEmitter();
   @Output() launchMeasurementModal = new EventEmitter();
+  @Input() isAuthenticated = false;
+  @Input() hideHeader = false;
   
   @Input() design!: IDesign;  
   @Input() user!: IUser;

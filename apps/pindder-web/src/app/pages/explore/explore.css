@@ -1,0 +1,20 @@
+.search-row {
+  display: flex;
+  align-items: center;
+  justify-items: center;
+  gap: 4px;
+
+  ion-searchbar {
+    padding-top: 12px;
+  }
+
+  ion-searchbar {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.filter-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}

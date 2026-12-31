@@ -1,6 +1,6 @@
 //import { IOrder } from "./order.types";
 
-import { IOrderItem } from "./order.types";
+import { IOrder } from "./order.types";
 
 export interface IClient {
     _id?: string;
@@ -15,7 +15,7 @@ export interface IClient {
     referee?: string;
     createdAt?: string;
     measurements?: IMeasurement[];
-    orders?: IOrderItem[];
+    orders?: IOrder[];
 }
 
 export interface IMeasurement {

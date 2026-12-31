@@ -1,0 +1,85 @@
+<ion-header>
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="#"></ion-back-button>
+        </ion-buttons>
+        <ion-title>Chats</ion-title>
+    </ion-toolbar>
+</ion-header>
+<ion-content>
+    <ion-header collapse="condense">
+        <ion-toolbar>
+            <ion-title size="large">Chats</ion-title>
+        </ion-toolbar>
+    </ion-header>
+
+    <!-- Refresh Chat List-->
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+
+    @if(isLoading) {    
+    <!-- loader spinner-->
+    <div class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]">
+        <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+        <span class="mt-2 text-sm text-[#F1641D]">Loading...</span>
+    </div>
+    }
+
+    <div class="px-2">
+        <!-- Searchbar-->
+        <ion-searchbar 
+        placeholder="Search conversations..." 
+        [debounce]="0" 
+        (ionInput)="onSearchInput($event)"
+        (ionChange)="onSearchInput($event)"
+        ></ion-searchbar>
+    </div>
+
+    @if(!isLoading){
+    <ion-list lines="inset">
+      @for (chat of chats; track chat._id) {
+        @for(participant of chat.participants; track participant._id){
+        @if(participant.model !== userModel){
+        <ion-item class="my-2" button [detail]="false" (click)="openConversation(chat)">
+            @if(participant.id.profileImg){
+                <ion-avatar class="mr-2" slot="start">
+                    <img class="object-cover" [src]="participant.id.profileImg" alt="profile-pic" />
+                </ion-avatar>
+            }@else{
+                <ion-thumbnail class="mx-2" slot="start">
+                    <img alt="Silhouette of mountains" src="https://ionicframework.com/docs/img/demos/thumbnail.svg" />
+                </ion-thumbnail>
+            }
+            @if(chat.orderId){
+            <ion-label>
+                <ion-text color="dark" class="text-lg font-semibold">{{ chat.orderId.orderId }}</ion-text>
+            </ion-label>    
+            }@else{
+            <ion-label>
+                <ion-text color="dark" class="text-lg font-semibold">{{ participant.id.username }}</ion-text>
+            </ion-label>}
+            <ion-note>
+                @if(chat.lastMessageAt){
+                    <ion-text class="text-xs">{{ chat.lastMessageAt | date }}</ion-text>
+                }@else {
+                    <ion-text class="text-xs">{{ chat.createdAt | date }}</ion-text>
+                }
+            </ion-note>
+        </ion-item>}}
+      } @empty {
+        <div class="h-100 flex flex-col items-center justify-center">
+            <lib-empty-state 
+            [parentComponent]="dataTypes.CHAT" 
+            [icon]="'chatbubbles-outline'"
+            [title]="'No Conversations'"
+            [desc]="'You currently have no open conversations'"
+            [hideButton]="true"
+            (action)="startNewConversation()"
+            >
+            </lib-empty-state>
+        </div>
+      }
+    </ion-list>
+    }
+</ion-content>

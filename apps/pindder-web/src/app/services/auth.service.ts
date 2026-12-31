@@ -23,6 +23,7 @@ export class AuthService {
   }
 
   registerTailor(tailorRegDto: TailorReg): Observable<any> {
+    from(this.tokenService.setPreferenceValue('email', tailorRegDto.email));
     return this.http.post<any>(
       `${environment.apiUrl}/auth/register-tailor`, 
       tailorRegDto
@@ -38,6 +39,7 @@ export class AuthService {
   }
 
   registerUser(userReg: IUser): Observable<IResponse<any>> {
+    from(this.tokenService.setPreferenceValue('email', userReg.email));
     return this.http.post<IResponse<any>>(`${environment.apiUrl}/users`, userReg);
   }
 

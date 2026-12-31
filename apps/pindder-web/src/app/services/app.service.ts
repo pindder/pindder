@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ToastController } from '@ionic/angular';
-import { /* DataTypes,*/ IBankDetail, IColors, IPayment, IProfile, IResponse } from '@pindder/contracts';
+import { /* DataTypes,*/ IBankDetail, IColors, IProfile, IResponse } from '@pindder/contracts';
 import { catchError, debounceTime, distinctUntilChanged, finalize, firstValueFrom, Observable, of, Subject, switchMap } from 'rxjs';
 import { environment } from '../../environment/environment.prod';
 import { Capacitor } from '@capacitor/core';
@@ -216,10 +216,6 @@ export class AppService {
 
   fetchColors(): Observable<IResponse<IColors[]>> {
     return this.http.get<IResponse<IColors[]>>(`${environment.apiUrl}/colors`);
-  }
-
-  generatePaymentLink(payment: IPayment): Observable<IResponse<any>> {
-    return this.http.post<IResponse<any>>(`${environment.apiUrl}/payment/init`, payment);
   }
 
   createNewPayoutDetail(data: IBankDetail): Observable<IResponse<IBankDetail>> {

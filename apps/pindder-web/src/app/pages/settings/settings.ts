@@ -1,10 +1,13 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
-import { AlertController, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent } from '@ionic/angular';
-import { AccountTypes, IProfile, SettingsSection } from '@pindder/contracts';
+import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
+import { AlertController, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, ToastController } from '@ionic/angular';
+import { AccountTypes, IProfile, IResponse, SettingsSection } from '@pindder/contracts';
 import { LibSettings } from '@pindder/shared-ui';
 import { TokenService } from '../../services/token.service';
 import { Router } from '@angular/router';
 import { Browser } from '@capacitor/browser';
+import { SseService } from '../../services/sse.service';
+import { AppService } from '../../services/app.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-settings',
@@ -14,10 +17,14 @@ import { Browser } from '@capacitor/browser';
 })
 export class Settings implements OnInit {
   private alertCtrl = inject(AlertController);
+  private toastCtrl = inject(ToastController);
   private tokenService = inject(TokenService);
+  private sseService = inject(SseService);
+  private appService = inject(AppService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
+  isLoading = signal<boolean>(false);
   settingsItems!: SettingsSection[];
   account!:IProfile;
 
@@ -47,7 +54,7 @@ export class Settings implements OnInit {
         ]
       },
       { id: '4', name: 'Manage Profile', color: 'danger', visibility: 'ALL', subItems: [
-          { id: 'a', icon: 'trash-outline', title: 'delete account', action: 'delete', callback: () => this.deleteAccount() },
+          { id: 'a', icon: 'trash-outline', title: 'delete account', action: 'delete', callback: () => this.presentDeleteAccountConfirmationAlert() },
           { id: 'b', icon: 'log-out-outline', title: 'logout', action: 'logout', callback: () => this.presentLogoutConfirmationAlert() },
         ]
       },
@@ -87,17 +94,82 @@ export class Settings implements OnInit {
     await alert.present();
   }
 
+  async presentDeleteAccountConfirmationAlert() {
+    const alert = await this.alertCtrl.create({
+      header: `Confirmation`,
+      message: `Are you sure you want to delete your account?`,
+      buttons: [
+        {
+          text: 'Cancel',
+          role: 'cancel'
+        },
+        {
+          text: 'Proceed',
+          role: 'confirm',
+          handler: () => {
+            this.deleteAccount();
+          }
+        }
+      ]
+    });
+
+    await alert.present();
+  }
+
   deleteAccount() {
-    return;
+    this.isLoading.set(true);
+    this.appService.deleteAccount().subscribe({
+      next: (response: IResponse<any>) => {
+        this.tokenService.clearToken()
+        this.sseService.disconnectAllEventSources();
+        console.log(response.msg);
+        this.isLoading.set(false);
+        this.router.navigate(['/auth'], { replaceUrl: true });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isLoading.set(false);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        // this.router.navigate(['/auth'], { replaceUrl: true });
+      }
+    })
   }
 
   dispatchAction($event: any) {
     $event();
   }
 
+  async presentToast(
+    msg: string,
+    color: 'danger' | 'light' | 'dark' | 'success' | 'primary' | 'secondary', 
+    position: 'top' | 'middle' | 'bottom'
+  ) {
+    const toast = await this.toastCtrl.create({
+      message: msg,
+      duration: 5000,
+      position: position,
+      color: color,
+      animated: true,
+    });
+
+    await toast.present();
+  }
+
   logout() {
-    this.tokenService.clearToken();
-    //this.sseService.disconnectAllEventSources();
-    this.router.navigate(["auth"]);
+    this.isLoading.set(true);
+    // START THE REAL-TIME STREAM IMMEDIATELY
+    this.appService.logout().subscribe({
+      next: (res: any) => {
+        console.log(res.msg);
+        this.tokenService.clearToken();
+        this.sseService.disconnectAllEventSources();
+        this.isLoading.set(false);
+        this.router.navigate(['/auth'], { replaceUrl: true });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isLoading.set(false);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        // this.router.navigate(['/auth'], { replaceUrl: true });
+      }
+    });
   }
 }

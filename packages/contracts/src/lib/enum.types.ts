@@ -10,6 +10,11 @@ export enum AccountStatus {
     DELETED = 'DELETED'
 }
 
+export enum QuoteStatus {
+    ACCEPT = 'ACCEPT',
+    REJECT = 'REJECT'
+}
+
 export enum AdminRoles {
     SUPER_ADMIN = 'SUPER_ADMIN',
     ADMIN = 'ADMIN',
@@ -108,7 +113,8 @@ export enum DataTypes {
     PAYMENT = "PAYMENT",
     NOTIFICATION = "NOTIFICATION",
     BRAND = "BRAND",
-    CUSTOM = "CUSTOM"
+    CUSTOM = "CUSTOM",
+    CHAT = "CHAT",
 }
 
 export enum PaymentTypes {
@@ -141,4 +147,36 @@ export enum PlanIntervals {
     week = "week",
     month = "month",
     year = "year"
+}
+
+export enum Categories {
+    CORPORATE = 'Corporate',
+    DRESSES = 'Dresses',
+    GOWNS = 'Gowns',
+    SHIRTS = 'Shirts',
+    TROUSERS = 'Trousers',
+    BLAZERS = 'Blazers',
+    SUITS = 'Suits',
+    COATS = 'Coats',
+    TRADITIONAL = 'Traditional',
+    SENATOR = 'Senator',
+    AGBADA = 'Agbada',
+    NATIVE = 'Native',
+    TWOPIECE = 'Two Piece',
+    BLOUSES = 'Blouses',
+    SWIMSUIT = 'Swimsuit',
+    PANTS = 'Pants',
+    JOGGERS = 'Joggers',
+    SWEATERS = 'Sweaters',
+    HOODS = 'Hoods',
+    PALAZZO = 'Palazzo',
+    SHORTS = 'Shorts',
+    KHAKI = 'Khaki',
+    UNIFORMS = 'Uniforms',
+    TRAD = 'Trad',
+    JACKETS = 'Jackets',
+    JERSEYS = 'Jerseys',
+    NICKERS = 'Nickers',
+    COMBATS = 'Combats',
+    TOPS = 'Tops',
 }

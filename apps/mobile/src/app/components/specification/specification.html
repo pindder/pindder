@@ -1,6 +1,6 @@
 <ion-header>
     <ion-toolbar>
-        <ion-title>Specifications</ion-title>
+        <ion-title>Variations</ion-title>
         <ion-buttons slot="end">
             <ion-button (click)="dismissModal()">
                 <ion-icon name="close-outline" color="primary" size="large"></ion-icon>
@@ -12,10 +12,12 @@
     <ion-list>
         @for(specification of specifications; track $index;){
         <ion-item-sliding>
-            <ion-item lines="full" [button]="true" (click)="editSpecification($index)">
+            <ion-item button (click)="editSpecification($index)">
+                <ion-avatar class="border border-gray-300 w-10 h-10 mr-2" [style.background-color]="specification.colors[0].hex"
+                    [class.selected]="isColorSelected(specification.colors[0].code)">
+                </ion-avatar>
                 <ion-label>
-                    <h2>{{ specification.size }}</h2>
-                    <!-- <p>In stock: {{ specification.inStock }}</p> -->
+                    <ion-text class="text-lg">{{ specification.size }}</ion-text>
                 </ion-label>
                 @if(specification.amount){
                 <ion-note>
@@ -41,7 +43,7 @@
         color="primary"
         fill="outline">
             <ion-icon name="add-outline" slot="start"></ion-icon>
-            Add Specification
+            Add Variation
         </ion-button>
     </div>
 
@@ -49,8 +51,7 @@
     #modal
     [initialBreakpoint]="0.99" 
     [breakpoints]="[0.99]" 
-    (didDismiss)="closeModalSheet()"
-    [expandToScroll]="false">
+    (didDismiss)="closeModalSheet()">
         <ng-template>
             <ion-content>
                 <div class="p-3">
@@ -59,9 +60,6 @@
                     </p>
                 </div>
                 <ion-list>
-                    <!-- <ion-list-header>
-                        <ion-label>Specification</ion-label>
-                    </ion-list-header> -->
                     <ion-item>
                         <ion-select 
                         name="sizes" 
@@ -79,43 +77,27 @@
                             }
                         </ion-select>
                     </ion-item>
-                    
 
-                    <!-- <ion-item>
-                        <ion-select 
-                        name="colors" 
-                        [(ngModel)]="selectedColors" 
-                        (ionChange)="onColorChange($event)"
-                        label="Available Colors" 
-                        aria-label="colors" 
-                        placeholder="Select colors" 
-                        label-placement="stacked"
-                        multiple="true"
-                        >
-                            @for(color of availableColors; track color._id){<ion-select-option [value]="color._id">{{ color.name }}</ion-select-option>}
-                        </ion-select>
-                    </ion-item> -->
-
-                    <div class="px-3 flex flex-col">
+                    <div class="w-full min-w-0 p-3">
                         <p class="text-xs">
                             Available Colors
                         </p>
-                        <div class="color-grid">
+                        <div class="flex overflow-x-scroll gap-2 py-2">
                             @for(color of availableColors; track color._id){
-                            <div
-                                class="color-swatch"
+                            <ion-avatar
+                                class="flex flex-col border border-gray-300 min-w-10 h-10 rounded-full items-center justify-center"
                                 [style.background-color]="color.hex"
                                 [class.selected]="isColorSelected(color.code)"
                                 (click)="toggleColor(color)"
                             >
                                 @if(isColorSelected(color.code)){<ion-icon
                                 name="checkmark"
+                                size="large"
                                 [style.color]="getContrastColor(color.hex)"
                                 ></ion-icon>}
-                            </div>}
+                            </ion-avatar>}
                         </div>
                     </div>
-                        
                     
                     <ion-item>
                         <ion-input
@@ -128,18 +110,6 @@
                         [(ngModel)]="specification.amount"
                         ></ion-input>
                     </ion-item>
-
-                    <!-- <ion-item>
-                        <ion-input
-                        label="Quantity In stock"
-                        name="inStock"
-                        type="number"
-                        [min]="0"
-                        placeholder="Quantity In Stock"
-                        label-placement="floating"
-                        [(ngModel)]="specification.inStock"
-                        ></ion-input>
-                    </ion-item> -->
                 </ion-list>
                 <div class="p-2">
                     <app-primary-button

@@ -1,9 +1,12 @@
 import { ChangeDetectorRef, Component, inject, Input, OnInit, signal } from '@angular/core';
-import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, IonIcon, IonAlert, ViewWillEnter, IonInput, IonTextarea, IonSelect, IonList, IonSelectOption, IonItem, IonActionSheet, IonToggle, ModalController, ToastController, IonLabel, IonListHeader, IonNote, IonSpinner, IonRefresherContent, IonRefresher, RefresherCustomEvent } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, 
+  IonIcon, IonAlert, ViewWillEnter, IonInput, IonTextarea, IonSelect, IonList, IonSelectOption, 
+  IonItem, IonActionSheet, IonToggle, ModalController, ToastController, IonLabel, IonNote, 
+  IonSpinner, IonRefresherContent, IonRefresher, RefresherCustomEvent, IonAvatar } from '@ionic/angular';
 import { DesignService } from '../../services/design.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, DesignTypes, IColors, IDesign, IResponse, Sizes } from '@pindder/contracts';
+import { AccountTypes, DataTypes, DeliveryMethods, DesignTypes, IColors, IDesign, IOrder, IQuote, IResponse, OrderStatus, PaymentMethods, Sizes } from '@pindder/contracts';
 import { forkJoin } from 'rxjs';
 import { Camera } from '@capacitor/camera';
 import { FormsModule } from '@angular/forms';
@@ -11,20 +14,26 @@ import { AppService } from '../../services/app.service';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
 import { Specification } from '../../components/specification/specification';
 import { addIcons } from 'ionicons';
-import { addOutline, chevronForwardOutline, ellipse, saveOutline } from 'ionicons/icons';
+import { addOutline, cameraOutline, chevronForwardOutline, ellipse, saveOutline } from 'ionicons/icons';
+import { Discount, Quote } from '@pindder/shared-ui';
+import { getDateInDays } from '../../utilities/helpers';
+import { OrderService } from '../../services/order.service';
 
 addIcons({
   'chevron-forward-outline': chevronForwardOutline,
   'add-outline': addOutline,
   'ellipse': ellipse,
-  'save-outline': saveOutline
+  'save-outline': saveOutline,
+  'camera-outline': cameraOutline
 });
 
 @Component({
-  imports: [IonRefresher, IonRefresherContent, IonSpinner, IonToggle, IonActionSheet, IonList, IonTextarea, IonInput, IonAlert, IonIcon, IonButton,
+  imports: [IonAvatar, 
+    IonRefresher, IonRefresherContent, IonSpinner, IonToggle, 
+    IonActionSheet, IonList, IonTextarea, IonInput, IonAlert, IonIcon, IonButton,
     IonHeader, IonToolbar, IonButtons, IonBackButton,
     IonTitle, IonContent, IonSelect, IonSelectOption, FormsModule, IonItem,
-    IonTitle, IonContent, IonSelect, IonSelectOption, FormsModule, PrimaryButton, IonLabel, IonListHeader, IonNote],
+    IonTitle, IonContent, IonSelect, IonSelectOption, FormsModule, PrimaryButton, IonLabel, IonNote],
   templateUrl: './design-view.html',
   styleUrl: './design-view.css',
 })
@@ -33,6 +42,7 @@ export class DesignView implements ViewWillEnter, OnInit{
   @Input() dataType!: string;
 
   private designService = inject(DesignService);
+  private orderService = inject(OrderService);
   private ar = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private appService = inject(AppService);
@@ -42,6 +52,7 @@ export class DesignView implements ViewWillEnter, OnInit{
 
   style_id = signal<string>("");
   designType = DesignTypes;
+  quotation!: IQuote;
   uploadedImageUrls: string[] = [];
   selectedColors: IColors[] = [];
   availableColors: IColors[] = [];
@@ -50,8 +61,8 @@ export class DesignView implements ViewWillEnter, OnInit{
   modalContent = signal<string>("");
   actionSheetButtons = [
     {
-      text: 'Upload Images',
-      icon: 'cloud-upload-outline',
+      text: 'Add Images',
+      icon: 'camera-outline',
       disabled:  this.uploadedImageUrls.length === 4,
       handler: () => {
         this.selectAndUploadMultipleImages();
@@ -74,29 +85,46 @@ export class DesignView implements ViewWillEnter, OnInit{
   designTypes = Object.keys(DesignTypes);
   sizes = Object.keys(Sizes);
   isLoading = true;
+  accountType = AccountTypes;
 
   ionViewWillEnter(): void {
-    this.fetchColors();
-    const style_id = this.ar.snapshot.paramMap.get('id');
+    return;
+  }
 
-    if(style_id) {
-      this.style_id.set(style_id);
-    } else {
-      this.design._id = this.ar.snapshot.queryParamMap.get('style') || '';
+  ngOnInit(): void {
+    this.fetchColors();
+    if(!this.design) {
+      const style_id = this.ar.snapshot.paramMap.get('id');
+
+      if(style_id) {
+        this.style_id.set(style_id);
+      } else {
+        this.style_id.set(this.ar.snapshot.queryParamMap.get('style') || '');
+      }
     }
 
     // if design is passed as prop to component don't call api
     if(this.design) {
-      //console.log(this.design);
       this.uploadedImageUrls = this.design.images;
+      this.isLoading = false;
       this.cdr.markForCheck();
     } else {
       this.fetchDesign(); // call design from api when not passed as prop
     }
   }
 
-  ngOnInit(): void {
-    return;
+  initQuote(design_id: string, client_id: string, tailor_id: string, note?: string) {
+    this.quotation = {
+      amount: '',
+      client: client_id,
+      design: design_id,
+      tailor: tailor_id,
+      initiator: this.accountType.TAILOR,
+      estimatedDeliveryDays: 0,
+      estimatedProductionDays: 0,
+      note: note,
+      satisfiedParties: 1
+    }
   }
 
   async openSpecificationModal() {
@@ -114,6 +142,26 @@ export class DesignView implements ViewWillEnter, OnInit{
     if(data) {
       this.design.specifications = data;
     }
+  }
+
+  async openDiscountModal() {
+    const modal = await this.modalCtrl.create({
+      component: Discount,
+      componentProps: {
+        discounts: this.design.percentageDiscount,
+      }
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data) {
+      this.design.percentageDiscount = data;
+      this.cdr.markForCheck();
+    }
+
+    console.log(this.design);
   }
 
   fetchColors() {
@@ -180,12 +228,18 @@ export class DesignView implements ViewWillEnter, OnInit{
   fetchDesign(refresher?: RefresherCustomEvent) {
     this.isLoading = true;
     this.designService.fetchDesign(this.style_id()).subscribe({
-      next: (res) => {
-        this.design = res.data;
+      next: (res: IResponse<IDesign>) => {
+        if(res.data) {
+          this.design = res.data;
         
-        this.selectedColors = res.data.colors;
-        this.uploadedImageUrls = res.data.images;
-        //console.log(this.selectedColors);
+          this.selectedColors = res.data.colors;
+          this.uploadedImageUrls = res.data.images;
+          
+          if(res.data.owner === this.accountType.USER && res.data._id) {
+            this.initQuote(res.data._id, res.data.client?._id, res.data.tailor?._id, res.data.note);
+          }
+        }
+        
         this.isLoading = false;
         this.cdr.markForCheck();
       },
@@ -213,9 +267,9 @@ export class DesignView implements ViewWillEnter, OnInit{
     this.design.colors = [];
 
     this.selectedColors.forEach((color: IColors) => {
-      const colour = this.availableColors.find(c => c._id === color._id);
+      // const colour = this.availableColors.find((c: IColors) => c._id === color._id);
       if(color) {
-        this.design.colors.push(colour);
+        this.design.colors.push(color);
       }
     });
 
@@ -281,7 +335,12 @@ export class DesignView implements ViewWillEnter, OnInit{
   }
 
   removeImage(index: number) {
-    this.designService.removeDesignImage(this.design._id!, this.uploadedImageUrls[index]).subscribe({
+    if(!this.design._id) {
+      return;
+    }
+
+    this.designService.removeDesignImage(this.design._id, this.uploadedImageUrls[index])
+    .subscribe({
       next: (response: IResponse<any>) => {
         if(response.statusCode === 200){
           this.uploadedImageUrls.splice(index, 1);
@@ -291,5 +350,88 @@ export class DesignView implements ViewWillEnter, OnInit{
         console.log(error);
       }
     })
+  }
+
+  async launchQuotationModal() {
+    const modal = await this.modalCtrl.create({
+      component: Quote,
+      componentProps: {
+        quote: this.quotation
+      }
+    })
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data) {
+      this.quotation = data;
+      this.createOrder();
+    }
+  }
+
+  createOrder() {
+    this.isLoading = true;
+    const order: IOrder = {
+      client: this.quotation.client,
+      paymentMethod: PaymentMethods.ONLINE,
+      status: OrderStatus.PENDING,
+      styles: [
+        {
+          _id: this.design._id,
+          client: this.quotation.client,
+          tailor: this.quotation.tailor,
+          colors: this.design.colors,
+          selectedColors: this.design.colors,
+          amount: this.design.unit ? Number(this.quotation.amount) * this.design.unit : Number(this.quotation.amount),
+          quantity: this.design.unit ?? 1,
+          name: this.design.name,
+          images: this.design.images,
+          description: this.design.description,
+          type: this.design.type,
+          note: this.design.note,
+          owner: this.design.owner,
+          estimatedDeliveryDays: this.quotation.estimatedDeliveryDays,
+          estimatedProductionDays: this.quotation.estimatedProductionDays,
+          selections: [],
+          percentageDiscount: [],
+          offer: [],
+          appliedDiscount: null,
+          category: '',
+          specifications: [],
+          catalogDisplay: false
+        }
+      ],
+      note: this.quotation.note,
+      quote: this.quotation,
+      totalItems: this.design.unit ?? 1,
+      totalAmount: this.design.unit ? Number(this.quotation.amount) * this.design.unit : Number(this.quotation.amount),
+      deliveryMethod: DeliveryMethods.PICKUP,
+      tailor: this.quotation.tailor,
+      paid: false,
+      dueDate: getDateInDays(Number(this.quotation.estimatedProductionDays)),
+    }
+
+    if(this.quotation.estimatedProductionDays) {
+      this.quotation.dueDate = getDateInDays(Number(this.quotation.estimatedProductionDays));
+    }
+    
+    // console.log(order);
+
+    this.orderService.createOrder(order).subscribe({
+      next: (response: IResponse<any>) => {
+        console.log(response.data);
+        this.presentToast(response.data.msg, 'primary', 'top');
+        this.isLoading = false;
+        this.cdr.markForCheck();
+        this.router.navigate(['app/orders', response.data._id]);
+      },
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 }

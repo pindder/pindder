@@ -113,7 +113,15 @@ export class BrandService {
 
   async findOne(id: string) {
     try {
-      const brand = await this.brandModel.findOne({ admin: id }).select('-__v').exec();
+      const brand = await this.brandModel
+      .findOne({ $or: [
+          { admin: id },
+          { _id: id }
+        ] 
+      })
+      .populate('admin')
+      .select('-__v')
+      .exec();
 
       if(!brand) {
         throw new HttpException('', HttpStatus.NOT_FOUND);

@@ -29,8 +29,9 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="page-background">  
+  
   @if(!viewCart && !showUploadPage){
+  <ion-content class="page-background">
     <div class="container ion-padding">
       
       <!-- Section 1: Design Gallery -->
@@ -101,8 +102,27 @@
         </ion-card>
       </section>}
     </div>
+
+    <ion-modal 
+    #modal 
+    [initialBreakpoint]="0.75" 
+    [breakpoints]="[0.75, 1.0]"
+    [expandToScroll]="false"
+    (didDismiss)="modal.isOpen = false"
+    [isOpen]="false">
+      <ng-template>
+          <ion-content>
+            <lib-add-measurement
+            [measurement_list]="measurementList"
+            (saveMeasurement)="submitMeasurement($event)"
+            ></lib-add-measurement>
+          </ion-content>
+      </ng-template>
+    </ion-modal>
+  </ion-content>
   }@else if(!viewCart && showUploadPage) {
     <lib-style-upload
+    [hideHeader]=true
     [design]="design"
     [colors]="availableColors"
     [selectedColors]="selectedColors"
@@ -116,31 +136,15 @@
   }
 
   @if(viewCart) {
-    <app-carts
-    [cartItems]="cart"
-    [hasBrand]="catalog"
-    (removeItem)="removeItemFromCart($event)"
-    (clearCart)="presentClearCartConfirmationAlert()"
-    (hideCart)="hideCart()"
-    (checkout)="checkout()"
-    (order)="placeOrder()"
-    ></app-carts>
+    <ion-content class="page-background">
+      <app-carts
+      [cartItems]="cart"
+      [hasBrand]="catalog"
+      (removeItem)="removeItemFromCart($event)"
+      (clearCart)="presentClearCartConfirmationAlert()"
+      (hideCart)="hideCart()"
+      (checkout)="checkout()"
+      (order)="placeOrder()"
+      ></app-carts>
+    </ion-content>
   }
-
-  <ion-modal 
-  #modal 
-  [initialBreakpoint]="0.75" 
-  [breakpoints]="[0.75, 1.0]"
-  [expandToScroll]="false"
-  (didDismiss)="modal.isOpen = false"
-  [isOpen]="false">
-    <ng-template>
-        <ion-content>
-          <lib-add-measurement
-          [measurement_list]="measurementList"
-          (saveMeasurement)="submitMeasurement($event)"
-          ></lib-add-measurement>
-        </ion-content>
-    </ng-template>
-  </ion-modal>
-</ion-content>

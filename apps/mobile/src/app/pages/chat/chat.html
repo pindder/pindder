@@ -1,0 +1,105 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="chat-toolbar">
+    <ion-buttons slot="start">
+      <ion-button (click)="goBack()">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+
+    @if(conversation){
+    @for(participant of conversation.participants; track participant._id){
+    @if(participant.model !== userModel){
+    <div class="header-profile">
+      @if(participant.id.profileImg){
+        <ion-avatar class="mr-2" slot="start">
+            <img class="object-cover" [src]="participant.id.profileImg" alt="profile-pic" />
+        </ion-avatar>
+      }@else{
+        <ion-thumbnail class="mx-2" slot="start">
+            <img alt="Silhouette of mountains" src="https://ionicframework.com/docs/img/demos/thumbnail.svg" />
+        </ion-thumbnail>
+      }
+      <div class="header-meta">
+        <div class="header-name">{{ participant.id.username }}</div>
+        <div class="header-status">
+          @if (isCounterpartTyping) {
+            <span class="typing-text">typing...</span>
+          } @else if (counterpartOnline) {
+            <span>Online</span>
+          } @else if (lastSeenLabel) {
+            <span>Last seen {{ lastSeenLabel }}</span>
+          } @else {
+            <span>Offline</span>
+          }
+        </div>
+      </div>
+    </div>}}}
+  </ion-toolbar>
+</ion-header>
+    
+<ion-content #content [fullscreen]="true" class="chat-content">
+  <div class="messages-wrapper">
+    @for (msg of messages; track msg.clientMessageId || msg.id) {
+      <div
+        class="bubble-row"
+        [class.outgoing]="msg.authorId === currentUserId"
+        [class.incoming]="msg.authorId !== currentUserId"
+      >
+        <div class="bubble" [class.pending]="msg.pending">
+          <p class="bubble-text">{{ msg.body }}</p>
+
+          <div class="bubble-meta">
+            <span class="bubble-time">{{ msg.createdAt | date:'shortTime' }}</span>
+
+            @if (msg.authorId === currentUserId) {
+              @if (msg.pending) {
+                <ion-icon name="time-outline" class="receipt-icon"></ion-icon>
+              } @else if (isRead(msg)) {
+                <ion-icon name="checkmark-done-outline" class="receipt-icon read"></ion-icon>
+              } @else {
+                <ion-icon name="checkmark-done-outline" class="receipt-icon"></ion-icon>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (isCounterpartTyping) {
+      <div class="bubble-row incoming">
+        <div class="bubble typing-bubble" aria-label="Typing">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+      </div>
+    }
+  </div>
+</ion-content>
+
+<ion-footer class="ion-no-border chat-footer">
+  <ion-toolbar class="composer-toolbar">
+    <div class="composer-bar">
+      <ion-textarea
+        [(ngModel)]="draft"
+        (ionInput)="onInput()"
+        (keydown.enter)="onEnterKey($event)"
+        placeholder="Message..."
+        [autoGrow]="true"
+        rows="1"
+        class="composer-input"
+      ></ion-textarea>
+
+      <ion-button
+        fill="solid"
+        shape="round"
+        class="send-btn"
+        [disabled]="!draft.trim()"
+        (click)="send()"
+        aria-label="Send message"
+      >
+        <ion-icon slot="icon-only" name="send"></ion-icon>
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>

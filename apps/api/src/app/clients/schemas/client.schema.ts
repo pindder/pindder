@@ -51,10 +51,18 @@ export class Client extends Document {
 
 export const ClientSchema = SchemaFactory.createForClass(Client);
 
-// 1. Virtual definition for subscription assigned to this tailor
-ClientSchema.virtual('address', {
-    ref: 'address',
+// 1. Virtual definition for measurements belonging to this client
+ClientSchema.virtual('measurements', {
+    ref: 'measurement',
     localField: '_id',
-    foreignField: 'tailor._id', // Uses 'tailor' if referencing ID string, or 'tailor._id' if embedded subdocument
+    foreignField: 'tailor._id',
+    justOne: true
+});
+
+// 2. Virtual definition for orders belonging to this client
+ClientSchema.virtual('measurements', {
+    ref: 'order',
+    localField: '_id',
+    foreignField: '_id',
     justOne: true
 });

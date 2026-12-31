@@ -1,11 +1,11 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { CreateOrderButton } from '../create-order-button/create-order-button';
 import { DataTypes } from '@pindder/contracts';
 import { IonIcon } from "@ionic/angular";
+import { AppButton } from '@pindder/shared-ui';
 
 @Component({
   selector: 'app-empty-state',
-  imports: [IonIcon, CreateOrderButton],
+  imports: [IonIcon, AppButton],
   templateUrl: './empty-state.html',
   styleUrl: './empty-state.css',
 })

@@ -1,14 +1,16 @@
 // apps/api/src/payments/schemas/transaction.schema.ts
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { Document, Types } from 'mongoose';
+import mongoose, { HydratedDocument, Types } from 'mongoose';
 import { Tailor } from '../../tailors/schemas/tailor.schema';
 import { Client } from '../../clients/schemas/client.schema';
 import { User } from '../../users/schemas/user.schema';
 import { Order } from '../../orders/schemas/order.schema';
 import { Plan } from '../../plans/schema/plan.schema';
 
+export type TransactionDocument = HydratedDocument<Transaction>;
+
 @Schema({ timestamps: true })
-export class Transaction extends Document {
+export class Transaction {
   @Prop({ type: String })
   txRef?: string | null; 
 
@@ -56,3 +58,4 @@ export class Transaction extends Document {
 }
 
 export const TransactionSchema = SchemaFactory.createForClass(Transaction);
+TransactionSchema.index({ type: 1, status: 1, provider: 1 });

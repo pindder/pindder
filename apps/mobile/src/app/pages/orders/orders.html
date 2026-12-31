@@ -62,7 +62,6 @@
   </div>
 
   @if (filteredOrders$ | async; as orders) {
-    <!-- New Order Button-->
     <ion-list inset="true">
       @for (order of orders; track order._id) {
         <app-list-card 
@@ -74,6 +73,7 @@
       } @empty {
         <app-empty-state 
           [parentComponent]="dataTypes.ORDER" 
+          [buttonText]="'New Order'"
           (action)="openNewOrderModal()"
         >
         </app-empty-state>

@@ -4,10 +4,10 @@ import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel,
   IonToolbar, IonContent, IonItemOption, ModalController, IonBackButton, IonNote, 
   ToastController, IonModal, IonItemGroup, IonItemDivider, AlertController, IonSelect, 
   IonSelectOption, IonSpinner, IonText, IonRefresherContent, IonRefresher, 
-  RefresherCustomEvent} from "@ionic/angular";
+  RefresherCustomEvent, IonButton } from "@ionic/angular";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IPayment, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
+import { AccountTypes, DataTypes, DesignTypes, IDesign, IOrder, IQuote, IResponse, NewConversation, OrderStatus, PaymentMethods } from '@pindder/contracts';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { PrimaryButton } from '../../components/primary-button/primary-button';
@@ -30,6 +30,9 @@ import { ellipse, gridOutline, bagHandleOutline, peopleOutline,
   chevronBackOutline} from 'ionicons/icons';
 import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 import { ErrorSheet } from '../../components/error-sheet/error-sheet';
+import { DesignView } from '../design-view/design-view';
+import { Quotation } from '@pindder/shared-ui';
+import { ChatService } from '../../services/chat.service';
 
 addIcons({
   'ellipse': ellipse,
@@ -58,7 +61,7 @@ addIcons({
 
 @Component({
   selector: 'app-order-view',
-  imports: [IonRefresher, IonRefresherContent, IonText, IonSpinner,
+  imports: [IonButton, IonRefresher, IonRefresherContent, IonText, IonSpinner,
     IonHeader, IonItemOptions, IonLabel, IonItemSliding,
     IonIcon, IonItem, IonList, IonButtons,
     IonTitle, IonToolbar, IonContent, IonItemOption, IonBackButton,
@@ -72,7 +75,7 @@ addIcons({
 export class OrderView implements ViewWillEnter, OnInit{
   @ViewChild('modalConfirmation') modal!: IonModal;
 
-  @Input() order!: IOrderItem | any;
+  @Input() order!: IOrder | any;
   @Input() isPreview = false;
   @Output() action = new EventEmitter();
 
@@ -83,19 +86,19 @@ export class OrderView implements ViewWillEnter, OnInit{
   private toastCtrl = inject(ToastController);
   private alertCtrl = inject(AlertController);
   private appService = inject(AppService);
+  private chatService = inject(ChatService);
   private router = inject(Router);
 
-  //order!: IOrderItem | any;
   client_id!: string;
   orderStatuses = OrderStatus;
   orderStatus = Object.keys(OrderStatus);
   isModalOpen = false;
   isLoading = signal<boolean>(false);
   isGeneratingPaymentLink = false;
+  newConversation!: NewConversation;
 
-  payment!: IPayment[];
   selectedStyleIndex!: number;
-  selectedStyle!: IOrderStyle;
+  selectedStyle!: IDesign;
 
   designTypes = DesignTypes;
   paymentMethod = PaymentMethods;
@@ -103,6 +106,8 @@ export class OrderView implements ViewWillEnter, OnInit{
   isSharingSupported = signal<boolean>(false);
   isNative = Capacitor.isNativePlatform();
   paymentLink!: string;
+
+  accountType = AccountTypes;
 
   ionViewWillEnter(): void {
     const client = this.ar.snapshot.paramMap.get('id');
@@ -131,7 +136,7 @@ export class OrderView implements ViewWillEnter, OnInit{
   fetchOrder(refresher?: RefresherCustomEvent) {
     this.isLoading.set(true);
     this.orderService.fetchOrder(this.client_id).subscribe({
-      next: (res: IResponse<IOrderItem>) => {
+      next: (res: IResponse<IOrder>) => {
         this.order = res.data;
         this.isLoading.set(false);
         this.cdr.markForCheck();
@@ -167,8 +172,9 @@ export class OrderView implements ViewWillEnter, OnInit{
     this.modalCtrl.dismiss(null, 'cancel');
   }
 
-  viewDesignDetails(design?: IDesign) {
-    return;
+  viewDesignDetail(design: IDesign) {
+    this.selectedStyle = design;
+    this.isModalOpen = !this.isModalOpen;
   }
 
   async flwCheckout() {
@@ -187,23 +193,6 @@ export class OrderView implements ViewWillEnter, OnInit{
 
   viewPaymentLink() {
     this.sharePaymentLink()
-    // if(this.payment.length > 0) {
-    //   console.log(this.payment);
-    // } else if(this.payment.length == 0) {
-    //   const payment: IPayment = {
-    //     callbackUrl: `http://localhost:4000/app/orders/${this.order._id}`,
-    //     orderId: this.order._id
-    //   };
-    //   this.appService.generatePaymentLink(payment).subscribe({
-    //     next: (response: IResponse<any>) => {
-    //       this.payment[0] = response.data
-    //       this.sharePaymentLink(payment_url ?? response.data.responsePayload.authorization_url)
-    //     },
-    //     error: (error: HttpErrorResponse) => {
-    //       console.log(error);
-    //     }
-    //   }) 
-    // }
   }
 
   async copyPaymentLinkToClipboard(payment_url?: string): Promise<void> {
@@ -289,10 +278,17 @@ export class OrderView implements ViewWillEnter, OnInit{
     await modal.present();
   }
 
-  async viewStyleDetail(style: IOrderStyle) {
-    this.selectedStyle = style;
-    //console.log(this.selectedStyle);
-    this.isModalOpen = true;
+  async viewStyleDetail(style: IDesign) {
+    const modal = await this.modalCtrl.create({
+      component: DesignView,
+      canDismiss: true,
+      componentProps: {
+        design: style,
+        dataType: DataTypes.ORDER
+      }
+    });
+
+    await modal.present();
   }
   
   // Ensures checkmark icon is readable on light vs dark colors
@@ -316,11 +312,79 @@ export class OrderView implements ViewWillEnter, OnInit{
     })
   }
 
+  updateQuote(quote: IQuote) {
+    this.isLoading.set(true);
+    this.orderService.updateOrderQuote(quote).subscribe({
+      next: (response: IResponse<IQuote>) => {
+        if(response.data) {
+          this.presentToast(response.msg, 'primary', 'top');
+          this.isLoading.set(false);
+          this.cdr.markForCheck()
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.isLoading.set(false);
+        this.cdr.markForCheck()
+      }
+    })
+  }
+
+  async viewQuote(quote: IQuote) {
+    const modal = await this.modalCtrl.create({
+      component: Quotation,
+      componentProps: {
+        quote: quote
+      }
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data) {
+      quote.status = data;
+      this.updateQuote(data);
+    }
+  }
+
   repeatOrder() {
     this.router.navigate(['app/orders'], {
       queryParams: {
         order: this.order._id 
       }
     });
+  }
+
+  async startConversation() {
+
+    this.newConversation = {
+      orderId: this.order._id,
+      recipientId: this.order.clientRecord._id
+    };
+
+    console.log(this.newConversation);
+    console.log(this.order);
+
+    this.createConversation();
+  }
+
+  async createConversation () {
+    this.isLoading.set(true);
+    this.chatService.createConversation(this.newConversation).subscribe({
+      next: (response: IResponse<any>) => {
+        if(response.data) {
+          console.log(response.data);
+          this.isLoading.set(false);
+          this.router.navigate([`chat/`, response.data._id]);
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.isLoading.set(false);
+        this.cdr.markForCheck();
+      }
+    })
   }
 }

@@ -1,8 +1,8 @@
-import { ChangeDetectorRef, Component, inject, Input, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonModal, ModalController, ToastController, ViewWillEnter } from '@ionic/angular';
-import { AccountTypes, DeliveryMethods, DesignTypes, IClient, IDesign, IOrder, IOrderItem, IOrderStyle, IProfile, IResponse, ISpecification, OrderStatus } from '@pindder/contracts';
-import { CreateOrder } from '@pindder/shared-ui';
+import { AccountTypes, countries, DataTypes, DeliveryMethods, DesignTypes, IClient, IDesign, IOrder, IProfile, IResponse, OrderStatus } from '@pindder/contracts';
+import { CreateOrder, NewClient, SelectionList, StyleUpload } from '@pindder/shared-ui';
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TokenService } from '../../services/token.service';
@@ -14,9 +14,9 @@ import { TokenService } from '../../services/token.service';
   styleUrl: './new-order.css',
 })
 export class NewOrder implements ViewWillEnter, OnInit{
-  @Input() client?: IClient | IProfile;
-  @Input() design?: IDesign;
-  @Input() existingOrder!: IOrder;
+  client!: IProfile | IClient;
+  design!: IDesign;
+  existingOrder!: IOrder;
   @ViewChild('modal') modalSheet!: IonModal;
 
   private cdr = inject(ChangeDetectorRef);
@@ -27,79 +27,58 @@ export class NewOrder implements ViewWillEnter, OnInit{
   private tokenService = inject(TokenService);
   
   presentingElement!: HTMLElement | null;
-  selectedClient!: IClient | IProfile | null;
+  selectedClient!: IClient | IProfile;
   selectedStyleIndex!: number;
-  selectedStyle!: IOrderStyle;
+  selectedStyle!: IDesign;
   isTailor!: boolean;
   account!: IProfile;
 
-  order: IOrder = {
-    totalAmount: 0,
-    dueDate: '',
-    measurements: [],
-    totalItems: 0,
-    status: OrderStatus.PENDING,
-    paymentMethod: '',
-    deliveryMethod: DeliveryMethods.PICKUP,
-    paid: false,
-    styles: [],
-    client: this.client?._id ?? null
-  };
+  order!: IOrder;
   clients: IClient[] = [];
   designs: IDesign[] = [];
-  completeOrder!: IOrderItem;
+  completeOrder!: IOrder;
   isPreview = false;
+  dataType = DataTypes;
 
   ionViewWillEnter(): void {
     // console.log(this.client);
     // console.log(this.design);
-    if(this.client && this.client._id) {
-      this.selectedClient = this.client;
-      this.order.client = this.client._id;
-    } else if(this.design) {
-      // let selections: any[] = [];
-
-      // this.design.specifications.forEach((spec: ISpecification) => {
-      //   selections.push({...spec, colors: [], quantity: 0 });
-      // });
-
-      this.order.styles.push({
-        amount: this.design.amount ?? null,
-        description: this.design.description ?? null,
-        dueDate: '',
-        images: this.design.images,
-        type: this.design.type,
-        name:  this.design.name,
-        specifications: this.design.specifications,
-        selections: [],
-        colors: this.design.colors ?? [],
-        selectedColors: [],
-        catalogDisplay: false,
-        //design: data,
-        totalAmount: 0,
-        totalItems: 0,
-        quantity: 0
-      });
-    }
+    // if(this.client && this.client._id) {
+    //   this.selectedClient = this.client;
+    //   this.order.client = this.client._id;
+    // } else if(this.design) {
+    //   if(this.order.styles.length > 0) {
+    //     this.order.styles.forEach((style) => {
+    //       if(style.quantity && style.quantity > 0 && style.type === DesignTypes.BESPOKE) {
+    //         this.order.totalAmount = this.order.totalAmount + style.amount!;
+    //       } else {
+    //         style.selections = [];
+    //         style.selectedColors = [];
+    //         style.specifications.forEach((spec: ISpecification) => {
+    //           spec.quantity = 0;
+    //         });
+    //       }
+    //     });
+    //   }
+    // }
     
-    if(this.existingOrder) {
-      // console.log(this.existingOrder);
-      this.order = this.existingOrder;
-    }
-    // console.log(this.client);
-    console.log(this.order);
+    // if(this.existingOrder) {
+    //   this.order = this.existingOrder;
+    // }
+  
+    // console.log(this.order);
 
-    if(this.order.styles.length > 0) {
-      this.order.styles.forEach((style: IOrderStyle) => {
-        style.selections.forEach((selection: ISpecification) => {
-          if(selection.quantity > 0) {
-            this.order.totalAmount = this.order.totalAmount + selection.amount;
-          } else {
-            this.order.totalAmount = 0;
-          }
-        });
-      });
-    }
+    // if(this.order.styles.length > 0) {
+    //   this.order.styles.forEach((style: IDesign) => {
+    //     style.selections.forEach((selection: ISpecification) => {
+    //       if(selection.quantity > 0) {
+    //         this.order.totalAmount = this.order.totalAmount + selection.amount;
+    //       } else {
+    //         this.order.totalAmount = 0;
+    //       }
+    //     });
+    //   });
+    // }
     this.cdr.markForCheck();
   }
 
@@ -107,11 +86,124 @@ export class NewOrder implements ViewWillEnter, OnInit{
     const profile = await this.tokenService.getProfile();
     if(profile) {
       this.account = JSON.parse(profile);
-      this.isTailor = this.account.accountType === AccountTypes.TAILOR;
-       
+      this.isTailor = this.account.accountType === AccountTypes.TAILOR;  
     }
 
+    if(this.account.accountType === AccountTypes.USER) {
+      this.client = this.account;
+    } else {
+      this.client = await this.initClient()
+    }
+    
+    this.order = this.initOrder();
+    this.design = this.initDesign();
+
+    console.log(this.order);
     this.cdr.markForCheck();
+  }
+
+  async initClient() {
+    return this.client = {
+      firstname: '',
+      lastname: '',
+      email: '',
+      countryCode: countries[38].code,
+      tel: '',
+      gender: ''
+    };
+  }
+  
+  initOrder() {
+    return this.order = {
+      totalAmount: 0,
+      dueDate: '',
+      measurements: [],
+      totalItems: 0,
+      status: OrderStatus.PENDING,
+      paymentMethod: '',
+      deliveryMethod: DeliveryMethods.PICKUP,
+      paid: false,
+      styles: [],
+      client: this.client?._id ?? null,
+      clientRecord: this.client
+    };
+  }
+
+  initDesign() {
+    return this.design = {
+      name: "",
+      description: "",
+      amount: 0,
+      category: "",
+      type: "",
+      specifications: [],
+      selections: [],
+      selectedColors: [],
+      percentageDiscount: [],
+      offer: [],
+      appliedDiscount: null,
+      images: [],
+      colors: [],
+      catalogDisplay: false
+    }
+  }
+
+  async openNewClientModal() {
+    if(!this.client) {
+      console.log('No client Initialized!');
+      return;
+    }
+    
+    const modal = await this.modalCtrl.create({
+      component: NewClient,
+      componentProps: {
+        client: this.client
+      }
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onDidDismiss();
+
+    if(data) {
+      this.order.clientRecord = data;
+      this.order.client = data._id;
+    }
+  }
+
+  async openNewDesignModal() {
+    const modal = await this.modalCtrl.create({
+      component: StyleUpload,
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onDidDismiss();
+
+    if(data) {
+      this.order.styles = data;
+    }
+  }
+
+  async openSelectionListModal(type: string) {
+    const modal = await this.modalCtrl.create({
+      component: SelectionList,
+      canDismiss: true,
+      componentProps: {
+        type: type
+      }
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data && type === this.dataType.CLIENT) {
+      this.order.clientRecord = data;
+      this.order.client = data._id;
+    } else if(data && type === this.dataType.DESIGN) {
+      this.order.styles.push(data);
+    }
   }
 
   async presentToast(
@@ -131,46 +223,32 @@ export class NewOrder implements ViewWillEnter, OnInit{
   }
 
   buildOrder() {
-    let totalAmount = 0; 
     let totalItems = 0
     
     for(const item of this.order.styles) {
-      item.totalAmount = 0;
-      item.totalItems = 0;
-
       if(item.amount === null) {
         return;
       }
 
       if(item.type === DesignTypes.BESPOKE) {
-        console.log(item);
-        if(item.quantity < 1) {
+        if(!item.quantity || item.quantity < 1) {
           this.presentToast(`Please click the ${item.name} style to specify quantity and color`, 'danger', 'bottom');
           return;
         }
-        item.totalItems = item.quantity;
-        item.totalAmount = item.amount * item.quantity;
-        totalAmount += (item.amount * item.quantity);
         totalItems += item.quantity;
       } else if(item.type === DesignTypes.READYMADE) {
         if(item.selections.length == 0) {
           this.presentToast(`Please click the ${item.name} style to specify quantity and colors`, 'danger', 'bottom');
           return;  
         }
-        for(const selection of item.selections) {
-          console.log(selection, item);
-          
-          item.totalItems += selection.quantity;
-          item.totalAmount += (selection.amount * selection.quantity);
-          totalAmount += (selection.amount * selection.quantity);
-          totalItems += selection.quantity;
+        for(const spec of item.specifications) {
+          totalItems += spec.quantity;
         }
       }
     }
 
-    // console.log(totalAmount, totalItems);
     this.order.totalItems = totalItems;
-    this.order.totalAmount = totalAmount;
+    console.log(this.order);
 
     if(!this.order.dueDate) {
       this.presentToast('Please select a due date for the order', 'danger', 'bottom');
@@ -199,11 +277,11 @@ export class NewOrder implements ViewWillEnter, OnInit{
 
     this.completeOrder = {
       _id: this.order._id!,
-      client: this.selectedClient!,
+      client: this.order.client,
       orderId: '',
       styles: this.order.styles,
-      totalAmount: totalAmount,
-      totalItems: totalItems,
+      totalAmount: this.order.totalAmount,
+      totalItems: this.order.totalItems,
       paid: false,
       paymentMethod: this.order.paymentMethod,
       measurements: this.order.measurements,
@@ -214,6 +292,7 @@ export class NewOrder implements ViewWillEnter, OnInit{
       updatedAt: new Date(),
       note: this.order.note,
     }
+    console.log(this.order, this.completeOrder);
     this.isPreview = !this.isPreview;
     
     this.cdr.markForCheck();
@@ -229,7 +308,7 @@ export class NewOrder implements ViewWillEnter, OnInit{
     this.order.totalAmount = this.completeOrder.totalAmount;
     this.order.totalItems = this.completeOrder.totalItems;
     this.orderService.createOrder(this.order).subscribe({
-      next: (res: IResponse<IOrderItem>) => {
+      next: (res: IResponse<IOrder>) => {
         this.presentToast(res.msg, 'primary', 'top');
         this.router.navigate(['app/orders']);
         this.modalCtrl.dismiss(res.data, 'order');

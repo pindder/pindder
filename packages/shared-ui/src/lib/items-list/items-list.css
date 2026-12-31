@@ -1,0 +1,10 @@
+ion-avatar {
+    --border-radius: 10px;
+}
+
+ion-card {
+    padding: 0px;
+    border-left: 6px solid #F1641D;
+    border-radius: 16px;
+    margin: 5px 0px;
+}

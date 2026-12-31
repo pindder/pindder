@@ -56,7 +56,7 @@
             }
             </ion-label>
             
-            @if(selectedClient.accountType !== ''){
+            @if(selectedClient.accountType !== accountTypes.USER){
             <ion-button fill="clear" slot="end" (click)="removeSelectedClient()">
                 <ion-icon name="close-circle-outline" color="danger" size="medium"></ion-icon>
             </ion-button>}
@@ -74,14 +74,10 @@
     }
 
     <!-- Selected Styles-->
-      <div class="p-3">
+    <div class="p-3">
         <p class="text-sm font-bold uppercase text-gray-500 m-0">Styles</p>
     </div>
     <ion-list [inset]="true">
-        <!-- <ion-list-header>
-            <ion-label>Styles</ion-label>
-        </ion-list-header> -->
-
         @if(order.styles && order.styles.length === 0){
         <div class="">
             <lib-empty-state 
@@ -102,9 +98,9 @@
                         <ion-label>
                             <h2>{{ style.name }}</h2>
                             @if(style.type === designTypes.BESPOKE && style.amount !== null){
-                                <p>{{ style.quantity < 1 ? style.amount.toLocaleString() : (style.amount * style.quantity).toLocaleString() }}</p>
-                            } @else if(style.type === designTypes.READYMADE && style.selections.length > 0){
-                                <p>{{ style.totalAmount.toLocaleString() }}</p>
+                                <p>{{ style.quantity! < 1 ? style.amount.toLocaleString() : (style.amount! * style.quantity!).toLocaleString() }}</p>
+                            } @else if(style.type === designTypes.READYMADE && style.selections!.length > 0){
+                                <p>{{ style.amount?.toLocaleString() }}</p>
                             } @else {
                                 <p>{{ style.amount !== null ? style.amount.toLocaleString() : 0 }}</p>
                             }
@@ -135,7 +131,7 @@
         }
 
         <!-- Add Style Button-->
-        @if(order.styles.length > 0){
+        @if(order.styles!.length > 0){
             <div class="p-3">
                 <ion-button 
                 expand="block" 
@@ -150,15 +146,11 @@
     </ion-list>
 
     <!-- Additional Info Section-->
-    @if(selectedClient && order.styles.length > 0){
+    @if(selectedClient && order.styles!.length > 0){
      <div class="p-3">
         <p class="text-sm font-bold uppercase text-gray-500 m-0">Additional Details</p>
     </div>
     <ion-list [inset]="true">
-        <!-- <ion-list-header>
-            <ion-label>Additional Details</ion-label>
-        </ion-list-header> -->
-
         <form #orderForm="ngForm" (ngSubmit)="submit()" class="p-3">
             <ion-list lines="true">
                 <ion-item lines="full">
@@ -220,7 +212,7 @@
     }
 
     @if(order.totalAmount > 0) {
-         <div class="p-3">
+        <div class="p-3">
             <p class="text-sm font-bold uppercase text-gray-500 m-0">Cost Breakdown</p>
         </div>
         <ion-list [inset]="true">
@@ -242,7 +234,7 @@
         <lib-button
             [buttonText]="'Preview Order'"
             [icon]="'eye-outline'"
-            [disabled]="selectedClient === undefined || order.styles.length === 0"
+            [disabled]="selectedClient === undefined || order.styles!.length === 0"
             (action)="buildOrder.emit()"
         ></lib-button>
     </div>
@@ -297,7 +289,7 @@
                                 </ion-label>
                                 <div class="flex gap-3 items-center">
                                     <ion-button size="small" (click)="decrementQuantity(spec)">-</ion-button>
-                                        <p>{{ selectedStyle.selections[specIndex].quantity }}</p>
+                                        <p>{{ selectedStyle.selections![specIndex].quantity }}</p>
                                     <ion-button size="small" (click)="incrementQuantity(spec)">+</ion-button>
                                 </div>
                             </ion-item>
@@ -333,6 +325,26 @@
                         </ion-item>
                     }
                 </ion-list>
+            </ion-content>
+        </ng-template>
+    </ion-modal>
+
+    <!-- Selection List Search-->
+    <ion-modal #selectionListModal 
+    [initialBreakpoint]="1.0" 
+    [breakpoints]="[1.0]" 
+    (didDismiss)="closeModalSheet()"
+    [expandToScroll]="false"
+    >
+        <ng-template>
+            <ion-content>
+                <lib-selection-list
+                [client]="client"
+                [design]="design"
+                [searchType]="searchType"
+                [searchText]="searchText"
+                (searchItems)="searchTextItem($event)"
+                ></lib-selection-list>
             </ion-content>
         </ng-template>
     </ion-modal>

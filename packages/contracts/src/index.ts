@@ -8,3 +8,5 @@ export * from './lib/design.types';
 export * from './lib/generic.types';
 export * from './lib/notification.type';
 export * from './lib/brand.interface';
+export * from './lib/chat.interface';
+export * from './lib/chat.types';

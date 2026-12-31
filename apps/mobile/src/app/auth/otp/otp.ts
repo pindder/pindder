@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { TokenService } from '../../services/token.service';
 import { SseService } from '../../services/sse.service';
+import { ChatService } from '../../services/chat.service';
 
 @Component({
   imports: [IonSpinner,
@@ -22,6 +23,7 @@ export class Otp implements OnInit{
   private authService = inject(AuthService);
   private tokenService = inject(TokenService);
   private sseService = inject(SseService);
+  private chatService = inject(ChatService);
   private router = inject(Router);
   private toastController = inject(ToastController);
 
@@ -44,6 +46,8 @@ export class Otp implements OnInit{
         // START THE REAL-TIME STREAM IMMEDIATELY
         this.sseService.connectToNotificationStream(data.account._id);
         this.sseService.connectProfileUpdateStream(data.account._id);
+        this.chatService.connect(data.access_token);
+        
         this.isLoading = false;
         this.router.navigate(['app'])
       }, 

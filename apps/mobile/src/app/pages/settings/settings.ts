@@ -14,6 +14,7 @@ import { LibSettings } from '@pindder/shared-ui';
 import { Browser } from '@capacitor/browser';
 import { AppService } from '../../services/app.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ChatService } from '../../services/chat.service';
 
 @Component({
   selector: 'app-settings',
@@ -38,6 +39,7 @@ export class Settings implements ViewWillEnter, OnInit {
   private router = inject(Router);
   private tokenService = inject(TokenService);
   private sseService = inject(SseService);
+  private chatService = inject(ChatService);
   private appService = inject(AppService);
   private cdr = inject(ChangeDetectorRef);
   private alertCtrl = inject(AlertController);
@@ -178,9 +180,11 @@ export class Settings implements ViewWillEnter, OnInit {
     this.appService.logout().subscribe({
       next: (res: any) => {
         console.log(res.msg);
-        this.tokenService.clearToken();
         this.sseService.disconnectAllEventSources();
+        // AuthService (on logout)
+        this.chatService.disconnect();
         this.isLoading.set(false);
+        this.tokenService.clearToken();
         this.router.navigate(['/auth'], { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {

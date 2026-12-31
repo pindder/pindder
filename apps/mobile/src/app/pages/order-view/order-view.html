@@ -4,6 +4,16 @@
         <ion-buttons slot="start">
             <ion-back-button [defaultHref]="'/app/orders'"></ion-back-button>
         </ion-buttons>
+        @if(order && order.clientModel === 'User'){
+        <ion-buttons slot="end" [collapse]="true">
+            <ion-button (click)="startConversation()">
+                <ion-icon
+                name="chatbubble-outline"
+                size="large"
+                color="primary">
+                </ion-icon>
+            </ion-button>
+        </ion-buttons>}
         <ion-title>Order</ion-title>
     </ion-toolbar>
 </ion-header>}
@@ -14,6 +24,16 @@
     <ion-header collapse="condense">
         <ion-toolbar color="light">
             <ion-title size="large">Order</ion-title>
+            <ion-buttons slot="end" [collapse]="true">
+                @if(order.clientModel === 'User'){
+                <ion-button (click)="startConversation()">
+                    <ion-icon
+                    name="chatbubbles-outline"
+                    size="large"
+                    color="primary">
+                    </ion-icon>
+                </ion-button>}
+            </ion-buttons>
         </ion-toolbar>
     </ion-header>
 
@@ -23,7 +43,8 @@
     }
 
     <!-- Order Status-->
-    @if(order.status !== orderStatuses.CANCELLED){
+    @if(order.status !== orderStatuses.CANCELLED ||
+    order.status !== orderStatuses.COMPLETED){
     <ion-list [inset]="true">
         <ion-item lines="none">
             <ion-select 
@@ -45,7 +66,7 @@
     </ion-list>}
     
     <!-- Client Information-->
-    <div class="px-3">
+    <div class="px-5">
         <p class="text-sm font-semibold text-gray-500 m-0">
             Client Information
         </p>
@@ -54,13 +75,13 @@
         <ion-item class="py-2" lines="none">
             <ion-label>
             <h2>
-                {{ order.client.fullname  }}
+                {{ order.clientRecord.fullname  }}
             </h2>
             @if (order.client.email) {
-                <p>{{ order.client.email }}</p>
+                <p>{{ order.clientRecord.email }}</p>
             }
-            @if (order.client.phoneNo) {
-                <p>{{ order.client.phoneNo }}</p>
+            @if (order.client.tel) {
+                <p>{{ order.clientRecord.countryCode + ' ' + order.clientRecord.tel }}</p>
             }
             </ion-label>
         </ion-item>
@@ -74,33 +95,40 @@
     </ion-list>
 
     <!-- Styles-->
-    <div class="px-3">
+    <div class="px-5">
         <p class="text-sm font-semibold text-gray-500 m-0">
             Styles
         </p>
     </div>
     <ion-list [inset]="true">
-        <!-- <ion-list-header>
-            <ion-label>Styles</ion-label>
-        </ion-list-header> -->
-
         @for(style of order.styles; track style._id){
             <ion-item-sliding>
-                <ion-item class="" [button]="true" (click)="viewStyleDetail(style)">
-                    <!-- <ion-avatar aria-hidden="true" slot="start"> -->
+                <ion-item class="" [button] (click)="viewDesignDetail(style)">
                     <div class="py-2">
-                        <img alt="" src="{{ style.images[0] }}" class="w-16 h-16 rounded-lg mr-2" />
+                        <img alt="" src="{{ style.images[0] }}" class="w-16 h-16 object-cover rounded-lg mr-2" />
                     </div>
-                    <!-- </ion-avatar> -->
+                    @if(style.type === designTypes.BESPOKE){
                     <ion-label>
                         <h2>{{ style.name }}</h2>
-                        <p>price: {{ style.totalAmount.toLocaleString() }}</p>
-                        <p>quantity: {{ style.totalItems }}</p>    
+                        <p>price: {{ style.quantity! < 1 ? style.amount?.toLocaleString() : (style.amount! * style.quantity!).toLocaleString() }}</p>
+                        <span class="text-gray-500 text-sm">quantity: {{ style.quantity }}</span>
                     </ion-label>
+                    } @else if(style.type === designTypes.READYMADE){
+                    <ion-label>
+                        <h2>{{ style.name }}</h2>
+                        <p>price: {{ style.amount !== null ? style.amount.toLocaleString() : 0 }}</p>
+                    </ion-label>
+                    @for(spec of style.specifications; track spec){
+                        @if(spec.quantity > 0){
+                            <span class="text-gray-500 text-sm">
+                            quantity: {{ spec.size }}
+                            </span>
+                        }
+                    }} 
                 </ion-item>
                 <ion-item-options slot="end">
                     <ion-item-option 
-                    (click)="viewDesignDetails(style.design)" 
+                    (click)="viewStyleDetail(style)" 
                     color="primary">
                         <ion-icon slot="icon-only" name="information-circle-outline"></ion-icon>
                     </ion-item-option>
@@ -125,16 +153,11 @@
                     </p>
                 </div>
                 <ion-list lines="full">
-                    <!-- <ion-list-header>
-                        Specifications
-                    </ion-list-header> -->
-
                     <ion-item>
-                        <!-- <ion-avatar aria-hidden="true" slot="start"> -->
                         <div class="py-2 mr-2">
-                            <img alt="" src="{{ selectedStyle.images[0] }}" class="w-16 h-16 rounded-lg" />
+                            <img alt="" src="{{ selectedStyle.images[0] }}" class="object-cover w-16 h-16 rounded-lg" />
                         </div>                            
-                        <!-- </ion-avatar> -->
+                        
                         <ion-label>
                             <h2>{{ selectedStyle.name }}</h2> 
                             @if(selectedStyle.amount !== null){
@@ -152,15 +175,14 @@
 
                         @if(spec.colors.length > 0){
                         <ion-item>
-                            <ion-label><p>selected colors:</p></ion-label>
-                            <div class="color-grid">
-                                @for(color of spec.colors; track color._id;) {
-                                    <div
-                                        class="color-swatch"
-                                        [style.background-color]="color.hex"
-                                    >
-                                    </div>
-                                }
+                            <div class="flex gap-5 justify-between items-center w-full min-w-0 py-2">
+                                <ion-label><p>selected colors:</p></ion-label>
+                                <div class="flex overflow-x-scroll gap-2 py-2">
+                                    @for(color of spec.colors; track color._id;) {
+                                    <div class="flex flex-col border border-gray-300 min-w-10 h-10 rounded-full items-center justify-center"
+                                        [style.background-color]="color.hex"></div>
+                                    }
+                                </div>
                             </div>
                         </ion-item>}
 
@@ -184,22 +206,19 @@
                             </ion-note>
                         </ion-item>
                         <ion-item>
-                            <ion-label><p>Selected Colors</p></ion-label>
-                            <div class=" color-grid">
-                            @for(color of selectedStyle.selectedColors; track color._id; let colorIndex = $index){
-                                <div
-                                    class="color-swatch"
-                                    [style.background-color]="color.hex"    
-                                >
+                            <div class="flex gap-5 justify-between items-center w-full min-w-0 py-2">
+                                <ion-label><p>Selected Colors</p></ion-label>
+                                <div class="flex overflow-x-scroll gap-2 py-2">
+                                    @for(color of selectedStyle.selectedColors; track color._id; let colorIndex = $index){
+                                    <div class="flex flex-col border border-gray-300 min-w-10 h-10 rounded-full items-center justify-center"
+                                        [style.background-color]="color.hex"></div>
+                                    }
                                 </div>
-                            } @empty {
-                                
-                            }
                             </div>
                         </ion-item>
                         <ion-item>
                             <ion-label><p>Total</p></ion-label>
-                            @if(selectedStyle.amount !== null){
+                            @if(selectedStyle.amount && selectedStyle.quantity){
                                 <ion-note>{{ (selectedStyle.amount * selectedStyle.quantity).toLocaleString() }}</ion-note>
                             }
                         </ion-item>
@@ -210,16 +229,12 @@
     </ion-modal>
 
     <!-- Additional Details-->
-    <div class="px-3">
+    <div class="px-5">
         <p class="text-sm font-semibold text-gray-500 m-0">
             Additional Details
         </p>
     </div>
     <ion-list inset="true">
-        <!-- <ion-list-header>
-            <ion-label>Additional Details</ion-label>
-        </ion-list-header> -->
-
         @if(order.note){
         <ion-item>
             <ion-icon class="mr-2" slot="start" name="document-outline"></ion-icon>
@@ -261,7 +276,7 @@
     </ion-list>
 
     <!-- Order Invoice-->
-    <div class="px-3">
+    <div class="px-5">
         <p class="text-sm font-semibold text-gray-500 m-0">
             Invoice
         </p>
@@ -317,6 +332,27 @@
             </ion-item-options>
         </ion-item-sliding>}
     </ion-list>
+
+    <!-- Order Quotes-->
+    @if(order.quotes && order.quotes.length > 0){
+    <div class="px-5">
+        <p class="text-sm font-semibold text-gray-500 m-0">
+            Quotes
+        </p>
+    </div>
+    <ion-list [inset]="true">
+        @for(quote of order.quotes; track quote._id ){
+        <ion-item button (click)="viewQuote(quote)">
+            <ion-icon class="sm-icon mr-2" slot="start" name="ellipse"></ion-icon>
+            <ion-label>
+                <p class="font-bold text-lg">{{ quote.amount }}</p>
+                <span class="">{{ quote.dueDate }}</span>
+            </ion-label>
+            <ion-note>
+                {{ quote.estimatedProductionDays }} Days
+            </ion-note>
+        </ion-item>}
+    </ion-list>}
 
     @if(isPreview){
     <div class="p-3">

@@ -1,11 +1,7 @@
 import { ChangeDetectorRef, Component, inject, Input, OnDestroy, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonContent, IonItem, IonList, ViewWillEnter, IonLabel, 
-  ToastController, IonHeader, IonToolbar, IonTitle, IonButtons, IonIcon, 
-  ModalController, IonDatetime, IonActionSheet, IonItemOption, 
-  IonItemOptions, IonItemSliding, IonTextarea, IonNote, IonModal, 
-  IonSelect, IonSelectOption, IonItemGroup, IonItemDivider } from "@ionic/angular";
-import { DataTypes, DeliveryMethods, DesignTypes, IClient, IColors, IDesign, IOrder, IOrderItem, IOrderStyle, IResponse, ISpecification, PaymentMethods } from '@pindder/contracts';
+import { IonButton, IonContent, IonItem, IonList, ViewWillEnter, IonLabel, ToastController, IonHeader, IonToolbar, IonTitle, IonButtons, IonIcon, ModalController, IonDatetime, IonActionSheet, IonItemOption, IonItemOptions, IonItemSliding, IonTextarea, IonNote, IonModal, IonSelect, IonSelectOption, IonItemGroup, IonItemDivider, IonAvatar, IonText } from "@ionic/angular";
+import { DataTypes, DeliveryMethods, DesignTypes, IClient, IColors, IDesign, IOrder, IResponse, ISpecification, PaymentMethods } from '@pindder/contracts';
 import { OrderStatus } from '@pindder/contracts';
 import { NewClient } from '../new-client/new-client';
 import { ClientSelection } from '../client-selection/client-selection';
@@ -44,7 +40,7 @@ addIcons({
 
 @Component({
   selector: 'app-new-order',
-  imports: [IonItemDivider,
+  imports: [IonAvatar, IonItemDivider,
     IonModal,
     IonNote, IonTextarea,
     IonItemOptions,
@@ -73,9 +69,8 @@ addIcons({
     PrimaryButton,
     IonSelect, IonSelectOption,
     OrderView,
-    IonItemGroup, 
-    IonItemDivider
-  ],
+    IonItemGroup,
+    IonItemDivider, IonText],
   templateUrl: './new-order.html',
   styleUrl: './new-order.css',
 })
@@ -93,9 +88,8 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
   private orderService = inject(OrderService);
   
   presentingElement!: HTMLElement | null;
-  selectedClient!: IClient | null;
   selectedStyleIndex!: number;
-  selectedStyle!: IOrderStyle;
+  selectedStyle!: IDesign;
 
   order: IOrder = {
     totalAmount: 0,
@@ -107,11 +101,11 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     deliveryMethod: DeliveryMethods.PICKUP,
     paid: false,
     styles: [],
-    client: this.client?._id ?? null
+    client: this.client?._id ?? null,
   };
   clients: IClient[] = [];
   designs: IDesign[] = [];
-  completeOrder!: IOrderItem;
+  completeOrder!: IOrder;
 
   isClientActionSheetOpen = signal<boolean>(false);
   isDesignActionSheetOpen = signal<boolean>(false);
@@ -164,52 +158,96 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     // console.log(this.client);
     // console.log(this.design);
     if(this.client) {
-      this.selectedClient = this.client;
+      this.order.clientRecord = this.client;
+      this.order.client = this.order.clientRecord._id!;
     } else if(this.design) {
-      // let selections: any[] = [];
-
-      // this.design.specifications.forEach((spec: ISpecification) => {
-      //   selections.push({...spec, colors: [], quantity: 0 });
-      // });
-
-      this.order.styles.push({
-        amount: this.design.amount ?? null,
-        description: this.design.description ?? null,
-        dueDate: '',
-        images: this.design.images,
-        type: this.design.type,
-        name:  this.design.name,
-        specifications: this.design.specifications,
-        selections: [],
-        colors: this.design.colors ?? [],
-        selectedColors: [],
-        catalogDisplay: false,
-        //design: data,
-        totalAmount: 0,
-        totalItems: 0,
-        quantity: 0
-      });
+      this.isNotDuplicate(this.design);
+      this.order.styles.push(this.design);
+      this.initStyle(this.design);
     }
     
     if(this.existingOrder) {
       console.log(this.existingOrder);
       this.order = this.existingOrder;
     }
-    console.log(this.client);
-    console.log(this.order);
 
-    if(this.order.styles.length > 0) {
-      this.order.styles.forEach((style: IOrderStyle) => {
-        style.selections.forEach((selection: ISpecification) => {
-          if(selection.quantity > 0) {
-            this.order.totalAmount = this.order.totalAmount + selection.amount;
-          } else {
-            this.order.totalAmount = 0;
-          }
-        });
+    // console.log(this.client);
+    // console.log(this.order);
+
+    // if(this.order.styles.length > 0) {
+    //   this.order.styles.forEach((style) => {
+    //     if(style.quantity && style.quantity > 0 && style.type === DesignTypes.BESPOKE) {
+    //       this.order.totalAmount = this.order.totalAmount + style.amount!;
+    //     } else {
+    //       style.selections = [];
+    //       style.selectedColors = [];
+    //       style.specifications.forEach((spec: ISpecification) => {
+    //         spec.quantity = 0;
+    //       });
+    //     }
+    //   });
+    // }
+    this.cdr.markForCheck();
+  }
+
+  isNotDuplicate(design: IDesign) {
+    if(this.order.styles.length === 0) {
+      return true;
+    }
+
+    const duplicate = this.order.styles.find(d => d._id === design._id);
+
+    if(duplicate) {
+      this.presentToast('The selected style has already been added to this order.', 'danger', 'bottom');
+      console.log(this.order);
+      
+      return false;
+    };
+
+    return true;
+  }
+
+  initStyle(design: IDesign) {
+    // find index of design in order styles 
+    const designIndex = this.order.styles.indexOf(design);
+    console.log(designIndex);
+
+    if(design.type === DesignTypes.BESPOKE) {
+      this.order.styles[designIndex].selectedColors = [];
+      this.order.styles[designIndex].quantity = 1;
+      // this.order.styles[designIndex].selectedColors = this.order.styles[designIndex].colors;
+      this.order.totalAmount = this.order.totalAmount + design.amount!;
+    } else {
+      design.selections = [];
+      design.selectedColors = [];
+      design.specifications.forEach((spec: ISpecification) => {
+        spec.quantity = 0;
       });
     }
-    this.cdr.markForCheck();
+
+    // if(this.order.styles.length > 0) {
+    //   this.order.styles.forEach((style) => {
+    //     if(style.type === DesignTypes.BESPOKE) {
+    //       style.quantity = 1;
+    //       this.order.totalAmount = this.order.totalAmount + style.amount!;
+    //     } else if(style.type === DesignTypes.READYMADE) {
+    //       style.selections = [];
+    //       style.selectedColors = [];
+    //       style.specifications.forEach((spec: ISpecification) => {
+    //         spec.quantity = 0;
+    //       });
+    //     }
+    //   });
+    // }
+    console.log(this.order);
+  }
+
+  async openClientActionSheet() {
+    this.isClientActionSheetOpen.set(true);
+  }
+
+  async openDesignActionSheet() {
+    this.isDesignActionSheetOpen.set(true);
   }
 
   async openNewClientModal() {
@@ -225,19 +263,11 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     //Listen for the selected client payload when dismissed
     const { data, role } = await modal.onWillDismiss();
     if (role === 'selected' && data) {
-      this.selectedClient = data;
-      this.order.client = this.selectedClient?._id ?? null;
+      this.order.clientRecord = data;
+      this.order.client = data._id ?? null;
       // console.log('Selected client for order:', this.selectedClient);
       this.cdr.markForCheck();
     }
-  }
-
-  async openClientActionSheet() {
-    this.isClientActionSheetOpen.set(true);
-  }
-
-  async openDesignActionSheet() {
-    this.isDesignActionSheetOpen.set(true);
   }
 
   async openSelectClientModal() {
@@ -250,8 +280,8 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     //Listen for the selected client payload when dismissed
     const { data } = await modal.onWillDismiss();
     if (data) {
-      this.selectedClient = data;
-      this.order.client = this.selectedClient?._id ?? null;
+      this.order.clientRecord = data;
+      this.order.client = data._id ?? null;
       // console.log('Selected client for order:', this.selectedClient);
     }
     this.cdr.markForCheck();
@@ -270,30 +300,23 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     //Listen for the created design payload when dismissed
     const { data } = await modal.onWillDismiss();
     if (data) {
-      // let selections: any[] = [];
+      this.order.styles.push(data);
+      this.initStyle(data);
 
-      // data.specifications.forEach((spec: ISpecification) => {
-      //   selections.push({...spec, colors: [], quantity: 0 });
-      // });
-
-      this.order.styles.push({
-        _id: data._id,
-        amount: data.amount,
-        description: data.description,
-        dueDate: '',
-        images: data.images,
-        type: data.type,
-        name:  data.name,
-        specifications: data.specifications,
-        selections: [],
-        colors: data.colors ?? [],
-        selectedColors: [],
-        catalogDisplay: data.catalogDisplay,
-        //design: data,
-        totalAmount: 0,
-        totalItems: 0,
-        quantity: 0
-      });
+      // if(this.order.styles.length > 0) {
+      //   this.order.styles.forEach((style) => {
+      //     if(style.quantity && style.quantity > 0 && style.type === DesignTypes.BESPOKE) {
+      //       style.quantity = 1;
+      //       this.order.totalAmount = this.order.totalAmount + style.amount!;
+      //     } else {
+      //       style.selections = [];
+      //       style.selectedColors = [];
+      //       style.specifications.forEach((spec: ISpecification) => {
+      //         spec.quantity = 0;
+      //       });
+      //     }
+      //   });
+      // }
     }
 
     this.cdr.markForCheck();
@@ -309,37 +332,29 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     //Listen for the selected design payload when dismissed
     const { data } = await modal.onWillDismiss();
     if (data) {
-      // let selections: any[] = [];
+      this.order.styles.push(data);
+      this.initStyle(data);
 
-      // data.specifications.forEach((spec: ISpecification) => {
-      //   selections.push({...spec, colors: [], quantity: 0 });
-      // });
-
-      this.order.styles.push({
-        _id: data._id,
-        amount: data.amount,
-        description: data.description,
-        dueDate: '',
-        images: data.images,
-        type: data.type,
-        name:  data.name,
-        specifications: data.specifications,
-        selections: [],
-        colors: data.colors ?? [],
-        selectedColors: [],
-        catalogDisplay: data.catalogDisplay,
-        //design: data,
-        totalAmount: 0,
-        totalItems: 0,
-        quantity: 0, 
-      });
+      // if(this.order.styles.length > 0) {
+      //   this.order.styles.forEach((style) => {
+      //     if(style.type === DesignTypes.BESPOKE) {
+      //       style.quantity = 1;
+      //       this.order.totalAmount = this.order.totalAmount + style.amount!;
+      //     } else {
+      //       style.selections = [];
+      //       style.selectedColors = [];
+      //       style.specifications.forEach((spec: ISpecification) => {
+      //         spec.quantity = 0;
+      //       });
+      //     }
+      //   });
+      // }
     }
 
     this.cdr.markForCheck();
   }
 
-  async viewDesignDetails(design: IOrderStyle) {
-    console.log(design);
+  async viewDesignDetails(design: IDesign) {
     const modal = await this.modalCtrl.create({
       component: DesignView,
       canDismiss: true,
@@ -386,7 +401,7 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
       paramKey = 'order'
     }
 
-    this.selectedClient = null;
+    this.order.clientRecord = undefined;
 
     this.router.navigate([], {
       relativeTo: this.ar,
@@ -398,34 +413,55 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
   }
 
   removeSelectedClient() {
-    this.selectedClient = null;
+    this.order.clientRecord = undefined;
   }
 
   removeSelectedDesign(index: number) {
-    this.order.styles.splice(index, 1);
+    this.order.styles?.splice(index, 1);
+    this.cdr.markForCheck();
+  }
+
+  increaseQuantity() {
+    if(!this.selectedStyle.quantity) {
+      return;
+    }
+
+    this.selectedStyle.quantity++;
+  }
+
+  decreaseQuantity() {
+    if(!this.selectedStyle.quantity) {
+      return;
+    }
+
+    this.selectedStyle.quantity--;
+  }
+
+  incrementQuantity(specification: ISpecification) {
+    this.selectedStyle.selections.push(specification);
+    specification.quantity++;
+    this.order.totalAmount += specification.amount;
+    console.log(this.order);
+    
     this.cdr.markForCheck();
   }
 
   decrementQuantity(specification: ISpecification) {
-    const index = this.selectedStyle.specifications.indexOf(specification);
-
-    if(this.selectedStyle.selections && this.selectedStyle.selections.length > 0) {
-      const selection = this.selectedStyle.selections.find((selection) => selection.size === this.selectedStyle.specifications[index].size);
-      if(selection && selection.quantity > 0) {
-        selection.inStock! += 1;
-        selection.quantity -= 1;
-        this.selectedStyle.selections[index] = selection;
-        this.selectedStyle.totalAmount -= selection.amount; 
-        this.order.totalAmount -= selection.amount;
-      }
-
+    if(specification.quantity === 0) {
+      return;
     }
-    //console.log(this.selectedStyle.selections);
+
+    this.selectedStyle.selections.pop();
+    specification.quantity--;
+    this.order.totalAmount -= specification.amount;
+    console.log(this.order);
+
     this.cdr.markForCheck();
   }
 
   incrementQuantityBespoke() {
-    if(this.selectedStyle.amount === null) {
+    if(this.selectedStyle.quantity == undefined || this.selectedStyle.amount === null) {
+      console.log(this.selectedStyle.quantity);
       return;
     }
 
@@ -434,46 +470,11 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
   }
 
   decrementQuantityBespoke() {
-    if(this.selectedStyle.amount === null) {
+    if(!this.selectedStyle.quantity || this.selectedStyle.amount === null) {
       return;
     }
-
-    if(this.selectedStyle.quantity > 0) {
-      this.selectedStyle.quantity--;
-      this.order.totalAmount -= this.selectedStyle.amount;
-    }
-  }
-
-  incrementQuantity(specification: ISpecification) {
-    const specIndex = this.selectedStyle.specifications.indexOf(specification);
-    if(this.selectedStyle.selections.length > 0) {
-      const selection = this.selectedStyle.selections.find((selection) => selection.size === this.selectedStyle.specifications[specIndex].size);
-      
-      if(selection) {
-        selection.inStock! -= 1;
-        selection.quantity += 1;
-        this.selectedStyle.selections[specIndex] = selection;
-        this.selectedStyle.totalAmount += selection.amount;
-        this.order.totalAmount += selection.amount;
-      } else {
-        this.selectedStyle.selections.push({ 
-          ...this.selectedStyle.specifications[specIndex], 
-          inStock: this.selectedStyle.specifications[specIndex].quantity - 1, 
-          quantity: 1 
-        });
-      }
-    }else {
-      this.selectedStyle.selections.push({ 
-        ...this.selectedStyle.specifications[specIndex], 
-        inStock: this.selectedStyle.specifications[specIndex].quantity - 1, 
-        quantity: 1 
-      });
-    }
-    //console.log(this.selectedStyle);
-
-    
-    //console.log(this.order);
-    this.cdr.markForCheck();
+    this.selectedStyle.quantity--;
+    this.order.totalAmount -= this.selectedStyle.amount;
   }
 
   async openMeasurementModal() {
@@ -482,7 +483,7 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
       canDismiss: true,
       handle: true,
       componentProps: {
-        client_id: this.selectedClient?._id
+        client_id: this.client
       }
     });
 
@@ -501,8 +502,6 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
       paramKey = 'order'
     }
 
-    this.selectedClient = null;
-
     this.router.navigate([], {
       relativeTo: this.ar,
       queryParams: {
@@ -514,24 +513,16 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     this.cdr.markForCheck();
   }
 
-  openModalSheet(index: number, style: IOrderStyle) {
+  openModalSheet(index: number, style: IDesign) {
+    console.log(style);
     this.selectedStyle = style;
     this.selectedStyleIndex = index;
-
-    if(this.selectedStyle.selections.length == 0) {
-      const selections: ISpecification[] = [];
-
-      this.selectedStyle.specifications.forEach((spec: ISpecification) => {
-        selections.push({...spec, colors: [], quantity: 0 });
-      });
-      this.selectedStyle.selections = selections;
-    }
     
     this.modalSheet.present();
   }
 
   closeModalSheet() {
-    if(this.selectedStyle.totalAmount == 0){
+    if(this.selectedStyle.amount == 0){
       this.selectedStyle.selections = [];
       this.cdr.markForCheck();
     }
@@ -539,46 +530,32 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
   }
 
   buildOrder() {
-    let totalAmount = 0; 
     let totalItems = 0
     
     for(const item of this.order.styles) {
-      item.totalAmount = 0;
-      item.totalItems = 0;
-
       if(item.amount === null) {
         return;
       }
 
       if(item.type === DesignTypes.BESPOKE) {
-        console.log(item);
-        if(item.quantity < 1) {
+        if(!item.quantity || item.quantity < 1) {
           this.presentToast(`Please click the ${item.name} style to specify quantity and color`, 'danger', 'bottom');
           return;
         }
-        item.totalItems = item.quantity;
-        item.totalAmount = item.amount * item.quantity;
-        totalAmount += (item.amount * item.quantity);
         totalItems += item.quantity;
       } else if(item.type === DesignTypes.READYMADE) {
         if(item.selections.length == 0) {
           this.presentToast(`Please click the ${item.name} style to specify quantity and colors`, 'danger', 'bottom');
           return;  
         }
-        for(const selection of item.selections) {
-          console.log(selection, item);
-          
-          item.totalItems += selection.quantity;
-          item.totalAmount += (selection.amount * selection.quantity);
-          totalAmount += (selection.amount * selection.quantity);
-          totalItems += selection.quantity;
+        for(const spec of item.specifications) {
+          totalItems += spec.quantity;
         }
       }
     }
 
-    // console.log(totalAmount, totalItems);
     this.order.totalItems = totalItems;
-    this.order.totalAmount = totalAmount;
+    console.log(this.order);
 
     if(!this.order.dueDate) {
       this.presentToast('Please select a due date for the order', 'danger', 'bottom');
@@ -607,11 +584,11 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
 
     this.completeOrder = {
       _id: this.order._id!,
-      client: this.selectedClient!,
+      client: this.order.client,
       orderId: '',
       styles: this.order.styles,
-      totalAmount: totalAmount,
-      totalItems: totalItems,
+      totalAmount: this.order.totalAmount,
+      totalItems: this.order.totalItems,
       paid: false,
       paymentMethod: this.order.paymentMethod,
       measurements: this.order.measurements,
@@ -622,6 +599,7 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
       updatedAt: new Date(),
       note: this.order.note,
     }
+    console.log(this.order, this.completeOrder);
     this.isPreview = !this.isPreview;
     
     this.cdr.markForCheck();
@@ -636,8 +614,9 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
 
     this.order.totalAmount = this.completeOrder.totalAmount;
     this.order.totalItems = this.completeOrder.totalItems;
+    
     this.orderService.createOrder(this.order).subscribe({
-      next: (res: IResponse<IOrderItem>) => {
+      next: (res: IResponse<IOrder>) => {
         this.presentToast(res.msg, 'primary', 'top');
         this.router.navigate(['app/orders']);
         this.modalCtrl.dismiss(res.data, 'order');
@@ -649,13 +628,8 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
     })
   }
 
-  isColorSelected(color: IColors, spec?: ISpecification): boolean {
-    if(spec) {
-      //return this.selectedStyle.selections[specIndex].colors.some((c) => c._id === color._id);
-      return this.selectedStyle.selections[this.selectedStyle.specifications.indexOf(spec)].colors.includes(color);
-    } else {
-      return this.selectedStyle.selectedColors.some((c) => c._id === color._id);
-    }
+  isColorSelected(color: IColors, specIndex?: number): boolean {
+    return this.selectedStyle.selectedColors.some((c) => c._id === color._id);
   }
 
   toggleColor(color: IColors, spec?: ISpecification): void {
@@ -672,16 +646,7 @@ export class NewOrder implements ViewWillEnter, OnDestroy{
       return;
     }
     
-    colorIndex = spec!.colors.findIndex((c: IColors) => c.name === color.name);
-
-    // console.log(this.selectedStyle.selections.indexOf(spec!));
-    // console.log(this.isColorSelected(color, spec));
-    if(this.isColorSelected(color, spec)) {
-      this.selectedStyle.selections[this.selectedStyle.specifications.indexOf(spec!)].colors.splice(colorIndex, 1);  
-    } else {
-      // this.selectedStyle.selections[specIndex!].colors.push(color);
-      this.selectedStyle.selections[this.selectedStyle.specifications.indexOf(spec!)].colors.push(color);
-    }
+    colorIndex = spec.colors.findIndex((c: IColors) => c.name === color.name);
   }
   
   // Ensures checkmark icon is readable on light vs dark colors

@@ -1,6 +1,7 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { IonIcon, IonButton } from '@ionic/angular';
+import { AccountTypes } from '@pindder/contracts';
 
 @Component({
   selector: 'app-header',
@@ -10,6 +11,7 @@ import { IonIcon, IonButton } from '@ionic/angular';
 })
 export class Header {
   readonly mobileMenuOpen = signal(false);
+  private router = inject(Router);
 
   toggleMobileMenu(): void {
     this.mobileMenuOpen.update((open) => !open);
@@ -17,5 +19,13 @@ export class Header {
 
   closeMobileMenu(): void {
     this.mobileMenuOpen.set(false);
+  }
+
+  gotoSignIn() {
+    this.router.navigate([`auth/login`], {
+      queryParams: {
+        type: AccountTypes.USER
+      }
+    });
   }
 }

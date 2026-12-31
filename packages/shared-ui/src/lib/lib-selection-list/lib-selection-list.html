@@ -1,0 +1,50 @@
+<ion-header>
+    <ion-toolbar>
+        @if(searchType === dataTypes.CLIENT){<ion-title class="mx-2">Select Client</ion-title>}
+        @else if(searchType === dataTypes.DESIGN){<ion-title class="mx-2">Select Style</ion-title>}
+        <ion-buttons slot="end">
+            <ion-button (click)="dismiss()">
+                <ion-icon name="close-outline" color="primary" size="large"></ion-icon>
+            </ion-button>
+        </ion-buttons>
+    </ion-toolbar>
+</ion-header>
+<ion-content color="light" class="ion-padding">
+    
+    <!-- Client Search Input (Note: [debounce]="0" delegates debouncing to RxJS pipeline) -->
+    <ion-searchbar 
+        placeholder="Search by name, email, phone..." 
+        [debounce]="200" 
+        (ionInput)="onSearchInput($event)"
+    ></ion-searchbar>
+
+    <!-- Loading Spinner State -->
+    @if (isLoading) {
+        <div class="flex justify-center p-4 ion-text-center">
+            <ion-spinner name="crescent" color="primary"></ion-spinner>
+        </div>
+    } @else {
+        <!-- Results List -->
+        @if (searchResults && searchResults.length > 0) {
+            @for (design of searchResults; track design._id) {
+            <ion-list [inset]="true">
+                <ion-item lines="none" class="py-2" button (click)="selectItem(design)">
+                    <div class="">
+                        <img alt="" src="{{ design.images[0] }}" class="w-16 h-16 object-cover rounded-lg mr-2" />
+                    </div>
+                    <ion-label>
+                        <h2>{{ design.name }}</h2>
+                        <p>{{ design.amount }}</p>
+                    </ion-label>
+                    <!-- <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon> -->
+                </ion-item>
+            </ion-list>
+            }
+        } @else {
+            <!-- Empty State -->
+            <div class="p-4">
+                <ion-label color="medium">No matching clients found.</ion-label>
+            </div>
+        }
+    }
+</ion-content>

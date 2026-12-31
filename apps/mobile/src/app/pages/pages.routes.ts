@@ -35,6 +35,10 @@ export const pagesRoutes: Route[] = [
         loadComponent: () => import('./design-view/design-view').then((m) => m.DesignView),
     },
     {
+        path: 'conversations',
+        loadComponent: () => import('./conversations/conversations').then((m) => m.Conversations),
+    },
+    {
         path: 'profile',
         loadComponent: () => import('./settings/settings').then((m) => m.Settings),
     },

@@ -30,3 +30,7 @@
     }
   }
 }
+
+ion-item {
+  border-radius: 20px;
+}

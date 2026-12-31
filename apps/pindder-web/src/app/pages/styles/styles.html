@@ -1,7 +1,7 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button default-href="#"></ion-back-button>
+      <ion-back-button default-href="app/styles"></ion-back-button>
     </ion-buttons>
     <ion-title>Styles</ion-title>
   </ion-toolbar>
@@ -36,10 +36,10 @@
       }
       
       <!-- styles grid-->
-      <ion-grid >
-        <ion-row class="p-0">
+      <ion-grid>
+        <ion-row>
         @for (design of designs; track design._id) {
-          <ion-col class="p-0" size-lg="4" size-md="4" size-xs="6">
+          <ion-col class="p-0" [sizeXs]="6" [sizeMd]="4" [sizeLg]="3">
             <lib-items-list 
             [design]="design" 
             [dataType]="dataTypes.DESIGN" 

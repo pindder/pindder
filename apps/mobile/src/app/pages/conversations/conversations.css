@@ -1,0 +1,5 @@
+ion-avatar, ion-thumbnail {
+    width: 46px;
+    height: 46px;
+    --border-radius: 24px;
+}

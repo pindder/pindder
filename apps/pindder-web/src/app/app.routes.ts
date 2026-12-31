@@ -10,5 +10,7 @@ export const appRoutes: Route[] = [
     { path: 'catalogs/:id/submit-style', loadComponent: () => import('./pages/upload-style/upload-style').then((m) => m.UploadStyle) },
     { path: 'auth', component: AuthLayout, canActivate: [appGuard], loadChildren: () => import('./auth/auth.routes').then(m => m.authRoutes) },
     { path: 'app', component: AppLayout, canActivate: [authGuard], loadChildren: () => import('./pages/pages.routes').then(m => m.pagesRoutes) },
+    { path: 'chat/:id', canActivate: [authGuard], loadComponent: () => import('./pages/chat/chat').then((m) => m.Chat) },
+    { path: 'explore', loadComponent: () => import('./pages/explore/explore').then((m) => m.Explore) },
     { path: '**', redirectTo: '' }
 ];

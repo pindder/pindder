@@ -4,7 +4,7 @@ import { UpdateOrderDto } from './dto/update-order.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Order } from './schemas/order.schema';
 import { Model, QueryFilter, Types } from 'mongoose';
-import { AccountTypes, DataTypes, DataTypesIcon, IOrderItem, IOrderStyle, IResponse, NotificationActions, OrderStatus, PaymentMethods } from '@pindder/contracts';
+import { AccountTypes, DataTypes, DataTypesIcon, IOrder, IResponse, NotificationActions, OrderStatus, PaymentMethods, QuoteStatus } from '@pindder/contracts';
 import { Client } from '../clients/schemas/client.schema';
 import { Tailor } from '../tailors/schemas/tailor.schema';
 import { generateCode } from '../shared/helpers';
@@ -12,6 +12,9 @@ import { Quote } from './schemas/quote.schema';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { NotificationService } from '../notifications/notification.service';
 import { User } from '../users/schemas/user.schema';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { UpdateQuoteDto } from './dto/update-quote.dto';
+import { AuthUserDto } from '../auth/dto/authUser.dto';
 
 @Injectable()
 export class OrderService {
@@ -24,21 +27,25 @@ export class OrderService {
     @InjectModel(User.name) private readonly userModel: Model<User>,
     @InjectModel(Order.name) private readonly orderModel: Model<Order>,
     private readonly notificationService: NotificationService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
-  async create(createOrderDto: CreateOrderDto, user: any) {
+  async create(createOrderDto: CreateOrderDto, user: AuthUserDto) {
     try {
       let client: User | Client | null = null;
 
       const newOrder = new this.orderModel(createOrderDto);
       
       if(user.acctType === AccountTypes.USER) {
-        client = await this.userModel.findById(user.sub ?? user._id).lean()
+        client = await this.userModel.findById(user.sub).lean()
+        newOrder.clientModel = 'User';
       } else {
         client = await this.clientModel.findById(createOrderDto.client).lean();
+        newOrder.clientModel = 'Client';
       }
+
       const tailor = await this.tailorModel
-      .findById(user.acctType === AccountTypes.TAILOR ? user.sub : createOrderDto.tailor)
+      .findById(createOrderDto.tailor)
       .lean();
 
       if(!tailor || !client) {
@@ -49,18 +56,15 @@ export class OrderService {
       newOrder.tailorRecord = tailor;
       newOrder.client = client._id;
       newOrder.clientRecord = client;
-      newOrder.clientModel = user.acctType === AccountTypes.TAILOR ? 'Client' : 'User'
-
-      const styles: any[] = [];
-
-      createOrderDto.styles.forEach((style: IOrderStyle) => {
-        styles.push(style)
-      });
-      
-      newOrder.styles = styles;
+      newOrder.styles = createOrderDto.styles;
       newOrder.orderId = `ORD-${generateCode(12)}`;
       newOrder.paymentMethod = PaymentMethods.ONLINE;
       await newOrder.save();
+
+      if(createOrderDto.quote) {
+        createOrderDto.quote.order = newOrder._id.toString();
+        await this.createQuote(client, createOrderDto.styles[0], createOrderDto.quote);
+      }
 
       await this.notificationService.create({
         initiator: user.acctType === AccountTypes.TAILOR ? newOrder.tailor._id : newOrder.client._id,
@@ -88,15 +92,22 @@ export class OrderService {
     }
   }
 
-  async createQuote(order_id: string, createQuoteDto: CreateQuoteDto) {
+  async createQuote(client: any, design: any, createQuoteDto: CreateQuoteDto) {
     try {
       const quote = new this.quoteModel(createQuoteDto);
-      
+
+      quote.order = new Types.ObjectId(createQuoteDto.order);
+      quote.tailor = new Types.ObjectId(createQuoteDto.tailor);
+      quote.client = new Types.ObjectId(createQuoteDto.client);
+      quote.design = new Types.ObjectId(createQuoteDto.design);
+
       await quote.save();
 
-      // const order = await this.orderModel.findByIdAndUpdate(order_id, {
-      //   $push: { quotes: quote._id }
-      // }, { upsert: true, returnDocument: 'after' });
+      this.eventEmitter.emit('quote.created.sendmail', {
+        recipient: client.email,
+        title: 'Pindder: Quoted Style',
+        design: design
+       });
 
       const res: IResponse<any> = {
         statusCode: 200,
@@ -111,9 +122,36 @@ export class OrderService {
     }
   }
 
+  async updateQuote(quote_id: string, updateQuoteDto: UpdateQuoteDto) {
+    try {
+      const updatedQuote = await this.quoteModel
+      .findByIdAndUpdate(
+        quote_id, 
+        updateQuoteDto,
+        { upsert: true, returnDocument: 'after' }
+      );
+
+      const res: IResponse<any> = {
+        statusCode: 200,
+        msg: '',
+        data: updatedQuote
+      };
+      
+      return res;
+    } catch(error: any) {
+      this.logger.error(error);
+      throw new InternalServerErrorException(error);
+    }
+  }
+
   async findOrderQuotes(order_id: string) {
     try {
-      const quotes = await this.quoteModel.find({ order: order_id }).exec();
+      const quotes = await this.quoteModel
+      .find({ 
+        order: order_id,  
+        status: { $ne: QuoteStatus.REJECT },
+      })
+      .exec();
 
       if (!quotes || quotes.length === 0) {
         const res: IResponse<any> = {
@@ -133,12 +171,12 @@ export class OrderService {
 
       return res;
     } catch(error: any) {
-      console.log(error);
+      this.logger.log(error);
       throw new InternalServerErrorException(`${error}`);
     }
   }
 
-  async findAll(user: any, status?: string, page = 1, size = 25) {
+  async findAll(user: AuthUserDto, status?: string, client?: string, page = 1, size = 25) {
     try {
       const filter: QueryFilter<Order> = {};
 
@@ -147,8 +185,8 @@ export class OrderService {
         filter.$or = [
           { tailor: user.sub },
           { tailor: new Types.ObjectId(user.sub) },
-          { client: user.sub },
-          { client: new Types.ObjectId(user.sub) },
+          { client: client ?? user.sub },
+          { client: client ?? new Types.ObjectId(user.sub) },
         ];
       }
 
@@ -183,6 +221,7 @@ export class OrderService {
 
       return res;
     } catch(error: any) {
+      this.logger.error(error);
       throw new InternalServerErrorException(`${error}`);
     }
   }
@@ -287,7 +326,7 @@ export class OrderService {
       .populate('tailor')
       .exec();
 
-      const res: IResponse<IOrderItem | any> = {
+      const res: IResponse<IOrder | any> = {
         statusCode:  200,
         msg: 'Order Item',
         data: order

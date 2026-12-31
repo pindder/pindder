@@ -1,10 +1,10 @@
 import { HttpService } from '@nestjs/axios';
-import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RawAxiosHeaders } from 'axios';
 import { catchError, firstValueFrom, throwError } from 'rxjs';
 import forge from 'node-forge';
-import { AccountTypes, IResponse, PaymentStatus } from '@pindder/contracts';
+import { AccountTypes, PaymentStatus } from '@pindder/contracts';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../users/schemas/user.schema';
 import { Client } from '../clients/schemas/client.schema';
@@ -18,7 +18,6 @@ import { AxiosError } from 'axios';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Transaction } from './schemas/transaction';
 import { generateCode } from '../shared/helpers';
-import { Types } from 'mongoose';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 // import axios from 'axios';
 
@@ -206,51 +205,6 @@ export class FlutterwaveService {
         } catch(error: any) {
             this.logger.error(error);
             return error;
-        }
-    }
-
-    async getTransactions(acct_id: string, page = 1, limit = 20, last_id?: string) {
-        try {
-            const filter: Record<string, unknown> = {};
-
-            filter.$or = [
-                { tailor: acct_id },
-                { client: acct_id }
-            ];
-            if(last_id) {
-                filter._id = { lt: new Types.ObjectId(last_id)}
-            }
-
-            const [ totalTransactions, transactions ] = await Promise.all([
-                this.transactionModel.countDocuments(filter),
-                this.transactionModel
-                .find(filter)
-                .populate('tailor')
-                .populate('client')
-                .populate('service')
-                .limit(limit)
-                .sort({ createdAt: -1 })
-                .exec()
-            ]);
-
-            const res: IResponse<Transaction[]> = {
-                statusCode: 200,
-                msg: 'List of transactions',
-                data: transactions,
-                meta: {
-                    limit: limit,
-                    page: page,
-                    total: totalTransactions,
-                    hasNextPage: totalTransactions > limit ? true : false,
-                    hasPreviousPage: page > 1 ? true : false,
-                    totalPages: totalTransactions > limit ? Math.ceil(totalTransactions / limit) : 1
-                }
-            };
-
-            return res;
-        } catch(error: any) {
-            this.logger.error('error');
-            throw new InternalServerErrorException(error);
         }
     }
 

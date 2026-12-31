@@ -43,8 +43,8 @@ export class DesignService {
     return this.http.get<IResponse<any>>(`${environment.apiUrl}/designs`, { params });
   }
 
-  fetchDesign(design_id: string): Observable<any> {
-    return this.http.get<any>(`${environment.apiUrl}/designs/${design_id}`);
+  fetchDesign(design_id: string): Observable<IResponse<IDesign>> {
+    return this.http.get<IResponse<IDesign>>(`${environment.apiUrl}/designs/${design_id}`);
   }
 
   searchDesign(query: string): Observable<any> {

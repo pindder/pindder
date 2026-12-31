@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header [translucent]="true">
     <ion-toolbar>
         <ion-title>Measurements</ion-title>
         <!-- <ion-buttons slot="end">
@@ -11,7 +11,7 @@
 <ion-content color="light">
   <div class="container">
   @if(measurementList.length > 0){
-    <div class="px-3 py-2">
+    <div class="px-2 py-1">
       <ion-button 
       (click)="openMeasurementModal()"
       expand="block"
@@ -23,12 +23,9 @@
     </div>  
 
     <ion-list inset="true">
-    <!-- <ion-list-header>
-      <ion-label>Measurement List</ion-label>
-    </ion-list-header> -->
     @for(measure of measurementList; track $index;){
     <ion-item-sliding>
-      <ion-item lines="full" [button]="true" (click)="editMeasurement(measure)">
+      <ion-item lines="full" button class="py-2" (click)="editMeasurement(measure)">
           <ion-label>
               <h2>{{ measure.name }}</h2>
               <p>{{ measure.description }}</p>

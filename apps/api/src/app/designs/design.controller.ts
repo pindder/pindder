@@ -14,6 +14,7 @@ import { DesignService } from './design.service';
 import { CreateDesignDto } from './dto/create-design.dto';
 import { UpdateDesignDto } from './dto/update-design.dto';
 import { AuthGuard } from '../auth/auth.guard';
+import { AuthUserDto } from '../auth/dto/authUser.dto';
 
 @Controller('designs')
 export class DesignController {
@@ -41,9 +42,18 @@ export class DesignController {
     @Query('page') page: number,
     @Query('limit') limit: number,
     @Query('last_id') last_id: string,
-    @Req() req: any
+    @Req() req: { user: AuthUserDto }
   ) {
-    return await this.designService.findAll(req.user.sub, page, limit, last_id);
+    return await this.designService.findAll(page, limit, last_id, req.user);
+  }
+
+  @Get('explore')
+  async exploreDesigns(
+    @Query('page') page: number,
+    @Query('limit') limit: number,
+    @Query('last_id') last_id: string,
+  ) {
+    return await this.designService.findAll(page, limit, last_id);
   }
 
   @Get('catalogs/:id')
@@ -51,13 +61,13 @@ export class DesignController {
     return this.designService.findCatalogs(id);
   }
 
-  @UseGuards(AuthGuard)
+  // @UseGuards(AuthGuard)
   @Get('search')
   search(@Query('q') query: string, @Req() req: any) {
-    return this.designService.search(query, req.user.sub);
+    return this.designService.search(query, req.user);
   }
 
-  @UseGuards(AuthGuard)
+  // @UseGuards(AuthGuard)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.designService.findOne(id);

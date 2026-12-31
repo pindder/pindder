@@ -1,8 +1,8 @@
 @if(dataType === dataTypes.CLIENT && client){
     <div class="p-3 flex items-center justify-between border border-gray-300 border-l-[#F1641D] border-l-5 rounded-xl my-2 cursor-pointer">
-        <div (click)="viewClient()" class="flex flex-col gap-1">
-            <span class="text-md font-semibold">{{ client.firstname + " " + client.lastname }}</span>
-            <span class="text-sm text-secondary">{{ client.countryCode + ' ' + client.tel }}</span>
+        <div class="cursor-pointer flex flex-col gap-1">
+            <ion-text (click)="viewClient()" color="dark" class="text-md font-semibold">{{ client.firstname + " " + client.lastname }}</ion-text>
+            <ion-text (click)="viewClient()" class="text-sm text-gray-500">{{ client.countryCode + ' ' + client.tel }}</ion-text>
         </div>
         <div class="flex gap-3 items-center">
             <p class="text-secondary text-xs">{{ client.createdAt | date }}</p>
@@ -11,39 +11,45 @@
     </div>
 } 
 @else if(dataType === dataTypes.ORDER) {
-    <div (click)="action.emit(order._id)" class="p-3 pb-3 mb-2 flex flex-col border border-gray-300 border-l-[#F1641D] border-l-5 rounded-xl cursor-pointer">
-        <div class="flex justify-between items-center">
-            <p class="text-md font-bold">{{ order.orderId }}</p>
-            <div class="">
-                @for(status of orderStatuses; track status){
-                    @if(status === order.status){
-                        <ion-badge class="p-1"
-                            [color]="getOrderColor(order.status)"
-                        >{{ order.status }}</ion-badge>    
+    <ion-card class="shadow-lg" (click)="action.emit(order._id)">
+        <div class="p-3 pb-3 mb-2 flex flex-col cursor-pointer">
+            <div class="flex justify-between items-center">
+                <p class="text-md font-bold">{{ order.orderId }}</p>
+                <div class="">
+                    @for(status of orderStatuses; track status){
+                        @if(status === order.status){
+                            <ion-badge class="p-1"
+                                [color]="getOrderColor(order.status)"
+                            >{{ order.status }}</ion-badge>    
+                        }
                     }
-                }
+                </div>
             </div>
-        </div>
-        <div class="flex flex-col gap-2">
-            <span class="text-md font-semibold">{{ order.client?.firstname + ' ' + order.client?.lastname }}</span>
-            <div class="flex justify-between">
-                <span class="text-sm text-secondary">{{ order.totalItems }} Items</span>
-                <span class="text-sm text-secondary">
-                    <ion-icon slot="icon-only" name="calendar-outline"></ion-icon> 
-                    Due: {{ order.dueDate | date }}
-                </span>
+            <div class="flex flex-col gap-2">
+                <span class="text-md font-semibold">{{ order.clientRecord?.firstname + ' ' + order.clientRecord?.lastname }}</span>
+                <div class="flex justify-between">
+                    <span class="text-sm text-secondary">{{ order.totalItems }} Items</span>
+                    <span class="text-sm text-secondary">
+                        <ion-icon slot="icon-only" name="calendar-outline"></ion-icon> 
+                        Due: {{ order.dueDate | date }}
+                    </span>
+                </div>
             </div>
+            
         </div>
-        
-    </div>
+    </ion-card>
 }
 @else if(dataType === dataTypes.DESIGN) {
-    <div class="flex flex-col gap-2 p-2">
-        <div class="">
+    <div class="flex flex-col gap-2 px-1 py-2">
+        <div class="relative w-full h-44 md:h-64 rounded-2xl shadow-sm">
             @if(design.images.length > 0){
-                <img alt="style-img" [src]="design.images[0]" (click)="editDesign()" class="w-full object-cover h-32 md:h-64 rounded-2xl cursor-pointer"/>
+                <ion-avatar (click)="editDesign()" class="w-full cursor-pointer">
+                    <img alt="style-img" [src]="design.images[0]" class="h-44 md:h-64 object-cover"/>
+                </ion-avatar>
             }@else {
-                <img alt="style-img" src="https://ionicframework.com/docs/img/demos/card-media.png" (click)="editDesign()" class="cursor-pointer rounded-2xl"/>
+                <ion-avatar (click)="editDesign()" class="w-full h-32 md:h-64 rounded-2xl cursor-pointer">
+                    <img alt="style-img" class="" src="https://ionicframework.com/docs/img/demos/card-media.png" />
+                </ion-avatar>
             }
         </div>
         <div class="flex justify-between">
@@ -63,22 +69,77 @@
     </div>
 }
 @else if(dataType === dataTypes.BRAND) {
-<ion-item-sliding>
-    <ion-item class="flex my-2 items-center gap-2" button detail (click)="action.emit()" lines="full">
-        <ion-avatar>
-            <img alt="style-img" [src]="brand.logo"/>
-        </ion-avatar>
-        <ion-label class="ml-2">
-          <h2 class="text-primary">{{ brand.name }}</h2>
-          <p>{{ brand.country }}</p>
-        </ion-label>
-    </ion-item>
+    <ion-item-sliding>
+        <ion-item class="flex my-2 items-center gap-2" button detail (click)="action.emit()" lines="full">
+            <ion-avatar>
+                <img alt="style-img" [src]="brand.logo"/>
+            </ion-avatar>
+            <ion-label class="ml-2">
+            <h2 class="text-primary">{{ brand.name }}</h2>
+            <p>{{ brand.country }}</p>
+            </ion-label>
+        </ion-item>
 
-    @if(brand.website){
-    <ion-item-options side="end">
-        <ion-item-option>
-            <ion-icon color="light" size="medium" name="globe-outline" slot="end"></ion-icon>
-        </ion-item-option>
-    </ion-item-options>}
-</ion-item-sliding>
+        @if(brand.website){
+        <ion-item-options side="end">
+            <ion-item-option>
+                <ion-icon color="light" size="medium" name="globe-outline" slot="end"></ion-icon>
+            </ion-item-option>
+        </ion-item-options>}
+    </ion-item-sliding>
+}
+@else if(dataType === dataTypes.CUSTOM) {
+    <div class="p-1">
+        <div class="relative w-full h-44 md:h-64 rounded-2xl overflow-hidden bg-slate-900 shadow-sm">
+            <!-- Swipeable image track -->
+            <div
+            #slider
+            (scroll)="onSlideScroll(slider)"
+            (click)="exploreDesign.emit(design._id)"
+            class="flex w-full h-full overflow-x-auto snap-x snap-mandatory scroll-smooth"
+            >
+            @if (design.images.length) {
+                @for (img of design.images; track img) {
+                    <img
+                        [src]="img"
+                        [alt]="design.name"
+                        class="w-full h-44 md:h-64 object-cover shrink-0 snap-center cursor-pointer"
+                    />
+                }
+            } @else {
+                <img
+                src="https://ionicframework.com/docs/img/demos/card-media.png"
+                alt="style-img"
+                class="w-full h-full shrink-0 snap-center object-cover cursor-pointer"
+                />
+            }
+            </div>
+
+            <!-- Bottom gradient overlay with style details -->
+            <div
+            class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-8 flex items-end justify-between gap-2">
+                <div class="min-w-0 text-white">
+                    <ion-text class="text-sm md:text-base font-semibold truncate">
+                    {{ design.name }}
+                    </ion-text>
+                    <ion-text class="text-xs md:text-sm block text-white/85">
+                    {{ design.amount !== null ? (design.amount | number) : 0 }}
+                    </ion-text>
+                </div>
+
+                <!-- Slide indicators -->
+                @if (design.images.length > 1) {
+                    <div class="flex items-center gap-1 shrink-0 pb-0.5">
+                    @for (img of design.images; track img; let i = $index) {
+                        <span
+                        class="h-1.5 rounded-full transition-all"
+                        [class]="activeSlide === i ? 'w-4 bg-white' : 'w-1.5 bg-white/50'"
+                        ></span>
+                    }
+                    </div>
+                }
+            </div>
+        </div>
+        <ion-icon (click)="launchOptionsModal.emit(design._id)" size="small" name="ellipsis-horizontal" slot="icon-only"></ion-icon>
+    </div>
 }

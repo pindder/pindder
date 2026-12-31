@@ -71,7 +71,7 @@ export class SubscriptionService {
       })
       .populate('tailor', 'firstname lastname fullname email referralCode status username')
       .populate('brand')
-      .select('plan')
+      .select('-plan')
       .lean()
       .exec();
 

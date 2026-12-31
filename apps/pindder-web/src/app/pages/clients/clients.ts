@@ -4,13 +4,13 @@ import { IonTitle, IonHeader, IonToolbar, IonButtons, IonBackButton, IonList, Io
   IonInfiniteScrollContent,
   InfiniteScrollCustomEvent
 } from "@ionic/angular";
-import { DataTypes, IClient, IResponse } from '@pindder/contracts';
+import { countries, DataTypes, IClient, IResponse } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, Observable, of, shareReplay, Subject, tap } from 'rxjs';
 import { AppService } from '../../services/app.service';
 import { AsyncPipe } from '@angular/common';
-import { EmptyState, AppButton, ItemList } from '@pindder/shared-ui';
+import { EmptyState, AppButton, ItemList, NewClient } from '@pindder/shared-ui';
 
 @Component({
   selector: 'app-clients',
@@ -41,7 +41,8 @@ export class Clients implements OnInit{
   private modalCtrl = inject(ModalController);
   private searchSubject = new Subject<string>();
 
-  //clients: IClient[] =  [];
+  countries = countries;
+  newClient!: IClient;
   dataTypes = DataTypes;
   clients$!: Observable<IClient[]>;
   isLoading = false;
@@ -100,9 +101,8 @@ export class Clients implements OnInit{
         console.error('Fetch Orders Error:', error);
         return of([]); // Return empty array on error to keep stream alive
       }),
-      tap((clients) => {
+      tap(() => {
         this.isLoading = false;
-        console.log(clients);
       })
     );
     this.cdr.markForCheck();
@@ -116,10 +116,22 @@ export class Clients implements OnInit{
     this.cdr.markForCheck(); // Trigger change detection for OnPush
   }
 
+  async initClient() {
+    return this.newClient = {
+      firstname: '',
+      lastname: '',
+      email: '',
+      countryCode: countries[38].code,
+      tel: '',
+      gender: ''
+    }
+  }
+
   async openNewClientModal() {
     const modal = await this.modalCtrl.create({
-      component: Clients, // Standalone modal component for searching clients
+      component: NewClient, // Standalone modal component for searching clients
       componentProps: {
+        client: await this.initClient(),
         origin: DataTypes.CLIENT
       }
     });

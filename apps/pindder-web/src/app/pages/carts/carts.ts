@@ -1,6 +1,9 @@
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, Output } from '@angular/core';
-import { IonButton, IonRow, IonCol, IonCard, IonGrid, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonIcon, AlertController } from "@ionic/angular";
-import { IDesign, IOrderStyle } from '@pindder/contracts';
+import { 
+  IonButton, IonRow, IonCol, IonCard, IonGrid, IonCardHeader, IonCardTitle, 
+  IonCardSubtitle, IonCardContent, IonIcon, AlertController 
+} from "@ionic/angular";
+import { IDesign } from '@pindder/contracts';
 import { EmptyState, AppButton } from '@pindder/shared-ui';
 
 @Component({
@@ -11,7 +14,7 @@ import { EmptyState, AppButton } from '@pindder/shared-ui';
 })
 export class Carts {
   @Input() hasBrand = false;
-  @Input() cartItems!: IOrderStyle[];
+  @Input() cartItems!: IDesign[];
   @Output() clearCart = new EventEmitter();
   @Output() removeItem = new EventEmitter<string>();
   @Output() hideCart = new EventEmitter();
@@ -25,7 +28,11 @@ export class Carts {
     return;
   }
 
-  async presentRemoveCartItemConfirmationAlert(design: IOrderStyle) {
+  async presentRemoveCartItemConfirmationAlert(design: IDesign) {
+    if(!design._id) {
+      return;
+    }
+
     const alert = await this.alertCtrl.create({
       header: `Confirm Action`,
       message: `Are you sure you want to remove ${design.name} from your cart?`,
@@ -38,7 +45,7 @@ export class Carts {
           text: 'Proceed',
           role: 'confirm',
           handler: () => {
-            this.removeItem.emit(design._id!);
+            this.removeItem.emit(design._id);
             this.cdr.markForCheck();
           }
         }

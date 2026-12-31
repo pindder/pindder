@@ -14,15 +14,30 @@ import { ViewClient } from './view-client/view-client';
 import { EditProfile } from './edit-profile/edit-profile';
 import { Premium } from './premium/premium';
 import { Brand } from './brand/brand';
+import { Chats } from './chats/chats';
+import { Explore } from './explore/explore';
+import { inject } from '@angular/core';
+import { TokenService } from '../services/token.service';
+import { AccountTypes } from '@pindder/contracts';
+import { accountGuard } from '../core/account-guard';
 
 export const pagesRoutes: Routes = [
-    { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    {   path: '',
+        redirectTo: async () => {
+            const role = await inject(TokenService).getPreferenceValue('accountType');
+
+            return role === AccountTypes.TAILOR ? '/app/dashboard' : '/app/explore';
+        },
+        pathMatch: 'full' 
+    },
     { path: 'dashboard', component: Dashboard },
+    { path: 'explore', canActivate: [accountGuard], component: Explore },
     { path: 'measurements', component: Measurements },
     { path: 'orders', component: Orders },
     { path: 'orders/:id', component: ViewOrder },
     { path: 'clients', component: Clients },
     { path: 'clients/:id', component: ViewClient },
+    { path: 'chats', component: Chats },
     { path: 'brands', component: Brands },
     { path: 'brands/:id', component: ViewBrand },
     { path: 'styles', component: Styles },

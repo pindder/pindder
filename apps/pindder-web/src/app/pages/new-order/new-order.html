@@ -1,11 +1,9 @@
-@if(account && isTailor){
 <lib-create-order
 [order]="order"
-></lib-create-order>}
-@else if(account && !isTailor){
-<lib-create-order
-[order]="order"
-[client]="account"
-></lib-create-order> 
-}
+[client]="client"
+(launchExistingDesignModal)="openSelectionListModal($event)"
+(launchExistingClientModal)="openSelectionListModal($event)"
+(launchNewClientModal)="openNewClientModal()"
+(launchNewDesignModal)="openNewDesignModal()"
+></lib-create-order>
 

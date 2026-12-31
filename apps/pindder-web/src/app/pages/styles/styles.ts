@@ -13,6 +13,7 @@ import { AsyncPipe } from '@angular/common';
 import { AppButton, EmptyState, ItemList } from '@pindder/shared-ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NewStyle } from '../new-style/new-style';
+// import { ViewStyle } from '../view-style/view-style';
 
 @Component({
   selector: 'app-styles',
@@ -73,7 +74,23 @@ export class Styles implements ViewWillEnter, OnInit{
     );
   }
 
-  gotoStyle(style_id: string) {
+  async gotoStyle(style_id: string) {
+    // const design = await firstValueFrom(
+    //   this.designs$.pipe(
+    //     take(1),
+    //     map((designs) => designs.find((d) => d._id === style_id))
+    //   )
+    // );
+    
+    // const modal = await this.modalCtrl.create({
+    //   component: ViewStyle,
+    //   componentProps: {
+    //     dataType: this.dataTypes.DESIGN,
+    //     design: design
+    //   }
+    // });
+
+    // await modal.present();
     this.router.navigate(['app/styles/', style_id]);
   }
 

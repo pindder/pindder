@@ -1,15 +1,16 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
-import { IonBackButton, IonButtons, IonContent, IonHeader, IonList, IonTitle, IonToolbar, ViewWillEnter } from '@ionic/angular';
+import { IonContent, IonHeader, IonList, IonTitle, IonToolbar, ViewWillEnter, IonSearchbar, InfiniteScrollCustomEvent } from '@ionic/angular';
 import { DataTypes, IBrand, IProfile, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TokenService } from '../../services/token.service';
 import { ItemList } from '@pindder/shared-ui';
 import { Router } from '@angular/router';
 import { BrandService } from '../../services/brand.service';
+import { Subject } from 'rxjs';
 
 @Component({
   selector: 'app-brands',
-  imports: [ItemList, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonList],
+  imports: [IonSearchbar, ItemList, IonHeader, IonToolbar, IonTitle, IonContent, IonList],
   templateUrl: './brands.html',
   styleUrl: './brands.css',
 })
@@ -22,6 +23,7 @@ export class Brands implements OnInit, ViewWillEnter{
   account!: IProfile;
   brands: IBrand[] = [];
   dataTypes = DataTypes;
+  searchSubject = new Subject<string>();
 
   ionViewWillEnter(): void {
     return;
@@ -54,5 +56,17 @@ export class Brands implements OnInit, ViewWillEnter{
 
   viewBrand(id: string) {
     this.router.navigate(['app/brands/' + id]);
+  }
+
+  onSearchInput(event: any) {
+    const value = event.target.value || '';
+    this.searchSubject.next(value);
+  }
+
+  onIonInfinite(event: InfiniteScrollCustomEvent) {
+    this.fetchBrands();
+    setTimeout(() => {
+      event.target.complete();
+    }, 500);
   }
 }
