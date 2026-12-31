@@ -5,7 +5,7 @@ import { User } from '../users/schemas/user.schema';
 import { ConfigService } from '@nestjs/config';
 import { StripeAccount } from '../payments/schemas/stripe-account';
 import { AccountTypes } from '@pindder/contracts';
-import { Design } from '../designs/schemas/design.schema';
+import { DesignDocument } from '../designs/schemas/design.schema';
 import { OnEvent } from '@nestjs/event-emitter';
 import Stripe from 'stripe';
 
@@ -170,7 +170,7 @@ export class EmailService {
         return data;
     }
 
-    async sendPersonalizedBatchMail(recipients: any, title: string, design: Design) {
+    async sendPersonalizedBatchMail(recipients: any, title: string, design: DesignDocument) {
         const emails = recipients.map((recipient: any) => {
             return {
                 from: this.sender_email,
@@ -261,6 +261,32 @@ export class EmailService {
             return error;
         }
 
+        return;
+    }
+
+    @OnEvent('quote.created.sendmail')
+    async handleQuotationMailNotification(recipient: any, title: string, design: DesignDocument) {
+        const { data, error } = await this.resend.emails.send({
+            from: this.sender_email,
+            to: recipient,
+            subject: title,
+            html: `
+            <p>Hi ${recipient.firstname},</p>
+            <p>Your style ${design.name} has been quoted by the designer and you can find the quotation through the link.</p>
+            <a href="https://pindder-web.onrender.com/designs/${design._id}/quotes">Click here to view quote.</a>
+            
+            <p>We're delighted to have you here on Pindder.</p>
+            <p>Warm regards,</p>
+            <p><strong>The Pindder Team</strong></p>
+            `,
+        });
+
+        if (error) {
+            this.logger.error('Resend error:', error)
+            return error;
+        }
+
+        this.logger.log(data);
         return;
     }
 }

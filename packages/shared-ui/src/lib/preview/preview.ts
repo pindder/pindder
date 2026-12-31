@@ -1,10 +1,10 @@
 import { Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
-import { IonList, IonItem, IonIcon, IonItemSliding, IonAvatar, IonLabel, 
-  IonItemOptions, ViewWillEnter, IonHeader, IonListHeader, IonTitle, 
+import { IonList, IonItem, IonIcon, IonItemSliding, IonLabel, 
+  IonItemOptions, ViewWillEnter, IonHeader, IonTitle, 
   IonToolbar, IonContent, IonItemOption, ModalController, IonNote, 
   ToastController, IonModal, IonItemGroup, IonItemDivider, AlertController, IonSelect, 
   IonSelectOption, IonText, IonSpinner } from "@ionic/angular";
-import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IPayment, OrderStatus, PaymentMethods } from '@pindder/contracts';
+import { AccountTypes, DataTypes, DesignTypes, IDesign, IOrder, IProfile, IQuote, OrderStatus, PaymentMethods } from '@pindder/contracts';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Share } from '@capacitor/share';
@@ -13,8 +13,8 @@ import { AppButton } from '../app-button/app-button';
 @Component({
   selector: 'lib-preview',
   imports: [IonSpinner, IonText, 
-    IonHeader, IonItemOptions, IonLabel, IonAvatar, IonItemSliding,
-    IonIcon, IonItem, IonList, IonListHeader,
+    IonHeader, IonItemOptions, IonLabel, IonItemSliding,
+    IonIcon, IonItem, IonList,
     IonTitle, IonToolbar, IonContent, IonItemOption,
     IonToolbar, IonContent, IonItemOption, DatePipe,
     IonNote, IonModal, IonNote,
@@ -27,12 +27,15 @@ import { AppButton } from '../app-button/app-button';
 })
 export class Preview implements ViewWillEnter, OnInit{
     @Input() client_id!: string;
-    @Input() order!: IOrderItem | any;
+    @Input() order!: IOrder | any;
     @Input() isPreview = false;
     @Input() isGeneratingPaymentLink = false;
+    @Input() profile!:IProfile;
     
     @Output() cancelOrder = new EventEmitter();
     @Output() launchMeasurementModal = new EventEmitter();
+    @Output() launchDesignDetailModal = new EventEmitter<IDesign>();
+    @Output() viewQuote = new EventEmitter<IQuote>();
     @Output() updateStatus = new EventEmitter<string>();
     @Output() makePayment = new EventEmitter();
     @Output() copyPaymentLink = new EventEmitter();
@@ -50,12 +53,12 @@ export class Preview implements ViewWillEnter, OnInit{
     orderStatus = Object.keys(OrderStatus);
     isModalOpen = false;
 
-    payment!: IPayment[];
     selectedStyleIndex!: number;
-    selectedStyle!: IOrderStyle;
+    selectedStyle!: IDesign;
 
     designTypes = DesignTypes;
     paymentMethod = PaymentMethods;
+    accountTypes = AccountTypes;
 
     isSharingSupported = signal<boolean>(false);
 
@@ -78,8 +81,13 @@ export class Preview implements ViewWillEnter, OnInit{
         this.modalCtrl.dismiss(null, 'cancel');
     }
 
-    viewDesignDetails(design?: IDesign) {
-        return;
+    viewDesignDetail(design: IDesign) {
+        this.selectedStyle = design;
+        this.isModalOpen = !this.isModalOpen;
+    }
+
+    async viewStyleDetail(style: IDesign) {
+        this.launchDesignDetailModal.emit(style);
     }
 
     async presentDeleteAlert() {
@@ -122,12 +130,6 @@ export class Preview implements ViewWillEnter, OnInit{
         });
 
         await toast.present();
-    }
-
-    async viewStyleDetail(style: IOrderStyle) {
-        this.selectedStyle = style;
-        //console.log(this.selectedStyle);
-        this.isModalOpen = true;
     }
     
     // Ensures checkmark icon is readable on light vs dark colors

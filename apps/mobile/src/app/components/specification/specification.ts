@@ -1,6 +1,6 @@
-import { Component, inject, Input, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, Input, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonTitle, IonInput, IonToolbar, ModalController, IonModal, IonSelect, IonSelectOption, IonItemSliding, IonItemOption, IonItemOptions, IonNote } from '@ionic/angular';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonTitle, IonInput, IonToolbar, ModalController, IonModal, IonSelect, IonSelectOption, IonItemSliding, IonItemOption, IonItemOptions, IonNote, IonAvatar, IonText } from '@ionic/angular';
 import { ViewWillEnter } from '@ionic/angular/common';
 import { IClient, IColors, IDesign, IResponse, ISpecification, Sizes } from '@pindder/contracts';
 import { AppService } from '../../services/app.service';
@@ -20,12 +20,16 @@ addIcons({
   imports: [IonInput, IonModal, IonSelect, IonSelectOption, FormsModule,
     IonHeader, IonToolbar, IonButtons, IonTitle, IonContent, IonButton,
     IonIcon, IonList, IonItem, IonLabel, PrimaryButton, IonItemSliding, IonItemOptions,
-    IonIcon, IonList, IonItem, IonLabel, PrimaryButton, IonItemSliding, IonItemOption, IonNote],
+    IonIcon, IonList, IonItem, IonLabel, PrimaryButton, IonItemSliding, IonItemOption, IonNote, IonAvatar, IonText],
   templateUrl: './specification.html',
   styleUrl: './specification.css',
 })
 export class Specification implements OnInit, ViewWillEnter {
   @ViewChild('modal') modal!: IonModal;
+
+  private cdr = inject(ChangeDetectorRef);
+
+  @Input() baseAmount!: number;
   @Input() specifications: ISpecification[] = [];
   @Input() client!: IClient;
   @Input() design!: IDesign;
@@ -37,7 +41,7 @@ export class Specification implements OnInit, ViewWillEnter {
   activeIndex: number | null = null;
   editingSpecification = false;
 
-  specification: ISpecification = new ISpecification();
+  specification!: ISpecification;
 
   sizes = Object.keys(Sizes);
 
@@ -73,6 +77,10 @@ export class Specification implements OnInit, ViewWillEnter {
     this.editingSpecification = false;
     this.selectedColors = [];
     this.specification = new ISpecification();
+    if(this.baseAmount && this.specifications.length < 1) {
+      this.specification.amount = this.baseAmount;
+    }
+    this.cdr.markForCheck();
     this.modal.present();
   }
 
@@ -99,7 +107,6 @@ export class Specification implements OnInit, ViewWillEnter {
 
   toggleColor(color: IColors): void {
     const index = this.selectedColors.findIndex((c) => c.code === color.code);
-    console.log(index);
     if (index > -1) {
       this.selectedColors.splice(index, 1);
     } else {
@@ -129,17 +136,36 @@ export class Specification implements OnInit, ViewWillEnter {
 
   saveSpecification() {
     console.log(this.activeIndex)
-    if(this.activeIndex != null) {
-      this.specification.colors = this.selectedColors;
-      this.specifications[this.activeIndex] = this.specification;
-    }else {
-      this.specification.colors = this.selectedColors;
-      this.specifications.push(this.specification);
-      this.selectedColors = [];
-    }
+    console.log('selected colors::::', this.selectedColors)
+    this.selectedColors.forEach((color: IColors) => {
+      const spec = new ISpecification();
+      spec.colors.push(color);
+      spec.size = this.specification.size;
+      spec.amount = this.specification.amount;
+      
+      if(this.editingSpecification && this.activeIndex) {
+        if(spec.colors[0]._id !== this.specifications[this.activeIndex].colors[0]._id) {
+          this.specifications.push(spec);
+        }
+      } else {
+        this.specifications.push(spec);
+      }
+    });
+
+    this.selectedColors = [];
     this.activeIndex = null;
     this.specification = new ISpecification();
 
     console.log(this.specifications);
+
+    // if(this.activeIndex != null) {
+    //   this.specification.colors = this.selectedColors;
+    //   this.specifications[this.activeIndex] = this.specification;
+    // }else {
+    //   this.specification.colors = this.selectedColors;
+      
+    //   this.selectedColors = [];
+    // }
+    
   }
 }

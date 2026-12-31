@@ -44,3 +44,7 @@
         color: var(--ion-color-medium);
     }
 }
+
+ion-item {
+    border-radius: 20px;
+}

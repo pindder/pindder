@@ -29,6 +29,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AiModule } from '@nestjs/ai';
 import { anthropic } from '@ai-sdk/anthropic';
 import { PlanValidatorMiddleware } from './middlewares/plan-validator.middleware';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { PlanValidatorMiddleware } from './middlewares/plan-validator.middleware
     }),
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: ['apps/api/.env', '.env'],
     }),
     MongooseModule.forRootAsync({
       inject: [ConfigService],
@@ -75,19 +77,18 @@ import { PlanValidatorMiddleware } from './middlewares/plan-validator.middleware
     BankDetailModule,
     AddressModule,
     LedgerModule,
-    SharedModule
+    SharedModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],
-  exports: [AiModule]
+  exports: [AiModule],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-    .apply(PlanValidatorMiddleware)
-    .forRoutes(
+    consumer.apply(PlanValidatorMiddleware).forRoutes(
       // {
-      //   path: 'designs', 
+      //   path: 'designs',
       //   method: RequestMethod.POST
       // },
       // {
@@ -95,7 +96,7 @@ export class AppModule {
       //   method: RequestMethod.PATCH
       // },
       // {
-      //   path: 'orders', 
+      //   path: 'orders',
       //   method: RequestMethod.POST
       // },
       // {
@@ -103,13 +104,13 @@ export class AppModule {
       //   method: RequestMethod.PATCH
       // },
       // {
-      //   path: 'clients', 
+      //   path: 'clients',
       //   method: RequestMethod.POST
       // },
       // {
       //   path: 'clients',
       //   method: RequestMethod.PATCH
       // },
-    )
+    );
   }
 }

@@ -13,7 +13,8 @@ import { OrderService } from './order.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { AuthGuard } from '../auth/auth.guard';
-import { CreateQuoteDto } from './dto/create-quote.dto';
+import { UpdateQuoteDto } from './dto/update-quote.dto';
+import { AuthUserDto } from '../auth/dto/authUser.dto';
 
 @Controller('orders')
 export class OrderController {
@@ -21,19 +22,13 @@ export class OrderController {
 
   @UseGuards(AuthGuard)
   @Post()
-  create(@Body() createOrderDto: CreateOrderDto, @Req() req: any) {
+  create(@Body() createOrderDto: CreateOrderDto, @Req() req: { user: AuthUserDto }) {
     return this.orderService.create(createOrderDto, req.user);
   }
 
   @Post('user')
-  createUser(@Body() body: {order: CreateOrderDto, user: any}) {
+  createUser(@Body() body: {order: CreateOrderDto, user: AuthUserDto }) {
     return this.orderService.create(body.order, body.user);
-  }
-
-  @UseGuards(AuthGuard)
-  @Post(':id/quotes')
-  postQuote(@Param('id') order_id: string, createQuoteDto: CreateQuoteDto) {
-    return this.orderService.createQuote(order_id, createQuoteDto);
   }
 
   @UseGuards(AuthGuard)
@@ -44,8 +39,14 @@ export class OrderController {
 
   @UseGuards(AuthGuard)
   @Get()
-  findAll(@Query('status') status: string, @Req() req: any) {
-    return this.orderService.findAll(req.user, status);
+  findAll(
+    @Req() req: { user: AuthUserDto },
+    @Query('status') status?: string, 
+    @Query('client') client?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.orderService.findAll(req.user, status, client, page, limit);
   }
 
   @UseGuards(AuthGuard)
@@ -64,6 +65,12 @@ export class OrderController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateOrderDto: UpdateOrderDto) {
     return this.orderService.update(id, updateOrderDto);
+  }
+
+  @UseGuards(AuthGuard)
+  @Patch(':id/quotes')
+  updateOrderQuotes(@Param('id') quote_id: string, @Body() updateQuoteDto: UpdateQuoteDto) {
+    return this.orderService.updateQuote(quote_id, updateQuoteDto);
   }
 
   @Patch(':id/cancel')

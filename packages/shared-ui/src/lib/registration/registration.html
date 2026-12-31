@@ -75,6 +75,24 @@
                 </div>
             </ion-item>
 
+            <!-- Gender Selection-->
+            @if(acctType){
+            <ion-item lines="none" fill="outline" class="custom-input">
+                <ion-icon name="male-female-outline" slot="start" aria-hidden="true"></ion-icon>
+                <ion-select 
+                name="gender" 
+                [(ngModel)]="registrationData.gender" 
+                label="Gender" 
+                aria-label="Gender" 
+                placeholder="Select gender" 
+                labelPlacement="stacked"
+                >
+                @for (gender of genders; track gender) {
+                    <ion-select-option [value]="gender">{{ gender }}</ion-select-option>
+                }
+                </ion-select> 
+            </ion-item>}
+
             <!-- Referral Field -->
             <ion-item lines="none" fill="outline" class="custom-input">
                 <ion-icon name="repeat-outline" slot="start" aria-hidden="true"></ion-icon>

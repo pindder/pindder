@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ModalController, ToastController } from '@ionic/angular';
 import { AuthService } from '../../services/auth.service';
 import { Registration, SearchCountry } from '@pindder/shared-ui';
@@ -12,12 +12,13 @@ import { countries, ICountry, TailorReg } from '@pindder/contracts';
   templateUrl: './sign-up.html',
   styleUrl: './sign-up.css',
 })
-export class SignUp {
+export class SignUp implements OnInit{
   private authService = inject(AuthService);
   private router = inject(Router);
   private toastController = inject(ToastController);
   private modalCtrl = inject(ModalController);
   private cdr = inject(ChangeDetectorRef);
+  private ar = inject(ActivatedRoute);
 
   countries = countries;
 
@@ -31,6 +32,15 @@ export class SignUp {
   };
 
   public isLoading = false;
+  acctType!: string
+
+  ngOnInit(): void {
+    const acctType = this.ar.snapshot.queryParamMap.get('type');
+
+    if(acctType) {
+      this.acctType = acctType;
+    }
+  }
 
   async presentToast(
     msg: string,
@@ -68,13 +78,18 @@ export class SignUp {
   }
 
   toLogin() {
-    this.router.navigate(['auth/login']);
+    if(this.acctType) {
+      this.router.navigate([`auth/login`], {
+        queryParams: {
+          type: this.acctType
+        }
+      });
+    } else {
+      this.router.navigate(['auth/login']);
+    }
   }
 
-  register($event: TailorReg) {
-    console.log($event);
-    
-    this.isLoading = true;
+  registerTailor() {
     this.authService.registerTailor(this.registrationData).subscribe({
       next: (val) => {
         if(val) {
@@ -89,5 +104,33 @@ export class SignUp {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  registerCustomer() {
+    this.authService.registerUser(this.registrationData).subscribe({
+      next: (val) => {
+        if(val) {
+          this.router.navigate(['auth/otp']);
+        }
+        this.isLoading = false;
+      }, 
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  register($event: TailorReg) {
+    console.log($event);
+    
+    this.isLoading = true;
+    if(this.acctType) {
+      this.registerCustomer();
+    } else {
+      this.registerTailor();
+    }
   }
 }

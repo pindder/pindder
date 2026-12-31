@@ -7,28 +7,45 @@
     </ion-toolbar>
 </ion-header>
 
+<!-- loader spinner-->
+@if(isLoading) {
+    <div
+    class="fixed inset-0 z-10 flex flex-col items-center justify-center bg-black/70 backdrop-blur-[1px]"
+    >
+        <ion-spinner name="crescent" class="text-[#F1641D]"></ion-spinner>
+        <span class="mt-2 text-sm text-[#F1641D]">Loading...</span>
+    </div>
+}
+
+@if(profile && profile.sub){
+<ion-content color="light">
+    <div class="container">
+        <lib-subscription
+        [isLoading]="isLoading"
+        [sub]="sub"
+        (updateLoaderState)="isLoading = !isLoading"
+        ></lib-subscription>
+    </div>
+</ion-content>
+}
+@else{
 <ion-content color="light" [fullscreen]="true">
     <ion-header collapse="condense">
         <ion-toolbar color="light">
         <ion-title size="large">Premium</ion-title>
         </ion-toolbar>
     </ion-header>
-
-    @if(isLoading){
-    <!-- loader spinner-->
-    <div class="spinner">
-        <ion-spinner color="primary" name="crescent"></ion-spinner>
+    
+    <div class="packages-scroll-container">
+        @for(pkg of packages; track pkg._id){
+            <lib-pricing-card 
+            [plan]="pkg"
+            [isNative]="isNative"
+            [isAuthenticated]="isAuthenticated"
+            (initializeSubscription)="initSub($event)"
+            ></lib-pricing-card>
+        }
     </div>
-    } @else{<div class="packages-scroll-container">
-      @for(pkg of packages; track pkg._id){
-        <lib-pricing-card 
-        [plan]="pkg"
-        [isNative]="isNative"
-        [isAuthenticated]="isAuthenticated"
-        (initializeSubscription)="initSub($event)"
-        ></lib-pricing-card>
-      }
-    </div>}
 
     <!-- Modal information-->
     <ion-modal #modal 
@@ -47,4 +64,4 @@
             </ion-content>
         </ng-template>
     </ion-modal>
-</ion-content>
+</ion-content>}

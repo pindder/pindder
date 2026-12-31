@@ -5,10 +5,10 @@ import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
   IonToggle, ModalController, ToastController, IonLabel, IonNote, IonSpinner, 
   IonRefresherContent, IonRefresher, RefresherCustomEvent 
 } from '@ionic/angular';
-import { AppButton } from '@pindder/shared-ui';
+import { AppButton, Quote } from '@pindder/shared-ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, DesignTypes, IColors, IDesign, IResponse, Sizes } from '@pindder/contracts';
+import { AccountTypes, DataTypes, DeliveryMethods, DesignTypes, IColors, IDesign, IOrder, IProfile, IQuote, IResponse, OrderStatus, PaymentMethods, Sizes } from '@pindder/contracts';
 import { forkJoin } from 'rxjs';
 import { Camera } from '@capacitor/camera';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +18,8 @@ import { addOutline, chevronForwardOutline, ellipse, saveOutline } from 'ionicon
 import { DesignService } from '../../services/design.service';
 import { UploadStyle } from '../upload-style/upload-style';
 import GLightbox from 'glightbox';
+import { OrderService } from '../../services/order.service';
+import { getDateInDays } from '../../utilities/helpers';
 
 type GLightboxInstance = ReturnType<typeof GLightbox>;
 
@@ -47,6 +49,7 @@ export class ViewStyle implements ViewWillEnter, OnInit{
 
   private lightbox?: GLightboxInstance;
   private designService = inject(DesignService);
+  private orderService = inject(OrderService);
   private ar = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private appService = inject(AppService);
@@ -83,25 +86,31 @@ export class ViewStyle implements ViewWillEnter, OnInit{
       },
     },
   ];
+  quotation!: IQuote;
 
   dataTypes = Object.keys(DataTypes);
+  accountTypes = AccountTypes;
   designTypes = Object.keys(DesignTypes);
   sizes = Object.keys(Sizes);
-  isLoading = true;
+  isLoading = false;
+  profile!: IProfile;
+  accountType = AccountTypes;
 
   ionViewWillEnter(): void {
     this.fetchColors();
     const style_id = this.ar.snapshot.paramMap.get('id');
 
-    if(style_id) {
-      this.style_id.set(style_id);
-    } else {
-      this.design._id = this.ar.snapshot.queryParamMap.get('style') || '';
+    if(!this.design) {
+      if(style_id) {
+        this.style_id.set(style_id);
+      } else {
+        this.style_id.set(this.ar.snapshot.queryParamMap.get('style') || '');
+      }
     }
+    
 
     // if design is passed as prop to component don't call api
     if(this.design) {
-      //console.log(this.design);
       this.uploadedImageUrls = this.design.images;
       this.cdr.markForCheck();
     } else {
@@ -109,8 +118,22 @@ export class ViewStyle implements ViewWillEnter, OnInit{
     }
   }
 
-  ngOnInit(): void {
-    return;
+  async ngOnInit() {
+    this.profile = await this.appService.getProfile();
+  }
+
+  initQuote(design_id: string, client_id: string, tailor_id: string, note?: string) {
+    this.quotation = {
+      amount: '',
+      client: client_id,
+      design: design_id,
+      tailor: tailor_id,
+      initiator: this.accountType.TAILOR,
+      estimatedDeliveryDays: 0,
+      estimatedProductionDays: 0,
+      note: note,
+      satisfiedParties: 1
+    }
   }
 
   async openSpecificationModal() {
@@ -214,11 +237,17 @@ export class ViewStyle implements ViewWillEnter, OnInit{
     this.isLoading = true;
     this.designService.fetchDesign(this.style_id()).subscribe({
       next: (res) => {
-        this.design = res.data;
-        
-        this.selectedColors = res.data.colors;
-        this.uploadedImageUrls = res.data.images;
-        //console.log(this.selectedColors);
+        if(res.data) {
+          this.design = res.data;
+
+          this.selectedColors = res.data.colors;
+          this.uploadedImageUrls = res.data.images;
+
+          if(res.data.owner === this.accountType.USER && res.data._id) {
+            this.initQuote(res.data._id, res.data.client?._id, res.data.tailor?._id, res.data.note);
+          }
+        }
+
         this.isLoading = false;
         this.cdr.markForCheck();
       },
@@ -246,9 +275,9 @@ export class ViewStyle implements ViewWillEnter, OnInit{
     this.design.colors = [];
 
     this.selectedColors.forEach((color: IColors) => {
-      const colour = this.availableColors.find(c => c._id === color._id);
+      // const colour = this.availableColors.find(c => c._id === color._id);
       if(color) {
-        this.design.colors.push(colour);
+        this.design.colors.push(color);
       }
     });
 
@@ -265,6 +294,62 @@ export class ViewStyle implements ViewWillEnter, OnInit{
         this.isLoading = false;
         this.presentToast(error.error.message, 'danger', 'bottom');
         this.cdr.markForCheck();
+      }
+    });
+  }
+
+  async launchQuotationModal() {
+    const modal = await this.modalCtrl.create({
+      component: Quote,
+      componentProps: {
+        quote: this.quotation
+      }
+    })
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data) {
+      this.quotation = data;
+      this.createOrder();
+    }
+  }
+
+  createOrder() {
+    const order: IOrder = {
+      client: this.quotation.client,
+      paymentMethod: PaymentMethods.ONLINE,
+      status: OrderStatus.PENDING,
+      styles: [
+        {
+          ...this.design, 
+          selections: [], 
+          specifications: [], 
+          selectedColors: this.design.colors,
+          amount: this.design.unit ? Number(this.quotation.amount) * this.design.unit : Number(this.quotation.amount), 
+          quantity: this.design.unit ?? 1
+        }
+      ],
+      note: this.quotation.note,
+      totalItems: this.design.unit ?? 1,
+      totalAmount: this.design.unit ? Number(this.quotation.amount) * this.design.unit : Number(this.quotation.amount),
+      deliveryMethod: DeliveryMethods.PICKUP,
+      tailor: this.design.tailor,
+      paid: false,
+      dueDate: '',
+    }
+
+    if(this.quotation.estimatedProductionDays) {
+      this.quotation.dueDate = getDateInDays(Number(this.quotation.estimatedProductionDays));
+    }
+    
+    this.orderService.createOrder(order).subscribe({
+      next: (response: IResponse<any>) => {
+        console.log(response.data);
+      },
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
       }
     });
   }

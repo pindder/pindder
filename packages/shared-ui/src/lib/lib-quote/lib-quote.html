@@ -1,0 +1,68 @@
+<ion-content color="light">
+    <div class="h-screen max-w-xl mx-auto flex flex-col px-5">
+        <form #quoatationForm="ngForm">
+            <div class="flex justify-between items-center">
+                <h4 class="text-sm font-bold text-gray-500">
+                    Quotation Details
+                </h4>
+                <ion-icon (click)="dismissModal()" name="close-outline" size="large" color="primary"></ion-icon>
+            </div>
+
+            <ion-item lines="none" fill="outline" class="custom-input">
+                <ion-textarea 
+                name="note"
+                label="Note (Optional)" 
+                label-placement="floating" 
+                rows="5"
+                placeholder="Enter a short note"
+                [(ngModel)]="quote.note"></ion-textarea>
+            </ion-item>
+
+            <ion-item lines="none" fill="outline" class="custom-input">
+                <ion-input 
+                name="production_period" 
+                type="number"
+                min="0"
+                [(ngModel)]="quote.estimatedProductionDays" 
+                label="Production Period (in days)" 
+                aria-label="Production Period" 
+                placeholder="15 days" 
+                label-placement="stacked">
+                </ion-input>
+            </ion-item>
+            
+            <ion-item lines="none" fill="outline" class="custom-input">
+                <ion-input 
+                name="delivery_period" 
+                type="number"
+                min="0"
+                [(ngModel)]="quote.estimatedDeliveryDays" 
+                label="Delivery Period (in days)" 
+                aria-label="Production Period" 
+                placeholder="21" 
+                label-placement="stacked">
+                </ion-input>
+            </ion-item>
+
+            <ion-item lines="none" fill="outline" class="custom-input">
+                <ion-input
+                name="amount"
+                type="text"
+                label="Amount"
+                placeholder="Enter amount"
+                label-placement="floating"
+                [(ngModel)]="quote.amount" 
+                ></ion-input>
+            </ion-item>
+
+            <div class="">
+                <lib-button
+                [buttonText]="'Create Order'"
+                [icon]="'save-outline'"
+                [iconPosition]="'start'"
+                (action)="dismissModal()"
+                ></lib-button>
+            </div>
+        </form>
+    </div>
+</ion-content>

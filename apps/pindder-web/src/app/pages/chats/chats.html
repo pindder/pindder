@@ -1,0 +1,24 @@
+<ion-header [translucent]="true">
+    <ion-toolbar>
+        <ion-title>Chats</ion-title>
+    </ion-toolbar>
+</ion-header>
+<ion-content [fullscreen]="true">
+    <!-- Refresh Chat List-->
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+
+    <div class="container">
+        <ion-searchbar
+        placeholder="Search..."
+        (ionInput)="onSearchInput($event)"
+        ></ion-searchbar>
+
+        <lib-chat-list
+        [chats]="chats"
+        [userModel]="userModel"
+        (openChat)="openConversation($event)"
+        ></lib-chat-list>
+    </div>
+</ion-content>

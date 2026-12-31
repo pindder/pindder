@@ -30,8 +30,17 @@ export class Otp implements OnInit {
     console.log(this.verificationData);
     this.authService.verifyCode(this.verificationData).subscribe({
       next: (data) => {
+        console.log(data);
         this.tokenService.setPreferenceValue('account', JSON.stringify(data.account));
-        this.router.navigate(['app/dashboard']);
+        if(data.account.accountType) {
+          this.tokenService.setPreferenceValue('userModel', data.account.accountType === AccountTypes.TAILOR ? 'Tailor' : 'User');
+          this.tokenService.setPreferenceValue('accountType', data.account.accountType);
+        }
+        if(data.account.accountType === AccountTypes.USER) {
+          this.router.navigate(['app/explore']);
+        }else{ 
+          this.router.navigate(['app/dashboard']);
+        }
       }, 
       error: (error: HttpErrorResponse) => {
         console.log(error);

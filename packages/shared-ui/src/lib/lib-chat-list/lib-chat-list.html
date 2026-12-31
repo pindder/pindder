@@ -1,0 +1,44 @@
+@if(!isLoading){
+<ion-list lines="inset">
+    @for (chat of chats; track chat._id) {
+    @for(participant of chat.participants; track participant._id){
+    @if(participant.model !== userModel){
+    <ion-item class="my-2" button [detail]="false" (click)="openChat.emit(chat)">
+        @if(participant.id.profileImg){
+            <ion-avatar class="mr-2 rounded-3xl" slot="start">
+                <img class="object-cover" [src]="participant.id.profileImg" alt="profile-pic" />
+            </ion-avatar>
+        }@else{
+            <ion-thumbnail class="mx-2" slot="start">
+                <img alt="Silhouette of mountains" src="https://ionicframework.com/docs/img/demos/thumbnail.svg" />
+            </ion-thumbnail>
+        }
+        @if(chat.orderId){
+        <ion-label>
+            <ion-text color="dark" class="text-lg font-semibold">{{ chat.orderId.orderId }}</ion-text>
+        </ion-label>    
+        }@else{
+        <ion-label>
+            <ion-text color="dark" class="text-lg font-semibold">{{ participant.id.username }}</ion-text>
+        </ion-label>}
+        <ion-note>
+            @if(chat.lastMessageAt){
+                <ion-text class="text-xs">{{ chat.lastMessageAt | date }}</ion-text>
+            }@else {
+                <ion-text class="text-xs">{{ chat.createdAt | date }}</ion-text>
+            }
+        </ion-note>
+    </ion-item>}}
+    } @empty {
+    <div class="h-100 flex flex-col items-center justify-center">
+        <lib-empty-state 
+        [parentComponent]="dataTypes.CHAT" 
+        [icon]="'chatbubbles-outline'"
+        [title]="'No Chats'"
+        [desc]="'You currently have no open conversation'"
+        [hideButton]="true"
+        >
+        </lib-empty-state>
+    </div>
+    }
+</ion-list>}

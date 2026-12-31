@@ -1,7 +1,14 @@
 export class CreateQuoteDto {
-    note!: string;
-    amount!: number;
     tailor!: string;
-    customer!: string;
+    client!: string;
+    design!: string;
     order!: string;
+    amount!: number;
+    satisfiedParties!: number;
+    initiator!: string;
+    note?: string;
+    status?: string;
+    estimatedProductionDays?: string;
+    estimatedDeliveryDays?: string;
+    dueDate?: string;
 }

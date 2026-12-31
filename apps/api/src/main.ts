@@ -9,12 +9,24 @@ import { AppModule } from './app/app.module';
 import { WinstonModule } from 'nest-winston';
 import * as winston from 'winston';
 import * as fs from 'fs'; // 1. Import Node's fs module
+import { networkInterfaces } from 'os';
 
 // 2. Ensure the logs directory exists before initializing Winston
 const logDir = 'logs';
 if (!fs.existsSync(logDir)) {
   fs.mkdirSync(logDir, { recursive: true });
 }
+
+const interfaces = networkInterfaces();
+
+const localIp = Object.values(interfaces)
+  .flat()
+  .find(
+    (network) =>
+      network &&
+      network.family === 'IPv4' &&
+      !network.internal,
+  )?.address;
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { 
@@ -53,6 +65,8 @@ async function bootstrap() {
       'https://app.pindder.com',
       'https://pindder-web.onrender.com',
       'http://localhost:4200',
+      'http://172.20.10.7:4200',
+      'http://172.20.10.7:4800',
       'http://localhost:4800',
       'http://localhost:4500',
       'http://localhost:8100',
@@ -80,7 +94,11 @@ async function bootstrap() {
 
   await app.listen(port, '0.0.0.0');
   Logger.log(
-    `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`,
+    `🚀 Application is running on Local: http://localhost:${port}/${globalPrefix}`,
+  );
+
+  Logger.log(
+    `🌐 Network: http://${localIp}:${port}/${globalPrefix}`,
   );
 }
 

@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { ViewWillEnter, IonHeader, IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, ModalController } from '@ionic/angular';
-import { DataTypes, IOrderItem, IResponse } from '@pindder/contracts';
+import { DataTypes, IOrder, IResponse } from '@pindder/contracts';
 import { ListCard } from '../list-card/list-card';
 import { EmptyState } from '../empty-state/empty-state';
 import { OrderService } from '../../services/order.service';
@@ -34,7 +34,7 @@ export class ClientOrders implements ViewWillEnter, OnInit{
   }
 
   ngOnInit(): void {
-    
+    return;
   }
 
   dismissModal(newOrder?: boolean) {
@@ -46,8 +46,8 @@ export class ClientOrders implements ViewWillEnter, OnInit{
   }
 
   fetchClientOrders() {
-    this.orderService.searchOrders(this.client_id).subscribe({
-      next: (res: IResponse<IOrderItem[]>) => {
+    this.orderService.fetchOrders(this.client_id).subscribe({
+      next: (res: IResponse<IOrder[]>) => {
         this.orders = res.data
         this.cdr.markForCheck();
       },

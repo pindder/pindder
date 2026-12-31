@@ -22,8 +22,8 @@
   --secondary-text-color: #00000080;
 }
 
-.no-scrollbar {
-    scrollbar-width: none;
+::-webkit-scrollbar {
+  display: none;           /* Chrome, Safari, Edge (WebKit/Blink) */
 }
 
 .headerless-page ion-content {

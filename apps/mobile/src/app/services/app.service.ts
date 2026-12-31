@@ -1,10 +1,11 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ToastController } from '@ionic/angular';
-import { /* DataTypes,*/ IBankDetail, IColors, IPayment, IResponse } from '@pindder/contracts';
+import { /* DataTypes,*/ IBankDetail, IColors, IProfile, IResponse } from '@pindder/contracts';
 import { catchError, debounceTime, distinctUntilChanged, finalize, firstValueFrom, Observable, of, Subject, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import GLightbox from 'glightbox';
+import { TokenService } from './token.service';
 
 type GLightboxInstance = ReturnType<typeof GLightbox>;
 
@@ -14,7 +15,11 @@ type GLightboxInstance = ReturnType<typeof GLightbox>;
 export class AppService {
   private http = inject(HttpClient);
   private lightbox?: GLightboxInstance;
+  private tokenService = inject(TokenService);
+  
   toastCtrl = inject(ToastController);
+
+  profile!: IProfile;
 
   /**
    * Creates a reusable, debounced search stream for ANY API request function.
@@ -76,6 +81,29 @@ export class AppService {
     );
   }
 
+  async syncProfile() {
+    const profile = await this.tokenService.getProfile();
+
+    if(profile) {
+      this.profile = JSON.parse(profile);
+    }
+
+    return;
+  }
+
+  async getProfile() {
+    if(this.profile) {
+      return this.profile;
+    }
+
+    await this.syncProfile();
+    return this.profile;
+  }
+
+  async getAccessToken() {
+    return await this.tokenService.getToken() ??  null;
+  }
+
   openGallery(urls: string[], startIndex = 0): void {
     this.lightbox?.destroy();
 
@@ -127,10 +155,6 @@ export class AppService {
 
   fetchColors(): Observable<IResponse<IColors[]>> {
     return this.http.get<IResponse<IColors[]>>(`${environment.apiUrl}/colors`);
-  }
-
-  generatePaymentLink(payment: IPayment): Observable<IResponse<any>> {
-    return this.http.post<IResponse<any>>(`${environment.apiUrl}/payment/init`, payment);
   }
 
   createNewPayoutDetail(data: IBankDetail): Observable<IResponse<IBankDetail>> {

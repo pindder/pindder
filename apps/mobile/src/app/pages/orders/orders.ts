@@ -4,7 +4,7 @@ import { EmptyState } from "../../components/empty-state/empty-state";
 import { OrderService } from '../../services/order.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, IClient, IDesign, IMeta, IOrderItem, IProfile, IResponse, OrderStatus } from '@pindder/contracts';
+import { DataTypes, IClient, IDesign, IMeta, IOrder, IProfile, IResponse, OrderStatus } from '@pindder/contracts';
 import { NewOrder } from '../../components/new-order/new-order';
 import { ClientService } from '../../services/client.service';
 import { DesignService } from '../../services/design.service';
@@ -60,7 +60,7 @@ export class Orders implements ViewWillEnter, OnInit{
   activeSegment = 'ALL';
   
   profile!: IProfile;
-  segmentData!: Observable<IOrderItem[]>;
+  segmentData!: Observable<IOrder[]>;
   isLoading = true;
 
   private ar = inject(ActivatedRoute);
@@ -82,8 +82,8 @@ export class Orders implements ViewWillEnter, OnInit{
     },
   ]; 
   orderStatuses = Object.keys(OrderStatus);
-  orders$!: Observable<IOrderItem[]>;
-  filteredOrders$!: Observable<IOrderItem[]>;
+  orders$!: Observable<IOrder[]>;
+  filteredOrders$!: Observable<IOrder[]>;
   orderMetadata!: IMeta | null;
   status!: string;
 
@@ -114,7 +114,7 @@ export class Orders implements ViewWillEnter, OnInit{
 
   async ngOnInit() {
     this.orderStatuses.unshift('ALL');
-    this.filteredOrders$ = this.appService.createSearchStream<IOrderItem>(
+    this.filteredOrders$ = this.appService.createSearchStream<IOrder>(
       this.searchSubject,
       (query) => this.orderService.searchOrders(query).pipe(
         map((res: IResponse<any>) => res.data || []),
@@ -136,7 +136,7 @@ export class Orders implements ViewWillEnter, OnInit{
       },
       // Triggered when search bar is CLEARED (query is empty)
       () => this.orderService.fetchOrders().pipe(
-        map((res: IResponse<IOrderItem[]>) => res.data || [])
+        map((res: IResponse<IOrder[]>) => res.data || [])
       )
     )
     .pipe(
@@ -164,7 +164,7 @@ export class Orders implements ViewWillEnter, OnInit{
       this.isLoading = false;
     } else {
       this.filteredOrders$ = this.orders$.pipe(
-        map((orders: IOrderItem[]) => orders.filter(order => order.status === status)),
+        map((orders: IOrder[]) => orders.filter(order => order.status === status)),
         shareReplay(1),
       );
       this.isLoading = false;
@@ -248,9 +248,9 @@ export class Orders implements ViewWillEnter, OnInit{
 
   fetchOrder(order_id: string) {
     this.orderService.fetchOrder(order_id).subscribe({
-      next: (response: IResponse<IOrderItem>) => {
+      next: (response: IResponse<IOrder>) => {
         if(response.data) {
-          this.client = response.data.client;
+          this.client = response.data.clientRecord;
           this.openNewOrderModal(response.data);
         }
       },
@@ -279,9 +279,11 @@ export class Orders implements ViewWillEnter, OnInit{
 
   fetchDesign(design_id: string) {
     this.designService.fetchDesign(design_id).subscribe({
-      next: (res) => {
+      next: (res: IResponse<IDesign>) => {
         //console.log(res.data);
-        this.design = res.data;
+        if(res.data) {
+          this.design = res.data;
+        }
         this.openNewOrderModal();
       },
       error: (error: any) => {
@@ -311,7 +313,7 @@ export class Orders implements ViewWillEnter, OnInit{
     const { data } = await modal.onWillDismiss();
     if (data) {
       this.orders$ = this.orders$.pipe(
-        map((orders: IOrderItem[]) => [data, ...orders])
+        map((orders: IOrder[]) => [data, ...orders])
       );
       this.filteredOrders$ = this.orders$;
       this.client_id.set("");

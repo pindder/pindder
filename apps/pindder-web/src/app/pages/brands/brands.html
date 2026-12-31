@@ -1,22 +1,29 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button default-href="#"></ion-back-button>
-    </ion-buttons>
     <ion-title>Brands</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content color="light">    
+  <div class="container">
+    <!-- Searchbar-->
+    <ion-searchbar 
+    placeholder="Search orders..." 
+    [debounce]="0" 
+    (ionInput)="onSearchInput($event)"
+    (ionChange)="onSearchInput($event)"
+    ></ion-searchbar>
+
     @if(brands){
-        @for(brand of brands; track brand._id){
-            <ion-list inset="true">
-                <lib-items-list
-                [dataType]="dataTypes.BRAND"
-                [brand]="brand"
-                (action)="viewBrand(brand._id!)"
-                ></lib-items-list>
-            </ion-list>
-        }
+      @for(brand of brands; track brand._id){
+        <ion-list inset="true">
+          <lib-items-list
+          [dataType]="dataTypes.BRAND"
+          [brand]="brand"
+          (action)="viewBrand(brand._id!)"
+          ></lib-items-list>
+        </ion-list>
+      }
     }
+  </div>
 </ion-content>

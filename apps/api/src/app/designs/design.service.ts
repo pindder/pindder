@@ -2,8 +2,8 @@ import { Injectable, InternalServerErrorException, Logger, NotAcceptableExceptio
 import { CreateDesignDto } from './dto/create-design.dto';
 import { UpdateDesignDto } from './dto/update-design.dto';
 import { InjectModel } from '@nestjs/mongoose';
-import { Design } from './schemas/design.schema';
-import { Model } from 'mongoose';
+import { Design, DesignDocument } from './schemas/design.schema';
+import { Model, QueryFilter } from 'mongoose';
 import { AccountTypes, DataTypes, DataTypesIcon, IResponse, NotificationActions } from '@pindder/contracts';
 import { NotificationService } from '../notifications/notification.service';
 import { Tailor } from '../tailors/schemas/tailor.schema';
@@ -13,13 +13,14 @@ import { Brand } from '../brands/schemas/brand.schema';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EmailService } from '../shared/email.service';
 import { Types } from 'mongoose';
+import { AuthUserDto } from '../auth/dto/authUser.dto';
 
 @Injectable()
 export class DesignService {
   private logger = new Logger(DesignService.name);
   
   constructor(
-    @InjectModel(Design.name) private readonly designModel: Model<Design>,
+    @InjectModel(Design.name) private readonly designModel: Model<DesignDocument>,
     @InjectModel(Tailor.name) private readonly tailorModel: Model<Tailor>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
     @InjectModel(Brand.name) private readonly brandModel: Model<Brand>,
@@ -96,24 +97,31 @@ export class DesignService {
     }
   }
 
-  async findAll(user: any, page = 1, limit = 20, last_id?: string) {
+  async findAll(page = 1, limit = 20, last_id?: string, user?: AuthUserDto,) {
     try {
       const filter: Record<string, unknown> = {};
             
       if(last_id) {
         filter._id = { lt: new Types.ObjectId(last_id)}
       }
-      filter.$or = [
-        { 'tailor._id': new Types.ObjectId(user) },
-        { 'client._id': new Types.ObjectId(user) },
-        { 'tailor._id': user },
-        { 'client._id': user }
-      ];
+
+      if(user) {
+        filter.$or = [
+          { 'tailor._id': new Types.ObjectId(user?.sub) },
+          { 'client._id': new Types.ObjectId(user?.sub) },
+          { 'tailor._id': user },
+          { 'client._id': user }
+        ];
+      } else {
+        filter.catalogDisplay = true;
+        filter.owner = AccountTypes.TAILOR;
+      }
 
       const [designs, totalDesigns] = await Promise.all([
         this.designModel
           .find(filter)
           .limit(limit)
+          .select('name images featured catalogDisplay type amount')
           .sort({ createdAt: -1 })
           .exec(),
         this.designModel
@@ -196,22 +204,43 @@ export class DesignService {
     }
   }
 
-  async search(query: string, user_id: string) {
+  async search(query: string, user: any) {
     try {
       const sanitizedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const searchRegex = new RegExp(sanitizedQuery, 'i');
 
-      const designs = await this.designModel.find({
-        $or: [
-          { name: searchRegex },
-        ],
-        $and: [
-          {
-            'tailor._id' : new Types.ObjectId(user_id),
-          },
-          { 'tailor._id': user_id }
-        ]
-      }).exec();
+      const conditions: Record<string, any>[] = [
+        {
+          $or: [
+            { status: searchRegex },
+            { deliveryMethod: searchRegex },
+            { name: searchRegex },
+            { description: searchRegex },
+            { type: searchRegex },
+            { note: searchRegex },
+          ],
+        },
+      ];
+
+      if (user?.sub && Types.ObjectId.isValid(user.sub)) {
+        const userId = new Types.ObjectId(user.sub);
+        conditions.push({
+          $or: [
+            { 'client._id': new Types.ObjectId(userId) },
+            { 'tailor._id': new Types.ObjectId(userId) }
+          ],
+        });
+      }
+
+      const designFilter: QueryFilter<Design> = {
+        $and: conditions,
+      };
+
+      const designs = await this.designModel
+      .find(designFilter)
+      .populate('client')
+      .populate('tailor')
+      .exec();
 
       const res: IResponse<any> = {
         statusCode: 200,
@@ -242,7 +271,7 @@ export class DesignService {
     }
   }
 
-  async   update(id: string, updateDesignDto: UpdateDesignDto, user: any) {
+  async update(id: string, updateDesignDto: UpdateDesignDto, user: any) {
     try {
       let acct: Tailor | User | null = null;
 

@@ -1,4 +1,4 @@
-import { DesignTypes } from "@pindder/contracts";
+import { DesignTypes, IDiscount } from "@pindder/contracts";
 import { IsArray, IsEnum, IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsString } from "class-validator";
 
 export class CreateDesignDto {
@@ -27,6 +27,9 @@ export class CreateDesignDto {
 
     @IsOptional()
     unit?: string;
+
+    @IsOptional()
+    percentageDiscount?: IDiscount[];
 
     @IsOptional()
     note?: string;

@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DataTypes, DesignTypes, IDesign, IOrderItem, IOrderStyle, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
-import { AddMeasurement, Preview } from '@pindder/shared-ui';
+import { DataTypes, DesignTypes, IDesign, IOrder, IProfile, IQuote, IResponse, OrderStatus, PaymentMethods } from '@pindder/contracts';
+import { AddMeasurement, Preview, Quotation } from '@pindder/shared-ui';
 import { AppService } from '../../services/app.service';
 import { AlertController, IonModal, ModalController, ToastController, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent } from '@ionic/angular';
 import { OrderService } from '../../services/order.service';
@@ -18,7 +18,7 @@ import { Browser } from '@capacitor/browser';
 export class ViewOrder implements OnInit {
   @ViewChild('modal') modal!: IonModal;
 
-  order!: IOrderItem;
+  @Input() order!: IOrder | any;
   @Input() isPreview = false;
   @Output() action = new EventEmitter();
 
@@ -31,14 +31,15 @@ export class ViewOrder implements OnInit {
   private router = inject(Router);
   private ar = inject(ActivatedRoute);
 
-  //order!: IOrderItem | any;
+  isLoading = signal<boolean>(false);
   client_id!: string;
   orderStatuses = OrderStatus;
   orderStatus = Object.keys(OrderStatus);
   isModalOpen = false;
 
   selectedStyleIndex!: number;
-  selectedStyle!: IOrderStyle;
+  selectedStyle!: IDesign;
+  profile!: IProfile;
 
   designTypes = DesignTypes;
   paymentMethod = PaymentMethods;
@@ -48,6 +49,12 @@ export class ViewOrder implements OnInit {
   paymentLink!: string;
 
   async ngOnInit() {
+    this.profile = await this.appService.getProfile();
+
+    if(!this.profile) {
+      return;
+    }
+    
     try {
       // Check if the current platform/browser supports sharing
       const result = await Share.canShare();
@@ -113,7 +120,7 @@ export class ViewOrder implements OnInit {
 
   fetchOrder() {
     this.orderService.fetchOrder(this.client_id).subscribe({
-      next: (res: IResponse<IOrderItem>) => {
+      next: (res: IResponse<IOrder>) => {
         if(res.data) this.order = res.data;
         // console.log(this.order);
         this.cdr.markForCheck();
@@ -231,7 +238,7 @@ export class ViewOrder implements OnInit {
     await modal.present();
   }
 
-  async viewStyleDetail(style: IOrderStyle) {
+  async viewStyleDetail(style: IDesign) {
     this.selectedStyle = style;
     //console.log(this.selectedStyle);
     this.isModalOpen = true;
@@ -260,6 +267,42 @@ export class ViewOrder implements OnInit {
         this.cdr.markForCheck();
       }
     })
+  }
+
+  updateQuote(quote: IQuote) {
+    this.isLoading.set(true);
+    this.orderService.updateOrderQuote(quote).subscribe({
+      next: (response: IResponse<IQuote>) => {
+        if(response.data) {
+          this.presentToast(response.msg, 'primary', 'top');
+          this.isLoading.set(false);
+          this.cdr.markForCheck()
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        this.presentToast(error.error.message, 'danger', 'bottom');
+        this.isLoading.set(false);
+        this.cdr.markForCheck()
+      }
+    })
+  }
+
+  async viewQuote(quote: IQuote) {
+    const modal = await this.modalCtrl.create({
+      component: Quotation,
+      componentProps: {
+        quote: quote
+      }
+    });
+
+    await modal.present();
+
+    const { data } = await modal.onWillDismiss();
+
+    if(data) {
+      quote.status = data;
+      this.updateQuote(data);
+    }
   }
 
   repeatOrder() {

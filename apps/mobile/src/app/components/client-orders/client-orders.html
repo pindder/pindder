@@ -34,6 +34,7 @@
         } @empty {
         <div class="center">
             <app-empty-state 
+                [buttonText]="'New Order'"
                 [parentComponent]="dataTypes.ORDER" 
                 (action)="dismissModal(true)"
             >

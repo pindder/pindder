@@ -1,9 +1,11 @@
-import { IOrderStyle } from "@pindder/contracts";
+// import { IOrderStyle } from "@pindder/contracts";
+import { CreateQuoteDto } from "./create-quote.dto";
 
 export class CreateOrderDto {
     client!: string;
     tailor!: string;
-    styles!: IOrderStyle[];
+    styles!: any[];
+    styleList?: any;
     deliveryDate!: string[];
     deliveryMethod!: string;
     measurement?: string;
@@ -14,4 +16,5 @@ export class CreateOrderDto {
     totalItems!: number;
     note?: string;
     address?: string;
+    quote?: CreateQuoteDto
 }

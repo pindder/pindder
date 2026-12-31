@@ -8,7 +8,7 @@
         </ion-buttons>
     </ion-toolbar>
 </ion-header>
-<ion-content class="ion-padding">
+<ion-content color="light" class="ion-padding">
     
     <!-- Client Search Input (Note: [debounce]="0" delegates debouncing to RxJS pipeline) -->
     <ion-searchbar 
@@ -26,10 +26,10 @@
         <!-- Results List -->
         @if (searchResults.length > 0) {
             @for (design of searchResults; track design._id) {
-            <ion-list inset="true">
-                <ion-item class="bg-[#FEF0E8]" button (click)="selectDesign(design)">
+            <ion-list [inset]="true">
+                <ion-item lines="none" class="py-2" button (click)="selectDesign(design)">
                     <div class="">
-                        <img alt="" src="{{ design.images[0] }}" class="w-16 h-16 rounded-lg mr-2" />
+                        <img alt="" src="{{ design.images[0] }}" class="w-16 h-16 object-cover rounded-lg mr-2" />
                     </div>
                     <ion-label>
                         <h2>{{ design.name }}</h2>

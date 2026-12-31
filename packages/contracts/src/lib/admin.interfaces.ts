@@ -1,5 +1,5 @@
 import { IClient } from "./client.types";
-import { IOrderItem, IOrderType, OrderStatuses } from "./order.types";
+import { IOrder, IOrderType, OrderStatuses } from "./order.types";
 
 export interface IAdminProfile {
     _id: string;
@@ -62,7 +62,7 @@ export interface ITailor {
   avatar: string;
   location: string;
   clients?: IClient[];
-  orders?: IOrderItem[];
+  orders?: IOrder[];
   referrals?: any[];
   metrics: {
     totalClients: number;

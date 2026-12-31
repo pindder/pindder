@@ -2,20 +2,20 @@ import { ChangeDetectorRef, Component, inject, ViewChild } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, 
   ViewWillEnter, AlertController, IonSpinner, IonModal } from '@ionic/angular';
 import { SubscriptionService } from '../../services/subscription.service';
-import { DataTypes, IPlan, IResponse } from '@pindder/contracts';
+import { DataTypes, IPlan, IProfile, IResponse } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { AppService } from '../../services/app.service';
 import { TokenService } from '../../services/token.service';
-import { PricingCard } from '@pindder/shared-ui';
+import { PricingCard, Subscription } from '@pindder/shared-ui';
 import { SuccessSheet } from '../../components/success-sheet/success-sheet';
 
 @Component({
   selector: 'app-premium',
   imports: [IonModal, IonSpinner, IonHeader,
     IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
-    IonContent, PricingCard, SuccessSheet],
+    IonContent, PricingCard, SuccessSheet, Subscription],
   templateUrl: './premium.html',
   styleUrl: './premium.css',
 })
@@ -29,14 +29,28 @@ export class Premium implements ViewWillEnter{
   private alertController = inject(AlertController);
 
   packages: IPlan[] = [];
-  selectedPackage!: IPlan;
+  sub!: any;
   isAuthenticated!: boolean;
   isNative!: boolean;
   isLoading = true;
+  profile!: IProfile;
 
   async ionViewWillEnter() {
-    this.fetchPlans();
     this.isAuthenticated = await this.tokenService.isAuthenticated();
+
+    if(!this.isAuthenticated) {
+      return;
+    }
+
+    this.profile = await this.appService.getProfile();
+
+    if(this.profile.sub) {
+      this.getSubscription();
+    } else {
+      this.fetchPlans();
+    }
+    
+    
     this.isNative = Capacitor.isNativePlatform();
   }
 
@@ -76,6 +90,22 @@ export class Premium implements ViewWillEnter{
         console.log(error);
         this.isLoading = false;
       }
+    })
+  }
+
+  getSubscription() {
+    if(!this.profile || !this.profile._id) {
+      return;
+    }
+
+    this.subscriptionService.getUserSubscription(this.profile._id).subscribe({
+      next: (response: IResponse<any>) => {
+        if(response.data) {
+          this.sub = response.data;
+          this.cdr.markForCheck();
+        }
+      },
+      error: (error: HttpErrorResponse) => {console.log(error);}
     })
   }
 

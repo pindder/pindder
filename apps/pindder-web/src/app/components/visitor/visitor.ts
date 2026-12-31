@@ -1,12 +1,12 @@
 import { Component, inject, Input } from '@angular/core';
 import { Gender, IUser } from '@pindder/contracts';
-import { IonItem, IonInput, IonSelect, IonSelectOption, IonContent, IonList, ModalController, IonButton, IonIcon } from "@ionic/angular";
+import { IonItem, IonInput, IonSelect, IonSelectOption, IonContent, ModalController, IonIcon } from "@ionic/angular";
 import { TelInput, AppButton } from '@pindder/shared-ui';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-visitor',
-  imports: [IonInput, IonItem, TelInput, IonSelect, IonSelectOption, FormsModule, IonContent, IonList, AppButton, IonButton, IonIcon],
+  imports: [IonInput, IonItem, TelInput, IonSelect, IonSelectOption, FormsModule, IonContent, AppButton, IonIcon],
   templateUrl: './visitor.html',
   styleUrl: './visitor.css',
 })

@@ -5,9 +5,10 @@
     <h3>{{ title ? title : 'No data yet' }}</h3>
     <p>{{ desc ? desc : 'There’s nothing to display here.' }}</p>
     @if(!hideButton){
-        <app-create-order-button 
+        <lib-button 
         [buttonText]="buttonText" 
+        [icon]="'add-outline'"
         (click)="clickAction()">
-        </app-create-order-button>
+        </lib-button>
     }
 </div>

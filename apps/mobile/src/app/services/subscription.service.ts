@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { IPayment, IPlan, IResponse } from '@pindder/contracts';
+import { IPlan, IResponse } from '@pindder/contracts';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { firstValueFrom } from 'rxjs';
@@ -10,13 +10,13 @@ import { firstValueFrom } from 'rxjs';
 })
 export class SubscriptionService {
   private httpService = inject(HttpClient);
+
+  getUserSubscription(user_id: string): Observable<IResponse<any>> {
+    return this.httpService.get<IResponse<any>>(`${environment.apiUrl}/subscription/${user_id}`);
+  }
   
   fetchPlans(): Observable<IResponse<IPlan[]>> {
     return this.httpService.get<IResponse<IPlan[]>>(`${environment.apiUrl}/plans`);
-  }
-
-  subscribe(paymentObj: IPayment): Observable<IResponse<any>> {
-    return this.httpService.post<IResponse<any>>(`${environment.apiUrl}/subscription/init`, paymentObj);
   }
 
   async initiateSubscription(product_id: string, ) {

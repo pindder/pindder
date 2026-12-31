@@ -10,11 +10,29 @@
 </ion-header>
 <ion-content color="light" [fullscreen]="true">
     <form #loginForm="ngForm" class="">
-        <div class="image-grid p-3">
-        <!-- Existing Uploaded Previews -->
+        <div class="p-5 flex overflow-x-scroll gap-3">
+            <!-- Add Images Trigger Card -->
+            @if(design.images.length < 5){
+                <ion-avatar (click)="selectAndUploadMultipleImages()"
+                class="min-w-[150px] h-36 border border-dashed cursor-pointer border-[#F1641D] rounded-2xl flex flex-col items-center justify-center"
+                >
+                    <ion-icon name="camera-outline" class="camera-icon"></ion-icon>
+                    <span class="upload-text">Add Images</span>
+                </ion-avatar>
+            }
+
+            <!-- Loading Spinner Card -->
+            @if (isUploading) {
+            <div class="min-w-[150px] h-36 border-2 opacity-25 border-[#F1641D] rounded-2xl flex flex-col items-center justify-center">
+                <ion-spinner name="crescent" color="primary"></ion-spinner>
+                <span class="upload-text">Uploading...</span>
+            </div>
+            }
+
+            <!-- Existing Uploaded Previews -->
             @for (imgUrl of uploadedImageUrls; track imgUrl; let i = $index) {
-                <div class="image-card">
-                    <img [src]="imgUrl" alt="Uploaded preview" />
+                <ion-avatar (click)="openImage(i)" class="min-w-[150px] relative">
+                    <img class="w-full h-36 object-cover rounded-2xl" [src]="imgUrl" alt="Uploaded preview" />
                     <ion-button 
                     [id]="'present-alert' + i"
                     color="danger" 
@@ -37,46 +55,26 @@
                         }
                     ]"
                     ></ion-alert>
-                </div>
+                </ion-avatar>
             }
-
-            <!-- Loading Spinner Card -->
-            @if (isUploading) {
-            <div class="image-card upload-card loading">
-                <ion-spinner name="crescent" color="primary"></ion-spinner>
-                <span class="upload-text">Uploading...</span>
-            </div>
-            }
-
-            <!-- Add Images Trigger Card -->
-            <div class="image-card upload-card" (click)="selectAndUploadMultipleImages()">
-            <ion-icon name="camera-outline" class="camera-icon"></ion-icon>
-            <span class="upload-text">Add Images</span>
-            </div>
         </div>
 
-        <div class="px-3">
+        <div class="px-5">
             <p class="text-sm font-semibold text-gray-500">
                 Style Information
             </p>
         </div>
         <ion-list [inset]="true">
-            <!-- <ion-list-header>
-                <ion-label></ion-label>
-            </ion-list-header> -->
-
             <ion-item>
                 <ion-input
                 name="name"
                 type="text"
                 label="Name"
                 label-placement="floating" 
-                fill="solid"
                 placeholder="Name"
                 [(ngModel)]="design.name"
                 ></ion-input>
             </ion-item>
-        
 
             <ion-item>
                 <ion-textarea 
@@ -84,7 +82,6 @@
                 label="Description" 
                 label-placement="floating" 
                 rows="5"
-                fill="solid" 
                 placeholder="Enter a description"
                 [(ngModel)]="design.description"></ion-textarea>
             </ion-item>   
@@ -107,7 +104,6 @@
                 name="production_period" 
                 type="number"
                 min="0"
-                fill="solid"
                 [(ngModel)]="design.estimatedProductionDays" 
                 label="Production Period (in days)" 
                 aria-label="Production Period" 
@@ -121,7 +117,6 @@
                 name="delivery_period" 
                 type="number"
                 min="0"
-                fill="solid"
                 [(ngModel)]="design.estimatedDeliveryDays" 
                 label="Delivery Period (in days)" 
                 aria-label="Production Period" 
@@ -134,7 +129,6 @@
                 <ion-input
                 name="amount"
                 type="number"
-                fill="solid"
                 label="Amount"
                 [min]="0"
                 placeholder="Enter amount"
@@ -143,45 +137,61 @@
                 ></ion-input>
             </ion-item>
 
-            @if(design.type === designType.BESPOKE){
+            <!-- @if(design.type === designType.BESPOKE){
             <ion-item>
-                <div class="py-2">
+                <div class="w-full min-w-0 py-2">
                     <p class="text-xs">
                         Available Colors
                     </p>
-                    <div class="color-grid">
+                    <div class="flex overflow-x-scroll gap-2 py-2">
                         @for(color of availableColors; track color._id){
-                        <div
-                            class="color-swatch"
+                        <ion-avatar
+                            class="flex flex-col border border-gray-300 min-w-10 h-10 rounded-full items-center justify-center"
                             [style.background-color]="color.hex"
                             [class.selected]="isColorSelected(color.code)"
                             (click)="toggleColor(color)"
                         >
                             @if(isColorSelected(color.code)){<ion-icon
                             name="checkmark"
+                            size="large"
                             [style.color]="getContrastColor(color.hex)"
                             ></ion-icon>}
-                        </div>}
+                        </ion-avatar>}
                     </div>
                 </div>
-            </ion-item>}
+            </ion-item>} -->
         </ion-list>
 
-        @if(design.type === designType.READYMADE){
+        
+        <div class="px-5">
+            <p class="text-sm font-semibold text-gray-500">
+                Customizations
+            </p>
+        </div>
+
+        @if(design.amount && design.type === designType.READYMADE){
         <ion-list [inset]="true">
-            <ion-list-header>
-                <ion-label>Specifications</ion-label>
-            </ion-list-header>
             <ion-item lines="none" button (click)="openSpecificationModal()">
-                <ion-label>Add Specification</ion-label>
+                <ion-label>Add Variation</ion-label>
                 <ion-note>{{ design.specifications.length }}</ion-note>
             </ion-item>
         </ion-list>}
 
+        <ion-list [inset]="true">
+            <ion-item lines="none" button (click)="openDiscountModal()">
+                <ion-label>Add Discount</ion-label>
+                <ion-note>{{ design.percentageDiscount.length }}</ion-note>
+            </ion-item>
+        </ion-list>
+
         <div class="p-3">
             <app-primary-button
             [buttonText]="'Save Style'"
-            [disabled]="!design.name || !design.type || !design.estimatedDeliveryDays"
+            [disabled]="!design.name || 
+            !design.type || 
+            !design.estimatedDeliveryDays ||
+            (design.type === designType.READYMADE && 
+            design.specifications.length < 1)"
             [icon]="'save-outline'"
             (action)="submit()"
             ></app-primary-button>

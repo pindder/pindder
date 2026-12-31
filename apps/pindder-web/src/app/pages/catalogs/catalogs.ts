@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CatalogService } from '../../services/catalog.service';
-import { countries, DeliveryMethods, DesignTypes, IColors, IDesign, IOrder, IOrderItem, IOrderStyle, IResponse, IUser, OrderStatus } from '@pindder/contracts';
+import { countries, DeliveryMethods, DesignTypes, IColors, IDesign, IOrder, IResponse, IUser, OrderStatus } from '@pindder/contracts';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IonButton, IonContent, IonIcon, IonHeader, IonCardContent, IonGrid, IonRow, IonCol, IonToolbar, IonTitle, IonCardTitle, IonCard, IonBadge, IonCardHeader, IonCardSubtitle, IonButtons, IonModal, ToastController, AlertController, ModalController, IonRouterLinkWithHref } from '@ionic/angular';
 import { CommonModule, TitleCasePipe } from '@angular/common';
@@ -67,7 +67,7 @@ export class Catalogs implements OnInit{
   order!: IOrder;
 
   countries = countries;
-  cart: IOrderStyle[] = [];
+  cart: IDesign[] = [];
   visitor!: IUser;
 
   uploadedImageUrls: string[] = [];
@@ -94,6 +94,11 @@ export class Catalogs implements OnInit{
       specifications: [],
       images: [],
       colors: [],
+      selectedColors: [],
+      selections: [],
+      percentageDiscount: [],
+      offer: [],
+      appliedDiscount: null,
       catalogDisplay: false 
     }
 
@@ -351,27 +356,24 @@ export class Catalogs implements OnInit{
     this.order.styles = this.cart;
     
     for(const item of this.order.styles) {
-      if(item.totalAmount === null) {
+      if(item.amount === null) {
         return;
       }
 
       if(item.type === DesignTypes.BESPOKE) {
-        
-        if(item.quantity < 1) {
+        if(!item.quantity || item.quantity < 1) {
           this.presentToast(`Please click the ${item.name} style to specify quantity and color`, 'danger', 'bottom');
           return;
         }
-
-        this.order.totalAmount += item.totalAmount;
-        this.order.totalItems += item.totalItems;
+        this.order.totalItems += item.quantity;
       } else if(item.type === DesignTypes.READYMADE) {
         if(item.selections.length == 0) {
           this.presentToast(`Please click the ${item.name} style to specify quantity and colors`, 'danger', 'bottom');
           return;  
         }
-        
-        this.order.totalAmount += item.totalAmount;
-        this.order.totalItems += item.totalItems;
+        for(const spec of item.specifications) {
+          this.order.totalItems += spec.quantity;
+        }
       }
     }
     
@@ -380,7 +382,7 @@ export class Catalogs implements OnInit{
       this.order, 
       this.measurementList.length > 0 ? this.measurementList[0] : null
     ).subscribe({
-      next: (response: IResponse<IOrderItem>) => {
+      next: (response: IResponse<IOrder>) => {
         
         this.presentToast(response.msg, 'primary', 'top');
         if(this.generatePaymentLink) {

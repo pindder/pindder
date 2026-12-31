@@ -20,10 +20,12 @@
 @if(profile && profile.sub){
 <ion-content color="light">
     <div class="container">
-        <app-subscription
+        <lib-subscription
         [isLoading]="isLoading"
-        (updateLoaderState)="isLoading = !isLoading"
-        ></app-subscription>
+        [sub]="sub"
+        [isNative]="isNative"
+        (cancelSubscription)="presentConfirmationAlert()"
+        ></lib-subscription>
     </div>
 </ion-content>
 }

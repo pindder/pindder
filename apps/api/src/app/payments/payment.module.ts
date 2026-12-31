@@ -19,7 +19,11 @@ import { Brand, BrandSchema } from '../brands/schemas/brand.schema';
 import { Transaction, TransactionSchema } from './schemas/transaction';
 import { FlutterwaveService } from './flutterwave.service';
 import { Bank, BankSchema } from './schemas/bank';
-import { BankDetail, BankDetailSchema } from '../bank-details/schema/bank-detail.schema';
+import {
+  BankDetail,
+  BankDetailSchema,
+} from '../bank-details/schema/bank-detail.schema';
+import { PaymentService } from './payment.service';
 
 @Module({
   imports: [
@@ -49,7 +53,8 @@ import { BankDetail, BankDetailSchema } from '../bank-details/schema/bank-detail
     StripeService,
     PaystackService,
     FlutterwaveService,
+    PaymentService,
   ],
-  exports: [MongooseModule, StripeService, PaystackService, FlutterwaveService],
+  exports: [MongooseModule, StripeService, PaystackService, FlutterwaveService, PaymentService],
 })
 export class PaymentModule {}

@@ -1,5 +1,5 @@
 import { IMeasurement } from "./client.types";
-import { IOrderItem } from "./order.types";
+import { IOrder } from "./order.types";
 
 export interface IVerification {
   code: string
@@ -44,6 +44,7 @@ export interface IProfile {
   currentBalance?: number;
   referralCode?: string;
   bankDetail?: any;
+  brand?: any;
   sub?: any;  
   subscription?: any;
   profileImg?: string;
@@ -53,7 +54,7 @@ export interface IProfile {
   referee?: string;
   createdAt?: string;
   measurements?: IMeasurement[];
-  orders?: IOrderItem[];
+  orders?: IOrder[];
   catalogUrl?: string;
 }
 

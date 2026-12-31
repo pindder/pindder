@@ -1,0 +1,29 @@
+<ion-item class="sticky top-0 right-0 left-0 pt-4" lines="none">
+  @if(profile.profileImg){
+    <ion-avatar (click)="launchProfile()" class="cursor-pointer">
+        <img class="w-12 h-12 object-cover rounded-full" [src]="profile.profileImg" alt="profile-pic" />
+    </ion-avatar>
+  }@else{
+    <div 
+      [style]="{ borderRadius: '100%' }" 
+      class="w-12 h-12 rounded-full flex justify-center items-center relative bg-[#FEF0E8]"
+      >
+          <ion-text color="primary" class="text-xl font-semibold">
+              {{ profile.firstname?.charAt(0) }}{{ profile.lastname?.charAt(0) }}
+          </ion-text>
+      </div>
+  }
+  <ion-label class="ml-2" (click)="launchProfile()">
+    <h2>{{ profile.firstname + ' ' + profile.lastname }} @if(profile.subscription){<ion-badge slot="start">{{ profile.subscription.plan.name }}</ion-badge>}</h2>
+    <p>{{ profile.email }}</p>
+  </ion-label>
+  @if(!hideNotification){
+    <ion-button color="light" size="medium" class="notification-btn" (click)="action.emit()">
+      <ion-icon name="notifications" size="medium"></ion-icon>
+    </ion-button>
+  } @else {
+    <ion-button color="light" size="medium" (click)="action.emit()">
+      <ion-icon name="pencil-outline" size="medium" slot="icon-only" (click)="action.emit()"></ion-icon>
+    </ion-button>
+  }
+</ion-item>

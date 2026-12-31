@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { randomInt } from "crypto";
+import { Types } from "mongoose";
 
 // helpers/string.helper.ts
 export function capitalize(value: string) {
@@ -56,4 +57,19 @@ export function toSlug(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+export function assertObjectId(id: string, label: string): Types.ObjectId {
+  if (!Types.ObjectId.isValid(id)) {
+    throw new BadRequestException(`Invalid ${label}`);
+  }
+  return new Types.ObjectId(id);
+}
+
+// utils/string.util.ts
+
+export function toTitleCase(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }

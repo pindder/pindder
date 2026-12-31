@@ -37,37 +37,51 @@ export class SignIn implements OnInit, ViewWillEnter {
   }
 
   toRegister() {
-    this.router.navigate(['auth/register']);
+    if(this.acctType) {
+      this.router.navigate([`auth/register`], {
+        queryParams: {
+          type: this.acctType
+        }
+      });
+    } else {
+      this.router.navigate(['auth/register']);
+    }
+  }
+
+  loginTailor() {
+    this.authService.loginTailor(this.loginData).subscribe({
+      next: (val: IResponse<any>) => {
+        this.router.navigate(['auth/otp']);
+        this.isLoading.set(false);
+      }, 
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  loginCustomer() {
+    this.authService.loginUser(this.loginData).subscribe({
+      next: (val: IResponse<any>) => {
+        this.router.navigate(['auth/otp']);
+        this.isLoading.set(false);
+      }, 
+      error: (error: HttpErrorResponse) => {
+        console.log(error);
+        this.isLoading.set(false);
+      }
+    });
   }
 
   submit($event: ILogin) {
     this.loginData = $event; // Update the loginData with the emitted value
-    // console.log('Login submitted with data:', this.loginData);
-    
     this.isLoading.set(true);
 
     if(this.acctType) {
-      this.authService.loginUser(this.loginData).subscribe({
-        next: (val: IResponse<any>) => {
-          this.router.navigate(['auth/otp']);
-          this.isLoading.set(false);
-        }, 
-        error: (error: HttpErrorResponse) => {
-          console.log(error);
-          this.isLoading.set(false);
-        }
-      })
+      this.loginCustomer();
     } else {
-      this.authService.loginTailor(this.loginData).subscribe({
-        next: (val: IResponse<any>) => {
-          this.router.navigate(['auth/otp']);
-          this.isLoading.set(false);
-        }, 
-        error: (error: HttpErrorResponse) => {
-          console.log(error);
-          this.isLoading.set(false);
-        }
-      });
+      this.loginTailor();
     }
   }
 }

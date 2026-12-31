@@ -1,1 +1,43 @@
-<p>view-brand works!</p>
+<ion-header [translucent]="true">
+    <ion-toolbar>
+        <ion-buttons slot="start">
+            <ion-back-button default-href="app/brands">
+                Back
+            </ion-back-button>
+        </ion-buttons>
+        
+        <ion-buttons slot="end" [collapse]="true">
+            <ion-button (click)="startConversation()">
+                <ion-icon
+                name="chatbubble-outline"
+                size="default"
+                color="primary">
+                </ion-icon>
+            </ion-button>
+        </ion-buttons>
+        <ion-title>Brand Detail</ion-title>
+    </ion-toolbar>
+</ion-header>
+<ion-content [fullscreen]="true">
+    <ion-header collapse="condense">
+        <ion-toolbar>
+            <ion-title size="large">Brand Detail</ion-title>
+            <ion-buttons slot="end" [collapse]="true">
+                <ion-button (click)="startConversation()">
+                    <ion-icon
+                    name="chatbubble-outline"
+                    size="default"
+                    color="primary">
+                    </ion-icon>
+                </ion-button>
+            </ion-buttons>
+        </ion-toolbar>
+    </ion-header>
+
+    <!-- Refresh Brand Detail-->
+    <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+        <ion-refresher-content></ion-refresher-content>
+    </ion-refresher>
+
+
+</ion-content>

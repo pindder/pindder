@@ -8,7 +8,8 @@
     </a>
 
     <!-- Navigation Links (Desktop) -->
-    <nav class="hidden md:flex items-center gap-10 text-sm font-semibold text-slate-600">
+    <nav class="hidden md:flex items-center gap-10 text-sm font-semibold text-slate-600 cursor-pointer">
+      <a routerLink="/explore" class="hover:text-brand transition-colors">Explore</a>
       <a href="#features" class="hover:text-brand transition-colors">Features</a>
       <a href="#how-it-works" class="hover:text-brand transition-colors">How it works</a>
       <a href="#pricing" class="hover:text-brand transition-colors">Pricing</a>
@@ -64,6 +65,9 @@
 
     <!-- Mobile Nav Links -->
     <nav class="flex flex-col gap-6 py-8 text-lg font-semibold text-slate-700">
+      <a routerLink="/explore" class="hover:text-brand transition-colors">
+        Explore
+      </a>
       <a href="#features" class="hover:text-brand transition-colors" (click)="closeMobileMenu()">
         Features
       </a>

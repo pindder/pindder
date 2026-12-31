@@ -3,7 +3,7 @@ import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonIcon, AlertController, ToastController, IonLabel, 
   IonButtons, IonButton, IonBadge } from '@ionic/angular';
-import { DataTypes, IDesign, IOrderItem, IResponse, OrderStatus } from '@pindder/contracts';
+import { DataTypes, IDesign, IOrder, IResponse, OrderStatus } from '@pindder/contracts';
 import { ClientService } from '../../services/client.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DesignService } from '../../services/design.service';
@@ -22,7 +22,7 @@ export class ListCard {
   @Input() dataType!: DataTypes;
   @Input() client!: any;
   @Input() design!: IDesign;
-  @Input() order!: IOrderItem;
+  @Input() order!: IOrder;
 
   /** Controllers */
   private router = inject(Router);

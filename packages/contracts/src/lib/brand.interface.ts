@@ -5,6 +5,7 @@ export interface IBrand {
     logo?: string;
     status?: string;
     website?: string;
+    admin?: any;
     email: string;
     countryCode?: string;
     tel?: string;

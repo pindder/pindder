@@ -46,7 +46,7 @@ export class DesignService {
     );
   }
 
-  fetchDesigns(page:number, limit: number): Observable<IResponse<any>> {
+  fetchDesigns(page:number, limit: number): Observable<IResponse<IDesign[]>> {
     // 1. Initialize an empty HttpHeaders object
     let params = new HttpParams();
 
@@ -58,11 +58,26 @@ export class DesignService {
     if (limit !== undefined && limit !== null) {
       params = params.set('limit', limit.toString());
     }
-    return this.http.get<IResponse<any>>(`${environment.apiUrl}/designs`, { params });
+    return this.http.get<IResponse<IDesign[]>>(`${environment.apiUrl}/designs`, { params });
   }
 
-  fetchDesign(design_id: string): Observable<any> {
-    return this.http.get<any>(`${environment.apiUrl}/designs/${design_id}`);
+  exploreDesigns(page:number, limit: number): Observable<IResponse<IDesign[]>> {
+    // 1. Initialize an empty HttpHeaders object
+    let params = new HttpParams();
+
+    // 2. Conditionally append page and size if they are present
+    if (page !== undefined && page !== null) {
+      params = params.set('page', page.toString());
+    }
+    
+    if (limit !== undefined && limit !== null) {
+      params = params.set('limit', limit.toString());
+    }
+    return this.http.get<IResponse<IDesign[]>>(`${environment.apiUrl}/designs/explore`, { params });
+  }
+
+  fetchDesign(design_id: string): Observable<IResponse<IDesign>> {
+    return this.http.get<IResponse<IDesign>>(`${environment.apiUrl}/designs/${design_id}`);
   }
 
   searchDesign(query: string): Observable<any> {

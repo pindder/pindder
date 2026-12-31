@@ -29,6 +29,11 @@ export const appRoutes: Route[] = [
         loadChildren: () => import('./pages/pages.routes').then((m) => m.pagesRoutes),
     },
     {
+        path: 'chat/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./pages/chat/chat').then((m) => m.Chat),
+    },
+    {
         path: 'notifications',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/notifications/notification').then((m) => m.Notification),

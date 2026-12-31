@@ -1,0 +1,45 @@
+<!-- Overview Details-->
+@if(sub){
+<ion-list [inset]="true">
+    <div class="flex flex-col gap-2 p-3">
+        <div class="flex justify-between items-center">
+            <p class="text-3xl font-extrabold">{{ sub.plan.name }}</p>
+            @if(sub.plan.recommended){
+            <div class="bg-[#FEF0E8] text-[#F1641D] text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
+                Most Popular
+            </div>}
+        </div>
+        <p class="text-sm text-gray-500">{{ sub.plan.description }}</p>
+    </div>
+</ion-list>
+
+<!-- Subscription Features-->
+<div class="px-5">
+    <p class="text-sm font-semibold text-gray-500">Snapshot of your benefits</p>
+</div>
+<ion-list [inset]="true">
+    <!-- Feature Checkmarks -->
+    @for(feat of sub.plan.features; track feat){
+    <ion-item lines="none" class="">
+        <ion-icon class="mr-2" slot="start" name="checkmark-outline" size="medium" color="success"></ion-icon>
+        <span>{{ feat }}</span>
+    </ion-item>}
+</ion-list>
+
+<div class="px-5">
+    <p class="text-sm font-semibold text-gray-500">Activities</p>
+</div>
+<ion-list [inset]="true">
+    <ion-item button (click)="explorePlans.emit()">Explore other plans</ion-item>
+    @if(!isNative){<ion-item button (click)="upgradeSubscription.emit()">Upgrade plan</ion-item>}
+</ion-list>
+
+<!-- Action-->
+@if(!isNative){<div class="p-3">
+    <lib-button
+    [buttonText]="'Cancel'"
+    [fill]="'outline'"
+    [color]="'danger'"
+    (action)="cancelSubscription.emit()"
+    ></lib-button>
+</div>}}

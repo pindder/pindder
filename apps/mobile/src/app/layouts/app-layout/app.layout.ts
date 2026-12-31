@@ -7,7 +7,7 @@ import {
   IonTabBar, 
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline } from 'ionicons/icons';
+import { ellipse, gridOutline, bagHandleOutline, peopleOutline, colorPaletteOutline, personOutline, chatbubblesOutline } from 'ionicons/icons';
 
 addIcons({
   'ellipse': ellipse,
@@ -16,6 +16,7 @@ addIcons({
   'people-outline': peopleOutline,
   'color-palette-outline': colorPaletteOutline,
   'person-outline': personOutline,
+  'chatbubbles-outline': chatbubblesOutline
 });
 
 @Component({

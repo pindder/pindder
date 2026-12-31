@@ -91,6 +91,7 @@ export class AccountService {
         { upsert: true, returnDocument: 'after' }
       );
       this.logger.log(updated);
+      
       return updated;
     } catch(error: any) {
       this.logger.error(error);

@@ -11,6 +11,7 @@ export interface IMeta {
   total: number;
   page?: number;
   limit?: number;
+  nextCursor?: string;
   totalPages?: number;
   hasNextPage?: boolean;
   hasPreviousPage?: boolean;
